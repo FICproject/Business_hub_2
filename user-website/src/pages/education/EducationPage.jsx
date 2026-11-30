@@ -33,7 +33,10 @@ export const EducationPage = () => {
             .getLiveClasses()
             .then((res) => {
             if (res.data?.data) {
-                setLiveClasses(res.data.data.slice(0, 3));
+                const active = res.data.data.filter(
+                    (c) => c.status !== 'completed' && c.status !== 'ended' && c.status !== 'cancelled'
+                );
+                setLiveClasses(active.slice(0, 3));
             }
         })
             .catch((err) => console.error('Live classes error:', err.message));
@@ -281,31 +284,42 @@ export const EducationPage = () => {
                 <Link to="/education/live-classes" className="mt-3 inline-block px-5 py-2 rounded-full bg-[#0A255C] text-white text-xs font-bold">
                   Check Live Schedule
                 </Link>
-              </div>) : (liveClasses.map((lc) => (<div key={lc._id} className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse"/>
-                        Live Streaming
-                      </span>
-                      <span className="text-xs text-slate-400 font-semibold">{lc.subject}</span>
+              </div>) : (liveClasses.map((lc) => {
+                const isLive = lc.status === 'live';
+                return (
+                  <div key={lc._id} className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        {isLive ? (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse"/>
+                            Live Streaming
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full flex items-center gap-1">
+                            Upcoming Live Class
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-400 font-semibold">{lc.subject}</span>
+                      </div>
+
+                      <h3 className="text-base font-bold text-[#0A255C] mb-2">{lc.title}</h3>
+                      <p className="text-xs text-slate-500 mb-4 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-amber-600"/>
+                        <span>{lc.scheduledDate} • {lc.startTime} ({lc.durationMinutes} mins)</span>
+                      </p>
                     </div>
 
-                    <h3 className="text-base font-bold text-[#0A255C] mb-2">{lc.title}</h3>
-                    <p className="text-xs text-slate-500 mb-4 flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-amber-600"/>
-                      <span>{lc.scheduledDate} • {lc.startTime} ({lc.durationMinutes} mins)</span>
-                    </p>
+                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-xs text-slate-600 font-semibold">{lc.instructorName || 'Certified Instructor'}</span>
+                      <Link to={`/education/live-classes`} className="px-4 py-2 rounded-xl bg-[#0A255C] hover:bg-[#071B42] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm">
+                        <Play className="w-3 h-3 fill-white"/>
+                        <span>{isLive ? 'Join Live Room' : 'View Schedule'}</span>
+                      </Link>
+                    </div>
                   </div>
-
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs text-slate-600 font-semibold">{lc.instructorName || 'Certified Instructor'}</span>
-                    <Link to={`/education/live-classes`} className="px-4 py-2 rounded-xl bg-[#0A255C] hover:bg-[#071B42] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm">
-                      <Play className="w-3 h-3 fill-white"/>
-                      <span>Join Room</span>
-                    </Link>
-                  </div>
-                </div>)))}
+                );
+              }))}
           </div>
         </section>
 

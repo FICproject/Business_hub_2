@@ -185,16 +185,22 @@ export const StudentDashboardPage = () => {
 
   // Join Live Class as Participant (PRD Section 8.2 & 8.3)
   const handleJoinLiveClass = async (lc) => {
+    if (lc.status === 'completed' || lc.status === 'ended') {
+      alert('This live class session has already ended or completed and cannot be joined.');
+      return;
+    }
+    if (lc.status !== 'live') {
+      alert(`The instructor has not started this live session yet (Scheduled for ${lc.scheduledDate} at ${lc.startTime} ${lc.timezone || 'EST'}). Please wait for the teacher to start hosting.`);
+      return;
+    }
     try {
       const res = await educationApi.joinLiveClass(lc._id);
-      const meetingUrl = res.data?.meetingUrl || lc.meetingUrl || lc.classLink;
-
-      // Append student display name to Jitsi URL hash
-      const separator = meetingUrl.includes('#') ? '&' : '#';
-      const authenticatedUrl = `${meetingUrl}${separator}userInfo.displayName=${encodeURIComponent(user?.fullName || 'Student')}&config.prejoinPageEnabled=false`;
-
-      // Open live meeting
-      window.open(authenticatedUrl, '_blank', 'noreferrer');
+      const meetingUrl = res.data?.meetingUrl;
+      if (!meetingUrl) {
+        throw new Error('Live meeting room URL not available.');
+      }
+      // Open authenticated participant stream
+      window.open(meetingUrl, '_blank', 'noreferrer');
       loadData();
     } catch (err) {
       alert(err.response?.data?.message || 'Error joining live class session');
@@ -445,7 +451,11 @@ export const StudentDashboardPage = () => {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md ${
-                          lc.status === 'live' ? 'bg-rose-100 text-rose-700 animate-pulse' : 'bg-teal-50 text-teal-700'
+                          lc.status === 'live'
+                            ? 'bg-rose-100 text-rose-700 animate-pulse'
+                            : lc.status === 'completed' || lc.status === 'ended'
+                            ? 'bg-slate-100 text-slate-500'
+                            : 'bg-teal-50 text-teal-700'
                         }`}>
                           {lc.status}
                         </span>
@@ -459,12 +469,28 @@ export const StudentDashboardPage = () => {
                       <span className="font-semibold text-slate-600 flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-teal-600" /> {lc.startTime}
                       </span>
-                      <button
-                        onClick={() => handleJoinLiveClass(lc)}
-                        className="px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow-xs"
-                      >
-                        Join Class
-                      </button>
+                      {lc.status === 'completed' || lc.status === 'ended' ? (
+                        <button
+                          disabled
+                          className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed border border-slate-200"
+                        >
+                          Concluded
+                        </button>
+                      ) : lc.status === 'live' ? (
+                        <button
+                          onClick={() => handleJoinLiveClass(lc)}
+                          className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-xs animate-pulse"
+                        >
+                          Join Live Now
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleJoinLiveClass(lc)}
+                          className="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition-colors"
+                        >
+                          Scheduled
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -740,22 +766,40 @@ export const StudentDashboardPage = () => {
                     </div>
 
                     <div className="pt-2 flex flex-col gap-2">
-                      <button
-                        onClick={() => handleJoinLiveClass(lc)}
-                        className={`w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all ${
-                          isLive ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-teal-600 hover:bg-teal-500 text-white'
-                        }`}
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        {isLive ? 'Join Live Stream Now' : 'Join Class Session'}
-                      </button>
+                      {lc.status === 'completed' || lc.status === 'ended' ? (
+                        <button
+                          disabled
+                          className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed border border-slate-200"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" />
+                          Class Completed / Ended
+                        </button>
+                      ) : isLive ? (
+                        <button
+                          onClick={() => handleJoinLiveClass(lc)}
+                          className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all animate-pulse"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Join Live Stream (Participant)
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleJoinLiveClass(lc)}
+                          className="w-full py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-teal-100 transition-colors"
+                        >
+                          <Clock className="w-3.5 h-3.5 text-teal-600" />
+                          Starts at {lc.startTime} (Waiting for Host)
+                        </button>
+                      )}
 
-                      <button
-                        onClick={() => handleRegisterLiveClass(lc._id)}
-                        className="w-full py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors"
-                      >
-                        Register for Class (Free)
-                      </button>
+                      {lc.status !== 'completed' && lc.status !== 'ended' && (
+                        <button
+                          onClick={() => handleRegisterLiveClass(lc._id)}
+                          className="w-full py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors"
+                        >
+                          Register for Class (Free)
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -859,12 +903,25 @@ export const StudentDashboardPage = () => {
                       Time: {lc.startTime} • Faculty: {lc.teacherName || 'Assigned Educator'}
                     </p>
                   </div>
-                  <button
-                    onClick={() => handleJoinLiveClass(lc)}
-                    className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 self-start sm:self-auto shadow-xs"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" /> Join Room
-                  </button>
+                  {lc.status === 'completed' || lc.status === 'ended' ? (
+                    <span className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs border border-slate-200">
+                      Concluded
+                    </span>
+                  ) : lc.status === 'live' ? (
+                    <button
+                      onClick={() => handleJoinLiveClass(lc)}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 self-start sm:self-auto shadow-xs animate-pulse"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Join Live
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleJoinLiveClass(lc)}
+                      className="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 flex items-center gap-1.5"
+                    >
+                      <Clock className="w-3.5 h-3.5 text-teal-600" /> Scheduled ({lc.startTime})
+                    </button>
+                  )}
                 </div>
               ))
             )}

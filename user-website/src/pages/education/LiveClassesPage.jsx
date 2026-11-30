@@ -36,10 +36,22 @@ export const LiveClassesPage = () => {
             navigate('/login');
             return;
         }
+        if (cls.status === 'completed' || cls.status === 'ended' || cls.status === 'cancelled') {
+            alert('This live class session has already ended or completed and cannot be joined.');
+            return;
+        }
+        if (cls.status !== 'live') {
+            alert('The instructor has not started this live class session yet. Please wait for the teacher to start hosting.');
+            return;
+        }
         try {
-            // Record attendance via backend API
-            await educationApi.joinLiveClass(cls._id);
-            setActiveClass(cls);
+            // Record attendance via backend API & obtain participant URL
+            const res = await educationApi.joinLiveClass(cls._id);
+            if (res.data?.meetingUrl) {
+                window.open(res.data.meetingUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                setActiveClass(cls);
+            }
         }
         catch (err) {
             alert(err.response?.data?.message || 'Error joining classroom');
@@ -111,7 +123,28 @@ export const LiveClassesPage = () => {
                 </div>
                 {/* Live Class Link Callout */}
                 {(() => {
-                  const liveUrl = cls.classLink || cls.meetingLink || `https://meet.businesshub.com/room/${cls.meetingId || cls._id}`;
+                  const isEnded = cls.status === 'completed' || cls.status === 'ended' || cls.status === 'cancelled';
+                  const isLive = cls.status === 'live';
+
+                  if (isEnded) {
+                    return (
+                      <div className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 text-xs font-semibold flex items-center justify-between">
+                        <span>Session has concluded and is no longer joinable.</span>
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Concluded</span>
+                      </div>
+                    );
+                  }
+
+                  if (!isLive) {
+                    return (
+                      <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-200/80 text-teal-800 text-xs font-medium flex items-center justify-between">
+                        <span>Scheduled • Waiting for instructor to start session</span>
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-700">Upcoming</span>
+                      </div>
+                    );
+                  }
+
+                  const liveUrl = cls.classLink || cls.meetingLink || `https://meet.jit.si/${cls.meetingId || cls.roomName || cls._id}`;
                   return (
                     <div className="p-3 rounded-2xl bg-teal-50/70 border border-teal-200/80 space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
@@ -148,21 +181,26 @@ export const LiveClassesPage = () => {
                 })()}
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <a
-                  href={cls.classLink || cls.meetingLink || `https://meet.businesshub.com/room/${cls.meetingId || cls._id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 text-center"
-                >
-                  <ExternalLink className="w-4 h-4" /> Join via Live Link
-                </a>
-                <button
-                  onClick={() => handleJoinClass(cls)}
-                  className="px-4 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
-                >
-                  <Video className="w-4 h-4 text-teal-400" /> WebRTC Room
-                </button>
+              <div>
+                {cls.status === 'completed' || cls.status === 'ended' || cls.status === 'cancelled' ? (
+                  <div className="w-full py-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
+                    <Check className="w-4 h-4 text-slate-400" /> Class Completed / Ended
+                  </div>
+                ) : cls.status === 'live' ? (
+                  <button
+                    onClick={() => handleJoinClass(cls)}
+                    className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 text-center animate-pulse"
+                  >
+                    <ExternalLink className="w-4 h-4" /> Join Live Classroom Now
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => handleJoinClass(cls)}
+                    className="w-full py-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-bold text-xs transition-all flex items-center justify-center gap-1.5 text-center"
+                  >
+                    <Clock className="w-4 h-4 text-teal-600" /> Starts at {cls.startTime} (Waiting for Host)
+                  </button>
+                )}
               </div>
             </div>))}
         </div>)}

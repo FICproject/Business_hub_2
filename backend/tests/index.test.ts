@@ -1,5 +1,6 @@
 import assert from 'assert';
 import { buildApplicantVerificationSummary } from '../src/modules/documents/documents.controller';
+import { getLiveClasses, joinLiveClass, endLiveClass } from '../src/modules/education/education.controller';
 import { dbStore } from '../src/services/storage';
 
 /**
@@ -329,4 +330,124 @@ console.log('\n▶ Test 11: Unified Business Document Requirements (No Duplicate
   console.log('  ✓ Business applicant only required to submit unified business documents (5 slots, not 10)');
 }
 
-console.log('\n✅ All 11 Core Integration Tests Passed Successfully!\n');
+// 12. Student Live Class Restrictions (No Student Hosting & Ended Session Guards)
+(async () => {
+  console.log('\n▶ Test 12: Student Live Class Restrictions (No Student Hosting & Ended Session Guards)');
+  const teacherUser = {
+    _id: 'teacher-auth-001',
+    fullName: 'Prof. Ada Lovelace',
+    email: 'ada@businesshub.com',
+    roles: ['teacher'],
+  };
+
+  const studentUser = {
+    _id: 'student-auth-002',
+    fullName: 'Ravi Kumar',
+    email: 'ravi@student.edu',
+    roles: ['student'],
+  };
+
+  const testLiveClass: any = {
+    _id: 'LIVE-RESTRICT-001',
+    teacherId: teacherUser._id,
+    instructorId: teacherUser._id,
+    instructorName: teacherUser.fullName,
+    title: 'Advanced AI & ML Architecture',
+    subject: 'Computer Science',
+    status: 'scheduled',
+    roomName: 'BizHub_Live_Test_123',
+    meetingLink: 'https://meet.jit.si/BizHub_Live_Test_123',
+    meetingUrl: 'https://meet.jit.si/BizHub_Live_Test_123',
+    hostMeetingLink: 'https://meet.jit.si/BizHub_Live_Test_123#userInfo.displayName=Host',
+    scheduledDate: '2026-12-05',
+    startTime: '10:00 AM',
+  };
+
+  if (!dbStore.collection.liveClasses) dbStore.collection.liveClasses = [];
+  dbStore.collection.liveClasses = dbStore.collection.liveClasses.filter((c: any) => c._id !== testLiveClass._id);
+  dbStore.collection.liveClasses.push(testLiveClass);
+
+  const mockRes = () => {
+    const res: any = { statusCode: 200, body: null };
+    res.status = (code: number) => {
+      res.statusCode = code;
+      return res;
+    };
+    res.json = (data: any) => {
+      res.body = data;
+      return res;
+    };
+    return res;
+  };
+
+  // Case A: Student tries to join while class is still scheduled (teacher hasn't started)
+  const reqStudentPre: any = { params: { id: testLiveClass._id }, user: studentUser };
+  const resStudentPre = mockRes();
+  await joinLiveClass(reqStudentPre, resStudentPre);
+
+  assert.strictEqual(resStudentPre.statusCode, 400, 'Student should be rejected if teacher has not started');
+  assert.strictEqual(
+    resStudentPre.body?.message,
+    'The instructor has not started this live class session yet. Please wait for the teacher to start hosting.'
+  );
+  console.log('  ✓ Verified student cannot enter or host an unstarted scheduled meeting (Rejected 400)');
+
+  // Case B: Teacher starts class as host
+  const reqTeacher: any = { params: { id: testLiveClass._id }, user: teacherUser };
+  const resTeacher = mockRes();
+  await joinLiveClass(reqTeacher, resTeacher);
+
+  assert.strictEqual(resTeacher.statusCode, 200, 'Teacher starts live session');
+  assert.strictEqual(resTeacher.body?.isHost, true, 'Teacher must have isHost=true');
+  assert.strictEqual(testLiveClass.status, 'live', 'Class status transitioned to live');
+  assert(resTeacher.body?.meetingUrl.includes('(Host)'), 'Teacher URL contains Host identification');
+  console.log('  ✓ Teacher successfully starts meeting with host privileges');
+
+  // Case C: Student joins active live class (Must NOT have host privileges)
+  const reqStudentLive: any = { params: { id: testLiveClass._id }, user: studentUser };
+  const resStudentLive = mockRes();
+  await joinLiveClass(reqStudentLive, resStudentLive);
+
+  assert.strictEqual(resStudentLive.statusCode, 200, 'Student can join when live');
+  assert.strictEqual(resStudentLive.body?.isHost, false, 'Student MUST NOT have isHost=true');
+  assert(resStudentLive.body?.meetingUrl.includes('(Student)'), 'Student URL must be tagged with (Student)');
+  assert(resStudentLive.body?.meetingUrl.includes('disableDeepLinking=true'), 'Deep linking disabled to prevent room takeover');
+  console.log('  ✓ Verified student receives restricted participant URL (isHost: false, tagged as Student)');
+
+  // Case D: Teacher ends class (status -> completed)
+  const reqEnd: any = { params: { id: testLiveClass._id }, user: teacherUser };
+  const resEnd = mockRes();
+  await endLiveClass(reqEnd, resEnd);
+
+  assert.strictEqual(resEnd.statusCode, 200, 'Teacher successfully ended live class');
+  assert.strictEqual(testLiveClass.status, 'completed', 'Class status transitioned to completed');
+
+  // Case E: Student tries to join completed/ended class
+  const reqStudentPost: any = { params: { id: testLiveClass._id }, user: studentUser };
+  const resStudentPost = mockRes();
+  await joinLiveClass(reqStudentPost, resStudentPost);
+
+  assert.strictEqual(resStudentPost.statusCode, 400, 'Student joining ended class must be rejected with 400');
+  assert.strictEqual(
+    resStudentPost.body?.message,
+    'This live class session has already ended or completed and cannot be joined.'
+  );
+  console.log('  ✓ Verified student is strictly blocked from joining completed or ended meeting (Rejected 400)');
+
+  // Case F: getLiveClasses sanitizes hostMeetingLink and scrubs URLs for ended classes
+  const reqList: any = { query: {} };
+  const resList = mockRes();
+  await getLiveClasses(reqList, resList);
+
+  const returnedClass = resList.body?.data.find((c: any) => c._id === testLiveClass._id);
+  assert(returnedClass, 'Completed class returned in list');
+  assert.strictEqual(returnedClass.hostMeetingLink, undefined, 'hostMeetingLink must never be exposed to clients');
+  assert.strictEqual(returnedClass.meetingLink, null, 'meetingLink must be null for completed classes');
+  assert.strictEqual(returnedClass.meetingUrl, null, 'meetingUrl must be null for completed classes');
+  console.log('  ✓ Verified getLiveClasses scrubs meeting links and strips host URLs for ended sessions');
+
+  console.log('\n✅ All 12 Core Integration Tests Passed Successfully!\n');
+})().catch((err) => {
+  console.error('❌ Integration test failed:', err);
+  process.exit(1);
+});

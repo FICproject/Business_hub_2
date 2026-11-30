@@ -945,13 +945,18 @@ export const getLiveClasses = async (req, res) => {
       );
     }
 
-    // Populate registration count
+    // Populate registration count & sanitize host links
     const enriched = classes.map((lc) => {
       const regCount = (dbStore.collection.liveClassRegistrations || []).filter(
         (r) => r.liveClassId === lc._id && r.status !== 'cancelled'
       ).length;
+      const { hostMeetingLink, ...safeClass } = lc;
+      const isEnded = ['completed', 'ended', 'cancelled'].includes(lc.status);
       return {
-        ...lc,
+        ...safeClass,
+        classLink: isEnded ? null : safeClass.classLink,
+        meetingLink: isEnded ? null : safeClass.meetingLink,
+        meetingUrl: isEnded ? null : safeClass.meetingUrl,
         registrationCount: regCount,
       };
     });
@@ -1173,18 +1178,39 @@ export const joinLiveClass = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Live class not found.' });
     }
 
-    const isTeacher = liveClass.instructorId === req.user._id || liveClass.teacherId === req.user._id;
+    const isTeacher = (liveClass.instructorId === req.user._id || liveClass.teacherId === req.user._id) && (req.user.roles?.includes('teacher') || req.user.roles?.includes('admin'));
     const isAdmin = req.user.roles?.includes('admin');
+    const isHost = isTeacher || isAdmin;
+
+    // Rule 1: Cannot join a class that is completed, ended, or cancelled
+    if (['completed', 'ended', 'cancelled'].includes(liveClass.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'This live class session has already ended or completed and cannot be joined.',
+        classStatus: liveClass.status,
+      });
+    }
+
+    // Rule 2: Students cannot host, and cannot enter the meeting before teacher starts it
+    if (!isHost) {
+      if (liveClass.status !== 'live') {
+        return res.status(400).json({
+          success: false,
+          message: 'The instructor has not started this live class session yet. Please wait for the teacher to start hosting.',
+          classStatus: liveClass.status,
+        });
+      }
+    }
 
     // If teacher starts, transition status to 'live'
-    if (isTeacher && liveClass.status === 'scheduled') {
+    if (isHost && liveClass.status === 'scheduled') {
       liveClass.status = 'live';
       liveClass.actualStartTime = new Date().toISOString();
     }
 
     // Attendance tracking for students
     let attendanceRecord = null;
-    if (!isTeacher && !isAdmin) {
+    if (!isHost) {
       if (!dbStore.collection.attendances) dbStore.collection.attendances = [];
 
       const existingAtt = dbStore.collection.attendances.find(
@@ -1217,17 +1243,20 @@ export const joinLiveClass = async (req, res) => {
     dbStore.save();
 
     // Construct participant or host URL with authenticated display name
+    // For students: displayName explicitly tagged with (Student), config prevents prejoin / room hijacking
     const displayName = encodeURIComponent(
-      isTeacher ? `${req.user.fullName} (Host)` : req.user.fullName
+      isHost ? `${req.user.fullName} (Host)` : `${req.user.fullName} (Student)`
     );
-    const roomUrl = `https://meet.jit.si/${liveClass.roomName}#userInfo.displayName=${displayName}&config.prejoinPageEnabled=false`;
+    const roomUrl = isHost
+      ? `https://meet.jit.si/${liveClass.roomName}#userInfo.displayName=${displayName}&config.prejoinPageEnabled=false`
+      : `https://meet.jit.si/${liveClass.roomName}#userInfo.displayName=${displayName}&config.prejoinPageEnabled=false&config.disableDeepLinking=true`;
 
     return res.json({
       success: true,
-      message: isTeacher ? 'Started host classroom session.' : 'Joined live classroom session.',
+      message: isHost ? 'Started host classroom session.' : 'Joined live classroom session.',
       meetingUrl: roomUrl,
       roomName: liveClass.roomName,
-      isHost: isTeacher || isAdmin,
+      isHost: isHost,
       classStatus: liveClass.status,
       attendance: attendanceRecord,
     });
