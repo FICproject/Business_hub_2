@@ -244,7 +244,7 @@ console.log('\n▶ Test 9: Combined Business Dashboard Operations');
   console.log('  ✓ Business successfully updated fulfillment progress to completed');
 
   // Rejection with Reason returns to Admin
-  const reqToReject = { _id: 'REQ-05', assignedBusinessId: 'biz-101', status: 'assigned' };
+  const reqToReject: any = { _id: 'REQ-05', assignedBusinessId: 'biz-101', status: 'assigned' };
   const rejectionReason = 'Current supply exhausted';
   reqToReject.status = 'under_review';
   reqToReject.assignedBusinessId = null;

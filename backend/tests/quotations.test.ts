@@ -27,7 +27,7 @@ async function testQuotationWorkflow() {
 
   // 1. Submit Quotation Request (RFQ)
   const reqId = `QREQ-2026-${Math.floor(10000 + Math.random() * 90000)}`;
-  const quotationRequest = {
+  const quotationRequest: any = {
     _id: reqId,
     requesterId: 'user-buyer-1',
     requesterName: 'Karthik Buyer',
@@ -59,7 +59,7 @@ async function testQuotationWorkflow() {
 
   // 2. Admin Matches and Invites Business
   const invId = `QINV-${Date.now().toString(36).toUpperCase()}-1`;
-  const invitation = {
+  const invitation: any = {
     _id: invId,
     requestId: reqId,
     businessId: testBiz._id,

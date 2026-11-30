@@ -25,7 +25,7 @@ export async function testEducationWorkflow() {
   // SCENARIO 1: Teacher Course Creation & Admin Approval
   console.log('--- SCENARIO 1: Teacher Course Creation & Admin Review ---');
   const courseId = `CRS-${uuidv4().slice(0, 8).toUpperCase()}`;
-  const testCourse = {
+  const testCourse: any = {
     _id: courseId,
     instructorId: teacherId,
     instructorName: teacherName,
@@ -93,7 +93,7 @@ export async function testEducationWorkflow() {
     throw new Error('Course must be 100% free for students!');
   }
   const enrollmentId = `ENR-${uuidv4().slice(0, 8).toUpperCase()}`;
-  const enrollment = {
+  const enrollment: any = {
     _id: enrollmentId,
     studentId,
     studentName,
@@ -159,7 +159,7 @@ export async function testEducationWorkflow() {
   console.log('\n--- SCENARIO 4 & 5: Online Live Class, WebRTC & Attendance ---');
   const liveClassId = `LIVE-${uuidv4().slice(0, 8).toUpperCase()}`;
   const jitsiRoom = `BusinessHub_Class_${liveClassId}_${uuidv4().slice(0, 6)}`;
-  const liveClass = {
+  const liveClass: any = {
     _id: liveClassId,
     teacherId,
     teacherName,
@@ -205,7 +205,7 @@ export async function testEducationWorkflow() {
 
   // Student joins class (WebRTC participant join & attendance logging)
   const attendanceId = `ATT-${uuidv4().slice(0, 8).toUpperCase()}`;
-  const attendance = {
+  const attendance: any = {
     _id: attendanceId,
     liveClassId,
     studentId,
@@ -231,7 +231,7 @@ export async function testEducationWorkflow() {
   // Admin assesses completed class and student attendance
   const stipendAmount = 150.0; // Admin individually determines rate per class
   const paymentId = `PAY-${uuidv4().slice(0, 8).toUpperCase()}`;
-  const paymentRecord = {
+  const paymentRecord: any = {
     _id: paymentId,
     teacherId,
     teacherName,
