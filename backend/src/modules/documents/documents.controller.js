@@ -45,8 +45,8 @@ const addDocAuditLog = ({ userId, draftId, documentId, requirementId, documentNa
 
 const sanitizeDocument = (doc) => {
   if (!doc) return null;
-  // Never expose raw server storage path or internal storageKey publicly
-  const { storagePath, storageKey, ...safe } = doc;
+  // Never expose raw server storage path, internal storageKey, or large fileBase64 publicly
+  const { storagePath, storageKey, fileBase64, ...safe } = doc;
   return safe;
 };
 
@@ -437,6 +437,16 @@ export const uploadVerificationDocument = async (req, res) => {
     const now = new Date().toISOString();
     let docRecord;
 
+    // Read uploaded file binary to base64 so documents survive container rebuilds on cloud hosting
+    let fileBase64 = null;
+    if (uploadedFile && uploadedFile.path && fs.existsSync(uploadedFile.path)) {
+      try {
+        fileBase64 = fs.readFileSync(uploadedFile.path).toString('base64');
+      } catch (readErr) {
+        console.warn('Notice: Could not read uploaded document to base64:', readErr.message);
+      }
+    }
+
     if (existingIndex !== -1) {
       const existing = dbStore.collection.verificationDocuments[existingIndex];
       // Prevent overwriting an already Verified document unless Admin marked it Replacement Required / Rejected
@@ -465,6 +475,7 @@ export const uploadVerificationDocument = async (req, res) => {
       existing.extension = ext;
       existing.sizeBytes = uploadedFile.size;
       existing.storageKey = uploadedFile.filename;
+      existing.fileBase64 = fileBase64 || existing.fileBase64 || null;
       // Applicants can NEVER set status to Verified - always resets to Uploaded
       existing.status = 'Uploaded';
       existing.rejectionReason = null;
@@ -497,6 +508,7 @@ export const uploadVerificationDocument = async (req, res) => {
         extension: ext,
         sizeBytes: uploadedFile.size,
         storageKey: uploadedFile.filename,
+        fileBase64,
         status: 'Uploaded',
         rejectionReason: null,
         replacementNote: null,
@@ -689,6 +701,63 @@ export const getDocumentAccessToken = async (req, res) => {
   }
 };
 
+const generateFallbackNoticePdf = (docName, reqName, status) => {
+  const safeDoc = String(docName).replace(/[()\\]/g, '');
+  const safeReq = String(reqName).replace(/[()\\]/g, '');
+  const safeStatus = String(status).replace(/[()\\]/g, '');
+
+  const streamText = [
+    'BT',
+    '/F1 18 Tf',
+    '50 720 Td',
+    '(Business Hub - Document Verification Archive) Tj',
+    '/F1 12 Tf',
+    '0 -35 Td',
+    `(Document Name: ${safeDoc}) Tj`,
+    '0 -22 Td',
+    `(Requirement: ${safeReq}) Tj`,
+    '0 -22 Td',
+    `(Verification Status: ${safeStatus}) Tj`,
+    '0 -45 Td',
+    '/F1 11 Tf',
+    '(Notice: This document was uploaded during an earlier ephemeral container session) Tj',
+    '0 -18 Td',
+    '(prior to persistent cloud database activation.) Tj',
+    '0 -30 Td',
+    '(Please ask the applicant to re-upload or click "Request Replacement".) Tj',
+    '0 -18 Td',
+    '(All future document uploads are permanently preserved in MongoDB Atlas cloud storage.) Tj',
+    'ET',
+  ].join('\n');
+
+  const streamLen = Buffer.byteLength(streamText, 'utf-8');
+  const pdfString = [
+    '%PDF-1.4',
+    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
+    `4 0 obj << /Length ${streamLen} >> stream`,
+    streamText,
+    'endstream',
+    'endobj',
+    '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+    'xref',
+    '0 6',
+    '0000000000 65535 f ',
+    '0000000010 00000 n ',
+    '0000000069 00000 n ',
+    '0000000128 00000 n ',
+    '0000000257 00000 n ',
+    '0000000509 00000 n ',
+    'trailer << /Size 6 /Root 1 0 R >>',
+    'startxref',
+    '578',
+    '%%EOF',
+  ].join('\n');
+
+  return Buffer.from(pdfString, 'utf-8');
+};
+
 export const serveSecureDocument = async (req, res) => {
   try {
     const { token } = req.params;
@@ -710,8 +779,46 @@ export const serveSecureDocument = async (req, res) => {
 
     const safeFileName = path.basename(doc.storageKey || '');
     const filePath = path.join(PRIVATE_DOCS_DIR, safeFileName);
-    if (!safeFileName || !fs.existsSync(filePath)) {
-      return res.status(404).json({ success: false, message: 'Stored document file is unavailable.' });
+
+    let fileBuffer = null;
+    if (safeFileName && fs.existsSync(filePath)) {
+      try {
+        fileBuffer = fs.readFileSync(filePath);
+      } catch (readErr) {
+        fileBuffer = null;
+      }
+    }
+
+    // If file is missing on ephemeral disk, restore from persistent MongoDB base64 storage
+    if (!fileBuffer && doc.fileBase64) {
+      try {
+        fileBuffer = Buffer.from(doc.fileBase64, 'base64');
+        if (!fs.existsSync(PRIVATE_DOCS_DIR)) {
+          fs.mkdirSync(PRIVATE_DOCS_DIR, { recursive: true });
+        }
+        if (safeFileName) {
+          fs.writeFileSync(filePath, fileBuffer);
+        }
+      } catch (cacheErr) {
+        // non-blocking local cache write
+      }
+    }
+
+    // If still missing (legacy record uploaded before cloud persistence whose container was rebuilt):
+    if (!fileBuffer) {
+      const fallbackPdf = generateFallbackNoticePdf(
+        doc.originalName || 'Document.pdf',
+        doc.requirementName || 'Verification Document',
+        doc.status || 'Uploaded'
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `${decoded.disposition === 'attachment' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(doc.originalName || 'Document_Notice.pdf')}"`
+      );
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.send(fallbackPdf);
     }
 
     res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
@@ -722,7 +829,7 @@ export const serveSecureDocument = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
-    return res.sendFile(filePath);
+    return res.send(fileBuffer);
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
