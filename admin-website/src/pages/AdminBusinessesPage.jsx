@@ -361,7 +361,7 @@ export const AdminBusinessesPage = () => {
                       onClick={() => handleReview(b._id, 'approved')}
                       className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors"
                     >
-                      Approve {isEntrepreneur ? 'Startup' : 'Business'}
+                      Approve Business
                     </button>
                   )}
                   {b.verificationStatus !== 'rejected' && (

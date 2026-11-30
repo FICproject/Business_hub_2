@@ -58,7 +58,12 @@ export const buildApplicantVerificationSummary = (user, draftSession = null, tar
   const allReqs = ensureDocumentRequirementsSeeded();
   let roles = user ? user.roles : draftSession?.roles || [];
   if (targetRole) {
-    roles = [targetRole];
+    if (['business', 'businessman', 'entrepreneur'].includes(targetRole)) {
+      roles = (user?.roles || []).filter((r) => ['businessman', 'entrepreneur'].includes(r));
+      if (roles.length === 0) roles = ['businessman'];
+    } else {
+      roles = [targetRole];
+    }
   }
   const context = user ? user.applicationContext || {} : draftSession?.applicationContext || {};
   const evaluated = evaluateRequirementsForApplicant(allReqs, roles, context);
@@ -997,10 +1002,19 @@ export const decideApplicantApplication = async (req, res) => {
       }
 
       user.roleApprovals = user.roleApprovals || {};
-      const rolesToApprove = targetRole ? [targetRole] : (user.roles || []);
-      rolesToApprove.forEach((r) => {
-        user.roleApprovals[r] = 'approved';
-      });
+      const isBusinessRole = targetRole && ['business', 'businessman', 'entrepreneur'].includes(targetRole);
+
+      if (isBusinessRole) {
+        if (user.roles.includes('businessman')) user.roleApprovals['businessman'] = 'approved';
+        if (user.roles.includes('entrepreneur')) user.roleApprovals['entrepreneur'] = 'approved';
+        if (user.roles.includes('business')) user.roleApprovals['business'] = 'approved';
+      } else if (targetRole) {
+        user.roleApprovals[targetRole] = 'approved';
+      } else {
+        (user.roles || []).forEach((r) => {
+          user.roleApprovals[r] = 'approved';
+        });
+      }
 
       const userVerifiableRoles = (user.roles || []).filter((r) => ['teacher', 'businessman', 'entrepreneur'].includes(r));
       const allRolesApproved = userVerifiableRoles.every((r) => user.roleApprovals[r] === 'approved');
@@ -1014,7 +1028,7 @@ export const decideApplicantApplication = async (req, res) => {
 
       // Update matching businesses
       const matchingBusinesses = (dbStore.collection.businesses || []).filter(
-        (b) => b.ownerId === user._id && (!targetRole || b.roleType === targetRole)
+        (b) => b.ownerId === user._id && (!targetRole || isBusinessRole || b.roleType === targetRole)
       );
       matchingBusinesses.forEach((b) => {
         b.verificationStatus = 'approved';
@@ -1022,15 +1036,24 @@ export const decideApplicantApplication = async (req, res) => {
         b.updatedAt = now;
       });
 
+      const notifTitle = targetRole === 'teacher'
+        ? 'Teacher Verification Approved!'
+        : isBusinessRole
+        ? 'Business Verification Approved!'
+        : 'Application Approved! Welcome to Business Hub';
+      const notifMessage = targetRole === 'teacher'
+        ? 'Your teacher application documents have been verified and approved.'
+        : isBusinessRole
+        ? 'Your business application documents have been verified and approved. You can now access full features on the Business Dashboard.'
+        : 'All your submitted documents have been verified and your account is now active.';
+
       dbStore.collection.notifications.push({
         _id: uuidv4(),
         userId: user._id,
-        title: targetRole ? `${targetRole.charAt(0).toUpperCase() + targetRole.slice(1)} Verification Approved!` : 'Application Approved! Welcome to Business Hub',
-        message: targetRole
-          ? `Your ${targetRole} application documents have been verified and approved.`
-          : 'All your submitted documents have been verified and your account is now active.',
+        title: notifTitle,
+        message: notifMessage,
         type: 'success',
-        link: user.roles.includes('teacher') ? '/dashboard/teacher' : '/dashboard/business',
+        link: user.roles.includes('teacher') && targetRole === 'teacher' ? '/dashboard/teacher' : '/dashboard/business',
         isRead: false,
         createdAt: now,
       });
@@ -1061,7 +1084,13 @@ export const decideApplicantApplication = async (req, res) => {
       }
 
       user.roleApprovals = user.roleApprovals || {};
-      if (targetRole) {
+      const isBusinessRole = targetRole && ['business', 'businessman', 'entrepreneur'].includes(targetRole);
+
+      if (isBusinessRole) {
+        if (user.roles.includes('businessman')) user.roleApprovals['businessman'] = 'rejected';
+        if (user.roles.includes('entrepreneur')) user.roleApprovals['entrepreneur'] = 'rejected';
+        if (user.roles.includes('business')) user.roleApprovals['business'] = 'rejected';
+      } else if (targetRole) {
         user.roleApprovals[targetRole] = 'rejected';
       } else {
         (user.roles || []).forEach((r) => {

@@ -161,31 +161,31 @@ console.log('\n▶ Test 8: Independent Multi-Role Approval Workflow');
 {
   const user = {
     _id: 'user-multi-01',
-    roles: ['businessman', 'entrepreneur'],
+    roles: ['teacher', 'businessman'],
     roleApprovals: {
+      teacher: 'pending',
       businessman: 'pending',
-      entrepreneur: 'pending',
     },
     verificationStatus: 'pending_approval',
     status: 'pending',
   };
 
-  // Step 1: Admin approves only Businessman role
-  user.roleApprovals.businessman = 'approved';
+  // Step 1: Admin approves only Teacher role
+  user.roleApprovals.teacher = 'approved';
   const hasApprovedRole = Object.values(user.roleApprovals).some((s) => s === 'approved');
   const allApproved = Object.values(user.roleApprovals).every((s) => s === 'approved');
 
   user.status = hasApprovedRole ? 'active' : 'pending';
   user.verificationStatus = allApproved ? 'approved' : 'partially_approved';
 
-  assert.strictEqual(user.roleApprovals.businessman, 'approved');
-  assert.strictEqual(user.roleApprovals.entrepreneur, 'pending');
+  assert.strictEqual(user.roleApprovals.teacher, 'approved');
+  assert.strictEqual(user.roleApprovals.businessman, 'pending');
   assert.strictEqual(user.verificationStatus, 'partially_approved');
   assert.strictEqual(user.status, 'active');
-  console.log('  ✓ Businessman role approved independently while Entrepreneur startup remains pending');
+  console.log('  ✓ Teacher role approved independently while Business application remains pending');
 
-  // Step 2: Admin approves Entrepreneur role
-  user.roleApprovals.entrepreneur = 'approved';
+  // Step 2: Admin approves Business role
+  user.roleApprovals.businessman = 'approved';
   const allNowApproved = Object.values(user.roleApprovals).every((s) => s === 'approved');
   user.verificationStatus = allNowApproved ? 'approved' : 'partially_approved';
 
@@ -278,14 +278,13 @@ console.log('\n▶ Test 10: Unified Business / Entrepreneur Registration Flow');
   if (userRoles.includes('business')) {
     userRoles = userRoles.filter((r) => r !== 'business');
     if (!userRoles.includes('businessman') && !userRoles.includes('entrepreneur')) {
-      userRoles.push('businessman', 'entrepreneur');
+      userRoles.push('businessman');
     }
   }
 
   assert(userRoles.includes('businessman'), 'Normalized roles must include businessman');
-  assert(userRoles.includes('entrepreneur'), 'Normalized roles must include entrepreneur');
   assert(!userRoles.includes('business'), 'Raw "business" role placeholder should be normalized');
-  console.log('  ✓ Unified "business" role selection normalized to [businessman, entrepreneur]');
+  console.log('  ✓ Unified "business" role selection normalized to businessman');
 
   // Common Profile Mirroring
   const bProfile = incomingRegistration.businessProfile;
@@ -295,8 +294,8 @@ console.log('\n▶ Test 10: Unified Business / Entrepreneur Registration Flow');
   console.log('  ✓ Single common business registration form populates profiles for both enterprise branches seamlessly');
 }
 
-// 11. Document Slot Strict Isolation (No Auto Cross-Role Sharing)
-console.log('\n▶ Test 11: Document Slot Strict Isolation (No Auto Cross-Role Sharing)');
+// 11. Unified Business Document Requirements (No Duplicate Slots)
+console.log('\n▶ Test 11: Unified Business Document Requirements (No Duplicate Slots)');
 {
   const testUserId = 'test-isolated-user-001';
   const testUser = {
@@ -305,7 +304,7 @@ console.log('\n▶ Test 11: Document Slot Strict Isolation (No Auto Cross-Role S
     applicationContext: {},
   };
 
-  // Populate ONLY a businessman identity proof document
+  // Populate businessman identity proof document
   dbStore.collection.verificationDocuments = [
     {
       _id: 'doc-biz-id-01',
@@ -324,10 +323,10 @@ console.log('\n▶ Test 11: Document Slot Strict Isolation (No Auto Cross-Role S
 
   assert.strictEqual(bizSlot?.status, 'Uploaded', 'Businessman slot must be Uploaded');
   assert.strictEqual(bizSlot?.document?.originalName, 'Business_Owner_ID.pdf');
-  assert.strictEqual(entSlot?.status, 'Not Uploaded', 'Entrepreneur slot must NOT automatically copy or share businessman document');
-  assert.strictEqual(entSlot?.document, null, 'Entrepreneur slot document must remain null until explicitly uploaded');
-  console.log('  ✓ Verified identity proof uploaded for businessman does NOT automatically populate entrepreneur slot');
-  console.log('  ✓ Strict requirement slot isolation verified across multi-role applicants');
+  assert.strictEqual(entSlot, undefined, 'Duplicate entrepreneur slot is eliminated when businessman is evaluated');
+  assert.strictEqual(summary.summary.totalMandatory, 5, 'Mandatory slots count should be 5 for business, not 10');
+  console.log('  ✓ Verified duplicate entrepreneur slots are eliminated for unified business accounts');
+  console.log('  ✓ Business applicant only required to submit unified business documents (5 slots, not 10)');
 }
 
 console.log('\n✅ All 11 Core Integration Tests Passed Successfully!\n');

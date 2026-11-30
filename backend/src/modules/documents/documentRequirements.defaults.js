@@ -461,15 +461,22 @@ export const isRequirementMandatory = (reqItem, context = {}) => {
  * Evaluates effective requirements for a set of roles & applicant context.
  */
 export const evaluateRequirementsForApplicant = (allRequirements, roles = [], context = {}) => {
-  const verificationRoles = (Array.isArray(roles) ? roles : [roles]).filter((r) =>
-    ['teacher', 'businessman', 'entrepreneur'].includes(r)
+  let verificationRoles = (Array.isArray(roles) ? roles : [roles]).filter((r) =>
+    ['teacher', 'businessman', 'entrepreneur', 'business'].includes(r)
   );
   if (verificationRoles.length === 0) {
     return { requiresVerification: false, mandatory: [], optional: [], all: [] };
   }
 
+  // Unified Business: Businessman and Entrepreneur are NOT two separate concepts.
+  // Both share the same common dashboard (/dashboard/business).
+  // If user has both businessman & entrepreneur (or business), unify to 'businessman' requirements to prevent duplicate document slots.
+  if (verificationRoles.includes('businessman') || verificationRoles.includes('business')) {
+    verificationRoles = verificationRoles.filter((r) => r !== 'entrepreneur');
+  }
+
   const activeReqs = (allRequirements || [])
-    .filter((r) => r.isActive !== false && verificationRoles.includes(r.role))
+    .filter((r) => r.isActive !== false && (verificationRoles.includes(r.role) || (verificationRoles.includes('business') && r.role === 'businessman')))
     .sort((a, b) => (a.order || 0) - (b.order || 0));
 
   const seenIds = new Set();

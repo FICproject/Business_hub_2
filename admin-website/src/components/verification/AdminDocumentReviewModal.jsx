@@ -152,6 +152,17 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
     verifiableRoles.length > 0 && verifiableRoles.every((r) => user?.roleApprovals?.[r] === 'approved');
   const isApproved = user?.status === 'active' || user?.verificationStatus === 'approved' || allVerifiableRolesApproved;
 
+  const hasTeacher = (user?.roles || []).includes('teacher');
+  const hasBusiness = (user?.roles || []).some((r) => ['businessman', 'entrepreneur', 'business'].includes(r));
+  const isMultiRole = hasTeacher && hasBusiness;
+
+  const isTeacherApproved = user?.roleApprovals?.teacher === 'approved';
+  const isBusinessApproved = Boolean(
+    user?.roleApprovals?.businessman === 'approved' ||
+    user?.roleApprovals?.entrepreneur === 'approved' ||
+    user?.roleApprovals?.business === 'approved'
+  );
+
   const renderDocSlot = (slot, isMandatory) => {
     const { requirement, document: doc, status } = slot;
     const isExpanded = expandedHistoryId === doc?._id;
@@ -173,7 +184,7 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
               <span className="font-bold text-slate-900 text-xs sm:text-sm">{requirement.name}</span>
               {requirement.role && (
                 <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  {requirement.role === 'businessman' ? 'Businessman' : requirement.role === 'entrepreneur' ? 'Entrepreneur' : requirement.role}
+                  {['businessman', 'entrepreneur', 'business'].includes(requirement.role) ? 'Business' : requirement.role}
                 </span>
               )}
               <span
@@ -379,7 +390,7 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
                 Document Verification Review {user ? `— ${user.fullName}` : ''}
               </h2>
               <p className="text-xs text-slate-300">
-                {user?.email} • Roles: {(user?.roles || []).join(', ')} • Status: {user?.verificationStatus || user?.status}
+                {user?.email} • Roles: {Array.from(new Set((user?.roles || []).map((r) => ['businessman', 'entrepreneur', 'business'].includes(r) ? 'Business' : r.charAt(0).toUpperCase() + r.slice(1)))).join(', ')} • Status: {user?.verificationStatus || user?.status}
               </p>
             </div>
           </div>
@@ -548,49 +559,87 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
                 </button>
               )}
 
-              {/* Independent Role Approval Buttons */}
-              {(user?.roles || []).filter((r) => ['businessman', 'entrepreneur', 'teacher'].includes(r)).map((r) => {
-                const isRoleApproved = user?.roleApprovals?.[r] === 'approved';
-                return (
+              {/* Unified Role Approval Buttons */}
+              {isMultiRole ? (
+                <>
                   <button
-                    key={r}
                     type="button"
-                    disabled={actionLoading || isRoleApproved}
-                    onClick={() => handleApplicationDecision('approve', r)}
+                    disabled={actionLoading || isTeacherApproved}
+                    onClick={() => handleApplicationDecision('approve', 'teacher')}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                      isRoleApproved
+                      isTeacherApproved
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
                         : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
                     }`}
                   >
                     <UserCheck className="w-3.5 h-3.5" />
                     <span>
-                      {isRoleApproved ? `${r.toUpperCase()}: APPROVED ✓` : `Approve ${r.charAt(0).toUpperCase() + r.slice(1)}`}
+                      {isTeacherApproved ? 'TEACHER: APPROVED ✓' : 'Approve Teacher'}
                     </span>
                   </button>
-                );
-              })}
 
-              <button
-                type="button"
-                disabled={!canApprove || actionLoading || isApproved}
-                onClick={() => handleApplicationDecision('approve')}
-                title={!canApprove ? 'Verify all mandatory documents first' : isApproved ? 'Application is already approved' : 'Approve applicant account'}
-                className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all ${
-                  isApproved
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                    : 'bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white'
-                }`}
-              >
-                {isApproved ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                ) : (
-                  <UserCheck className="w-4 h-4" />
-                )}
-                <span>
-                  {isApproved ? 'Account Active & Approved' : 'Approve All Roles'}
-                </span>
-              </button>
+                  <button
+                    type="button"
+                    disabled={actionLoading || isBusinessApproved}
+                    onClick={() => handleApplicationDecision('approve', 'business')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                      isBusinessApproved
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                        : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
+                    }`}
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>
+                      {isBusinessApproved ? 'BUSINESS: APPROVED ✓' : 'Approve Business'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!canApprove || actionLoading || isApproved}
+                    onClick={() => handleApplicationDecision('approve')}
+                    title={!canApprove ? 'Verify all mandatory documents first' : isApproved ? 'Application is already approved' : 'Approve all applicant roles'}
+                    className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all ${
+                      isApproved
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                        : 'bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white'
+                    }`}
+                  >
+                    {isApproved ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <UserCheck className="w-4 h-4" />
+                    )}
+                    <span>
+                      {isApproved ? 'All Roles Active & Approved' : 'Approve All Roles'}
+                    </span>
+                  </button>
+                </>
+              ) : (
+                /* Single verifiable role (e.g. Business applicant or Teacher applicant) -> Exactly ONE clear approval button! */
+                <button
+                  type="button"
+                  disabled={!canApprove || actionLoading || isApproved}
+                  onClick={() => handleApplicationDecision('approve', hasBusiness ? 'business' : hasTeacher ? 'teacher' : undefined)}
+                  title={!canApprove ? 'Verify all mandatory documents first' : isApproved ? 'Application is already approved' : 'Approve applicant account'}
+                  className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all ${
+                    isApproved
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                      : 'bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white'
+                  }`}
+                >
+                  {isApproved ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  ) : (
+                    <UserCheck className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isApproved
+                      ? `${hasBusiness ? 'Business' : hasTeacher ? 'Teacher' : 'Account'} Approved ✓`
+                      : `Approve ${hasBusiness ? 'Business' : hasTeacher ? 'Teacher' : 'Application'}`}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </div>

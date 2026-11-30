@@ -84,7 +84,7 @@ export const initRegistration = async (req, res) => {
         if (userRoles.includes('business')) {
             userRoles = userRoles.filter((r) => r !== 'business');
             if (!userRoles.includes('businessman') && !userRoles.includes('entrepreneur')) {
-                userRoles.push('businessman', 'entrepreneur');
+                userRoles.push('businessman');
             }
         }
         if (!dbStore.collection.registrationDrafts) {
@@ -197,7 +197,7 @@ export const register = async (req, res) => {
         if (userRoles.includes('business')) {
             userRoles = userRoles.filter((r) => r !== 'business');
             if (!userRoles.includes('businessman') && !userRoles.includes('entrepreneur')) {
-                userRoles.push('businessman', 'entrepreneur');
+                userRoles.push('businessman');
             }
         }
         const needsDocVerification = userRoles.some((r) => VERIFICATION_ROLES.includes(r));

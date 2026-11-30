@@ -190,7 +190,7 @@ export const DocumentVerificationPanel = ({
               <span className="text-sm font-bold text-slate-900">{requirement.name}</span>
               {roles.length > 1 && requirement.role && (
                 <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  {requirement.role === 'businessman' ? 'Businessman' : requirement.role === 'entrepreneur' ? 'Entrepreneur' : requirement.role}
+                  {['businessman', 'entrepreneur', 'business'].includes(requirement.role) ? 'Business' : requirement.role}
                 </span>
               )}
               {isMandatory ? (

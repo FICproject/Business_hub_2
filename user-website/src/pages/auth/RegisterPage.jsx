@@ -215,15 +215,13 @@ export const RegisterPage = () => {
     }
   }, [bizSameAddress, personalStreet, personalCity, personalState, personalPincode]);
 
-  // Determine Effective Roles for the user
+  // Determine Effective Roles for the user (Businessman & Entrepreneur share the common Business dashboard)
   const effectiveRoles = React.useMemo(() => {
     if (selectedRole === 'business') {
-      if (bizTrack === 'businessman') return ['businessman'];
-      if (bizTrack === 'entrepreneur') return ['entrepreneur'];
-      return ['businessman', 'entrepreneur'];
+      return ['businessman'];
     }
     return [selectedRole];
-  }, [selectedRole, bizTrack]);
+  }, [selectedRole]);
 
   const requiresDocUpload = effectiveRoles.some((r) => VERIFICATION_ROLES.includes(r));
 
