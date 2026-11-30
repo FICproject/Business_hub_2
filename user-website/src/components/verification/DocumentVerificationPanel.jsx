@@ -12,7 +12,7 @@ import {
   AlertTriangle,
   Lock,
 } from 'lucide-react';
-import { documentsApi } from '../../services/api';
+import { documentsApi, API_BASE_URL } from '../../services/api';
 import { DocumentPreviewModal } from './DocumentPreviewModal';
 
 const STATUS_BADGE = {
@@ -143,7 +143,15 @@ export const DocumentVerificationPanel = ({
     try {
       const res = await documentsApi.getAccessToken(docId, true, customToken);
       if (res.data?.success && res.data.url) {
-        window.open(res.data.url, '_blank', 'noopener,noreferrer');
+        let downloadUrl = res.data.url;
+        if (downloadUrl.includes('localhost:5000') || downloadUrl.startsWith('/')) {
+          const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+          downloadUrl = downloadUrl.replace(/^https?:\/\/localhost:5000/, apiOrigin);
+          if (downloadUrl.startsWith('/')) {
+            downloadUrl = `${apiOrigin}${downloadUrl}`;
+          }
+        }
+        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Download link failed.');

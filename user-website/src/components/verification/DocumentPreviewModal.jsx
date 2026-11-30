@@ -1,10 +1,25 @@
 import React from 'react';
 import { X, Download, ShieldCheck, Clock, FileText } from 'lucide-react';
+import { API_BASE_URL } from '../../services/api';
 
 export const DocumentPreviewModal = ({ previewData, onClose, onDownload }) => {
   if (!previewData) return null;
 
+  const resolveDocUrl = (rawUrl) => {
+    if (!rawUrl) return '';
+    let docUrl = rawUrl;
+    if (docUrl.includes('localhost:5000') || docUrl.startsWith('/')) {
+      const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+      docUrl = docUrl.replace(/^https?:\/\/localhost:5000/, apiOrigin);
+      if (docUrl.startsWith('/')) {
+        docUrl = `${apiOrigin}${docUrl}`;
+      }
+    }
+    return docUrl;
+  };
+
   const isPdf = previewData.mimeType === 'application/pdf' || previewData.originalName?.toLowerCase().endsWith('.pdf');
+  const safeDocUrl = resolveDocUrl(previewData.url);
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -54,13 +69,13 @@ export const DocumentPreviewModal = ({ previewData, onClose, onDownload }) => {
         <div className="flex-1 bg-slate-900/5 overflow-auto p-4 flex items-center justify-center min-h-[420px]">
           {isPdf ? (
             <iframe
-              src={previewData.url}
+              src={safeDocUrl}
               title={previewData.originalName}
               className="w-full h-[65vh] rounded-xl border border-slate-200 bg-white"
             />
           ) : (
             <img
-              src={previewData.url}
+              src={safeDocUrl}
               alt={previewData.originalName}
               className="max-w-full max-h-[68vh] object-contain rounded-xl shadow-md bg-white"
             />

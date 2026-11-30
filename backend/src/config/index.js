@@ -7,7 +7,7 @@ dotenv.config();
 export const config = {
     env: process.env.NODE_ENV || 'development',
     port: parseInt(process.env.PORT || '5000', 10),
-    apiUrl: process.env.API_URL || 'http://localhost:5000',
+    apiUrl: process.env.API_URL || (process.env.NODE_ENV === 'production' ? 'https://business-hub-2.onrender.com' : 'http://localhost:5000'),
     clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
     adminUrl: process.env.ADMIN_URL || 'http://localhost:3001',
     mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/business_hub',

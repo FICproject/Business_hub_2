@@ -15,7 +15,7 @@ import {
   Building2,
   Lock,
 } from 'lucide-react';
-import { adminApi } from '../../services/api';
+import { adminApi, API_BASE_URL } from '../../services/api';
 
 const STATUS_STYLE = {
   'Not Uploaded': 'bg-slate-100 text-slate-600 border-slate-200',
@@ -57,12 +57,26 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
     if (userId) loadApplicantDocs();
   }, [userId]);
 
+  const resolveDocUrl = (rawUrl) => {
+    if (!rawUrl) return '';
+    let docUrl = rawUrl;
+    if (docUrl.includes('localhost:5000') || docUrl.startsWith('/')) {
+      const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+      docUrl = docUrl.replace(/^https?:\/\/localhost:5000/, apiOrigin);
+      if (docUrl.startsWith('/')) {
+        docUrl = `${apiOrigin}${docUrl}`;
+      }
+    }
+    return docUrl;
+  };
+
   const handlePreview = async (doc) => {
     try {
       const res = await adminApi.getDocumentAccessToken(doc._id, false);
       if (res.data?.success) {
         setPreviewDoc({
           ...res.data,
+          url: resolveDocUrl(res.data.url),
           docId: doc._id,
           requirementName: doc.requirementName,
         });
@@ -77,7 +91,7 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
     try {
       const res = await adminApi.getDocumentAccessToken(doc._id, true);
       if (res.data?.success && res.data.url) {
-        window.open(res.data.url, '_blank', 'noopener,noreferrer');
+        window.open(resolveDocUrl(res.data.url), '_blank', 'noopener,noreferrer');
         loadApplicantDocs();
       }
     } catch (err) {

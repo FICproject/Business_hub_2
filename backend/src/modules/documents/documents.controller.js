@@ -672,13 +672,17 @@ export const getDocumentAccessToken = async (req, res) => {
       details: `Issued 120s time-limited ${download ? 'download' : 'preview'} link for "${doc.requirementName}"`,
     });
 
+    const host = req.get('x-forwarded-host') || req.get('host');
+    const protocol = req.get('x-forwarded-proto') || req.protocol;
+    const baseApiUrl = host ? `${protocol}://${host}` : (config.apiUrl || 'https://business-hub-2.onrender.com');
+
     return res.json({
       success: true,
       accessToken,
       expiresInSeconds: 120,
       mimeType: doc.mimeType,
       originalName: doc.originalName,
-      url: `${config.apiUrl}/api/documents/secure/${accessToken}`,
+      url: `${baseApiUrl}/api/documents/secure/${accessToken}`,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
