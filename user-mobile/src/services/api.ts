@@ -270,6 +270,36 @@ class ApiClient {
   getBusinessRequests() {
     return this.request('/requests/my-business');
   }
+
+  // Payments (Razorpay SaaS Gateway)
+  getPaymentConfig() {
+    return this.request('/payments/config');
+  }
+
+  createPaymentOrder(data: { amount: number; currency?: string; purpose?: string; metadata?: any }) {
+    return this.request('/payments/create-order', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  verifyPayment(data: {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature?: string;
+    amount?: number;
+    purpose?: string;
+    metadata?: any;
+  }) {
+    return this.request('/payments/verify', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  getMyPayments() {
+    return this.request('/payments/my');
+  }
 }
 
 export const api = new ApiClient();

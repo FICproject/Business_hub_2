@@ -193,6 +193,15 @@ class AdminApiClient {
   getBusinessConnections() {
     return this.request('/requests/connections');
   }
+
+  // Payments Audit (Razorpay)
+  getPaymentConfig() {
+    return this.request('/payments/config');
+  }
+
+  getAllPayments() {
+    return this.request('/payments/admin/all');
+  }
 }
 
 export const adminApi = new AdminApiClient();

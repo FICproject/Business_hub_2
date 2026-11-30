@@ -15,6 +15,8 @@ import requestsRoutes from './modules/requests/requests.routes';
 import categoriesRoutes from './modules/categories/categories.routes';
 import documentsRoutes from './modules/documents/documents.routes';
 import quotationsRoutes from './modules/quotations/quotations.routes';
+import uploadRoutes from './modules/upload/upload.routes';
+import paymentsRoutes from './modules/payments/payments.routes';
 import { seedData } from './utils/seed';
 import { dbStore } from './services/storage';
 const app = express();
@@ -69,6 +71,8 @@ app.use('/api/requests', requestsRoutes);
 app.use('/api/quotations', quotationsRoutes);
 app.use('/api/categories', categoriesRoutes);
 app.use('/api/documents', documentsRoutes);
+app.use('/api/upload', uploadRoutes);
+app.use('/api/payments', paymentsRoutes);
 app.use('/api/search', (req, res, next) => {
     req.url = `/search${req.url === '/' ? '' : req.url}`;
     usersRoutes(req, res, next);

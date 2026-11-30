@@ -179,4 +179,23 @@ export const documentsApi = {
             ...(customToken ? { headers: { Authorization: `Bearer ${customToken}` } } : {}),
         }),
 };
+
+export const paymentsApi = {
+    getConfig: () => api.get('/payments/config'),
+    createOrder: (data) => api.post('/payments/create-order', data),
+    verifyPayment: (data) => api.post('/payments/verify', data),
+    getMyPayments: () => api.get('/payments/my'),
+};
+
+export const uploadApi = {
+    uploadFile: (file, folder = 'media') => {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', folder);
+        return api.post('/upload', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
+};
+
 export default api;
