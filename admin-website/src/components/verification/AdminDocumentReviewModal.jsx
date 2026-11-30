@@ -147,6 +147,11 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
   const summary = verification?.summary || {};
   const canApprove = Boolean(summary.canApproveApplication);
 
+  const verifiableRoles = (user?.roles || []).filter((r) => ['businessman', 'entrepreneur', 'teacher'].includes(r));
+  const allVerifiableRolesApproved =
+    verifiableRoles.length > 0 && verifiableRoles.every((r) => user?.roleApprovals?.[r] === 'approved');
+  const isApproved = user?.status === 'active' || user?.verificationStatus === 'approved' || allVerifiableRolesApproved;
+
   const renderDocSlot = (slot, isMandatory) => {
     const { requirement, document: doc, status } = slot;
     const isExpanded = expandedHistoryId === doc?._id;
@@ -487,7 +492,7 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
 
         {/* Footer Decision Controls */}
         <div className="px-6 py-4 bg-white border-t border-slate-200 space-y-3">
-          {appRejectOpen && (
+          {appRejectOpen && !isApproved && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
@@ -518,23 +523,30 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-slate-500">
-              {!canApprove && (
+              {isApproved ? (
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Application Approved • Account Active
+                </span>
+              ) : !canApprove ? (
                 <span className="inline-flex items-center gap-1.5 text-amber-700 font-semibold">
                   <Lock className="w-3.5 h-3.5" />
                   Approve Application is locked until all mandatory documents are Verified.
                 </span>
-              )}
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setAppRejectOpen(true)}
-                disabled={actionLoading}
-                className="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold text-xs"
-              >
-                Reject Application
-              </button>
+              {!isApproved && (
+                <button
+                  type="button"
+                  onClick={() => setAppRejectOpen(true)}
+                  disabled={actionLoading}
+                  className="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold text-xs"
+                >
+                  Reject Application
+                </button>
+              )}
 
               {/* Independent Role Approval Buttons */}
               {(user?.roles || []).filter((r) => ['businessman', 'entrepreneur', 'teacher'].includes(r)).map((r) => {
@@ -561,14 +573,22 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
 
               <button
                 type="button"
-                disabled={!canApprove || actionLoading || user?.status === 'active'}
+                disabled={!canApprove || actionLoading || isApproved}
                 onClick={() => handleApplicationDecision('approve')}
-                title={!canApprove ? 'Verify all mandatory documents first' : 'Approve applicant account'}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-xs shadow-sm"
+                title={!canApprove ? 'Verify all mandatory documents first' : isApproved ? 'Application is already approved' : 'Approve applicant account'}
+                className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all ${
+                  isApproved
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                    : 'bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed text-white'
+                }`}
               >
-                <UserCheck className="w-4 h-4" />
+                {isApproved ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <UserCheck className="w-4 h-4" />
+                )}
                 <span>
-                  {user?.status === 'active' ? 'Account Active' : 'Approve All Roles'}
+                  {isApproved ? 'Account Active & Approved' : 'Approve All Roles'}
                 </span>
               </button>
             </div>
