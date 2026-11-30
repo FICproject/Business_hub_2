@@ -42,7 +42,7 @@ export const TuitionPage = () => {
 
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
-                <span className="text-xl font-extrabold text-navy-900">${t.fee}</span>
+                <span className="text-xl font-extrabold text-navy-900">₹{t.fee}</span>
                 <span className="text-xs text-slate-400"> / hr advisory</span>
               </div>
               <button onClick={() => setSelectedTuition(t)} className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-colors shadow-sm">

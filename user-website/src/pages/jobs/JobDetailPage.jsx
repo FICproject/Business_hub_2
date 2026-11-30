@@ -117,7 +117,7 @@ export const JobDetailPage = () => {
           <div>
             <span className="text-slate-400 uppercase font-bold text-[10px]">Salary Range</span>
             <p className="font-extrabold text-navy-900 text-sm mt-0.5">
-              ${(job.salaryMin / 1000).toFixed(0)}k - ${(job.salaryMax / 1000).toFixed(0)}k
+              ₹{(job.salaryMin / 1000).toFixed(0)}k - ₹{(job.salaryMax / 1000).toFixed(0)}k
             </p>
           </div>
           <div>

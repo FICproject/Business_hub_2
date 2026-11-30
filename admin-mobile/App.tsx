@@ -267,7 +267,7 @@ export default function App() {
         amount,
         notes: 'Admin evaluated live class session delivery',
       });
-      Alert.alert('Stipend Approved', `Teacher stipend of $${amount} approved.`);
+      Alert.alert('Stipend Approved', `Teacher stipend of ₹${amount} approved.`);
       setStipendClass(null);
       loadEducationAndPayments();
     } catch (err: any) {
@@ -709,7 +709,7 @@ export default function App() {
                 teacherPayments.map((p) => (
                   <View key={p._id} style={styles.appCardDark}>
                     <Text style={styles.appStudentNameDark}>
-                      Stipend: ${p.amount} • {p.teacherName || 'Accredited Tutor'}
+                      Stipend: ₹{p.amount} • {p.teacherName || 'Accredited Tutor'}
                     </Text>
                     <Text style={styles.appSubDark}>Status: {p.status?.toUpperCase()}</Text>
                     {p.status === 'pending' && (
@@ -861,7 +861,7 @@ export default function App() {
               <Text style={styles.modalSubDark}>Class: {stipendClass.title}</Text>
               <Text style={styles.modalSubDark}>Tutor: {stipendClass.teacherName}</Text>
 
-              <Text style={styles.inputLabelDark}>Stipend Amount ($) *</Text>
+              <Text style={styles.inputLabelDark}>Stipend Amount (₹) *</Text>
               <TextInput
                 style={styles.inputDark}
                 keyboardType="numeric"

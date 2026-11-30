@@ -89,7 +89,7 @@ export const createJob = async (req, res) => {
       workMode: workMode || 'remote',
       salaryMin: parseFloat(salaryMin || '50000'),
       salaryMax: parseFloat(salaryMax || '80000'),
-      currency: 'USD',
+      currency: 'INR',
       deadline: deadline || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
       status: 'active',
       applicantsCount: 0,

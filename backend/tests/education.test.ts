@@ -245,7 +245,7 @@ export async function testEducationWorkflow() {
     adminNotes: 'High engagement interactive live class approved by Admin.',
   };
   dbStore.collection.teacherPayments.unshift(paymentRecord);
-  console.log(`✓ 11. Admin approved custom class stipend: $${stipendAmount.toFixed(2)} (${paymentId})`);
+  console.log(`✓ 11. Admin approved custom class stipend: ₹${stipendAmount.toFixed(2)} (${paymentId})`);
 
   // Admin marks payment as paid
   paymentRecord.status = 'paid';

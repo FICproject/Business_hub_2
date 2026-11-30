@@ -93,7 +93,7 @@ console.log('\n▶ Test 4: Anti-Duplicate Teacher Compensation');
 
   const payment1 = processPayment('class-live-101', 150);
   assert.strictEqual(payment1.status, 'PAID');
-  console.log('  ✓ Initial payout settled successfully: $150');
+  console.log('  ✓ Initial payout settled successfully: ₹150');
 
   assert.throws(
     () => processPayment('class-live-101', 150),

@@ -609,25 +609,25 @@ export const AdminQuotationDetailsPage = () => {
                       </td>
 
                       {/* Unit Price */}
-                      <td className="py-3.5 px-4 font-medium">${q.unitPrice?.toFixed(2)}</td>
+                      <td className="py-3.5 px-4 font-medium">₹{q.unitPrice?.toFixed(2)}</td>
 
                       {/* Subtotal */}
-                      <td className="py-3.5 px-4 font-medium">${q.subtotal?.toFixed(2)}</td>
+                      <td className="py-3.5 px-4 font-medium">₹{q.subtotal?.toFixed(2)}</td>
 
                       {/* Tax */}
                       <td className="py-3.5 px-4 text-slate-500">
-                        ${q.taxAmount?.toFixed(2)} ({q.taxPercent || 0}%)
+                        ₹{q.taxAmount?.toFixed(2)} ({q.taxPercent || 0}%)
                       </td>
 
                       {/* Delivery */}
                       <td className="py-3.5 px-4 text-slate-500">
-                        ${q.deliveryCharges?.toFixed(2)}
+                        ₹{q.deliveryCharges?.toFixed(2)}
                       </td>
 
                       {/* Total Amount */}
                       <td className="py-3.5 px-4">
                         <span className="text-sm font-black text-slate-900 block">
-                          ${q.totalAmount?.toFixed(2)}
+                          ₹{q.totalAmount?.toFixed(2)}
                         </span>
                       </td>
 

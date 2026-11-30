@@ -137,10 +137,10 @@ export const ProductDetailPage = () => {
             {/* Price Box */}
             <div className="flex items-baseline gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100">
               <span className="text-3xl font-extrabold text-navy-900">
-                ${product.discountPrice || product.price}
+                ₹{product.discountPrice || product.price}
               </span>
               {product.discountPrice && (<span className="text-sm text-slate-400 line-through">
-                  ${product.price}
+                  ₹{product.price}
                 </span>)}
               <span className="text-xs font-bold text-emerald-600 ml-auto bg-emerald-50 px-2.5 py-1 rounded-md">
                 In Stock ({product.stock} units)
@@ -209,7 +209,7 @@ export const ProductDetailPage = () => {
             </div>
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-teal-600"/>
-              <span>Free Express Shipping $100+</span>
+              <span>Free Express Shipping ₹500+</span>
             </div>
           </div>
         </div>

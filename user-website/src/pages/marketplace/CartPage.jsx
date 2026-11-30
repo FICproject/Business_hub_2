@@ -88,7 +88,7 @@ export const CartPage = () => {
                     <div>
                       <h4 className="font-bold text-sm text-slate-900 line-clamp-1">{item.title}</h4>
                       {item.variant && (<p className="text-xs text-teal-600 font-semibold mt-0.5">Variant: {item.variant}</p>)}
-                      <p className="text-sm font-extrabold text-navy-900 mt-1">${item.price}</p>
+                      <p className="text-sm font-extrabold text-navy-900 mt-1">₹{item.price}</p>
                     </div>
                   </div>
 
@@ -105,7 +105,7 @@ export const CartPage = () => {
                     </div>
 
                     <span className="text-sm font-extrabold text-slate-900 min-w-[70px] text-right">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      ₹{(item.price * item.quantity).toFixed(2)}
                     </span>
 
                     <button onClick={() => handleRemoveItem(item.productId)} className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors" title="Remove item">
@@ -130,26 +130,26 @@ export const CartPage = () => {
               <div className="space-y-2.5 text-xs text-slate-600 border-b border-slate-100 pb-4">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-bold text-slate-900">${cart.subtotal.toFixed(2)}</span>
+                  <span className="font-bold text-slate-900">₹{cart.subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Estimated Tax (8%)</span>
-                  <span className="font-bold text-slate-900">${cart.tax.toFixed(2)}</span>
+                  <span className="font-bold text-slate-900">₹{cart.tax.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Standard Shipping</span>
                   <span className="font-bold text-slate-900">
-                    {cart.shipping === 0 ? <span className="text-teal-600 font-bold">FREE</span> : `$${cart.shipping.toFixed(2)}`}
+                    {cart.shipping === 0 ? <span className="text-teal-600 font-bold">FREE</span> : `₹${cart.shipping.toFixed(2)}`}
                   </span>
                 </div>
-                {cart.subtotal < 100 && (<p className="text-[11px] text-teal-600 font-semibold bg-teal-50 p-2 rounded-lg">
-                    Add ${(100 - cart.subtotal).toFixed(2)} more to qualify for Free Shipping!
+                {cart.subtotal < 500 && (<p className="text-[11px] text-teal-600 font-semibold bg-teal-50 p-2 rounded-lg">
+                    Add ₹{(500 - cart.subtotal).toFixed(2)} more to qualify for Free Shipping!
                   </p>)}
               </div>
 
               <div className="flex justify-between text-base font-extrabold text-navy-900">
                 <span>Total Amount</span>
-                <span>${cart.total.toFixed(2)}</span>
+                <span>₹{cart.total.toFixed(2)}</span>
               </div>
 
               <button onClick={() => navigate('/checkout')} className="w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">

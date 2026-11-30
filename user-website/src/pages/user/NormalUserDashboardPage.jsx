@@ -135,7 +135,7 @@ export const NormalUserDashboardPage = () => {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-500">Order ID: #{ord._id.slice(0, 8)}</p>
-                      <p className="text-lg font-extrabold text-navy-950">${ord.totalAmount?.toFixed(2)}</p>
+                      <p className="text-lg font-extrabold text-navy-950">₹{ord.totalAmount?.toFixed(2)}</p>
                       <p className="text-xs text-slate-600 mt-1">{ord.items?.length || 0} item(s)</p>
                     </div>
                   </div>))}
@@ -164,7 +164,7 @@ export const NormalUserDashboardPage = () => {
                     <h4 className="text-xs font-extrabold text-navy-950 line-clamp-2">{prod.title}</h4>
                   </div>
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between mt-2">
-                    <span className="text-sm font-extrabold text-navy-900">${prod.price?.toFixed(2)}</span>
+                    <span className="text-sm font-extrabold text-navy-900">₹{prod.price?.toFixed(2)}</span>
                     <span className="text-[10px] font-bold text-teal-600 flex items-center gap-0.5">
                       View <ArrowRight className="w-3 h-3"/>
                     </span>
@@ -257,7 +257,7 @@ export const NormalUserDashboardPage = () => {
                   <p className="text-xs text-slate-500 line-clamp-2">{prod.description}</p>
                 </div>
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-base font-extrabold text-navy-900">${prod.price?.toFixed(2)}</span>
+                  <span className="text-base font-extrabold text-navy-900">₹{prod.price?.toFixed(2)}</span>
                   <button onClick={() => alert(`Added ${prod.title} to your cart!`)} className="px-3.5 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs flex items-center gap-1 shadow-sm">
                     <ShoppingBag className="w-3.5 h-3.5"/>
                     Buy
@@ -290,7 +290,7 @@ export const NormalUserDashboardPage = () => {
                       {ord.orderStatus}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">Date: {new Date(ord.createdAt).toLocaleDateString()} • Total: ${ord.totalAmount?.toFixed(2)}</p>
+                  <p className="text-xs text-slate-500">Date: {new Date(ord.createdAt).toLocaleDateString()} • Total: ₹{ord.totalAmount?.toFixed(2)}</p>
                 </div>))}
             </div>)}
         </div>)}

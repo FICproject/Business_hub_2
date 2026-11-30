@@ -56,7 +56,7 @@ export const AdminOrdersPage = () => {
                     <p className="text-[11px] text-slate-500">{o.customerEmail}</p>
                   </td>
                   <td className="py-4 px-4 font-medium text-slate-300">{o.items.length} product(s)</td>
-                  <td className="py-4 px-4 font-extrabold text-white">${o.totalAmount.toFixed(2)}</td>
+                  <td className="py-4 px-4 font-extrabold text-white">₹{o.totalAmount.toFixed(2)}</td>
                   <td className="py-4 px-4">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-400">
                       {o.paymentStatus}

@@ -153,7 +153,7 @@ export const SavedItemsView = ({ onItemRemoved }) => {
                 </div>
 
                 {item.price !== null && item.price !== undefined && (<p className="text-base font-extrabold text-teal-700">
-                    {item.price === 0 ? '100% Free' : `$${item.price.toFixed(2)}`}
+                    {item.price === 0 ? '100% Free' : `₹${item.price.toFixed(2)}`}
                   </p>)}
               </div>
 

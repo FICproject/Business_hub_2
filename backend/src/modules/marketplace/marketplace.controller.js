@@ -469,7 +469,7 @@ export const getCart = async (req, res) => {
         }
         const subtotal = cart.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         const tax = Math.round(subtotal * 0.08 * 100) / 100;
-        const shipping = subtotal > 100 || subtotal === 0 ? 0 : 9.99;
+        const shipping = subtotal > 500 || subtotal === 0 ? 0 : 50;
         const total = Math.round((subtotal + tax + shipping) * 100) / 100;
         return res.json({
             success: true,
@@ -574,7 +574,7 @@ export const createOrder = async (req, res) => {
         }
         const subtotal = cart.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         const taxAmount = Math.round(subtotal * 0.08 * 100) / 100;
-        const shippingFee = subtotal > 100 ? 0 : 9.99;
+        const shippingFee = subtotal > 500 ? 0 : 50;
         const totalAmount = Math.round((subtotal + taxAmount + shippingFee) * 100) / 100;
         const orderNumber = `BH-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
         const newOrder = {
@@ -605,7 +605,7 @@ export const createOrder = async (req, res) => {
             orderId: newOrder._id,
             userId: req.user._id,
             amount: totalAmount,
-            currency: 'USD',
+            currency: 'INR',
             provider: paymentMethod,
             transactionId: `TXN-${uuidv4().slice(0, 8).toUpperCase()}`,
             idempotencyKey: idempotencyKey || uuidv4(),
@@ -634,7 +634,7 @@ export const createOrder = async (req, res) => {
             createdAt: new Date().toISOString(),
         });
         dbStore.save();
-        logAudit(req.user._id, req.user.fullName, req.user.roles[0], 'ORDER_PLACED', 'Order', newOrder._id, `Placed order #${orderNumber} for $${totalAmount}`);
+        logAudit(req.user._id, req.user.fullName, req.user.roles[0], 'ORDER_PLACED', 'Order', newOrder._id, `Placed order #${orderNumber} for ₹${totalAmount}`);
         return res.status(201).json({
             success: true,
             message: 'Order placed and payment processed successfully!',

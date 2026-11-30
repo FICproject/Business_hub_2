@@ -976,7 +976,7 @@ export default function App() {
                     <View style={styles.catalogCardHeader}>
                       <Text style={styles.catalogItemTitle}>{p.name}</Text>
                       <Text style={styles.catalogItemPrice}>
-                        {p.price ? `$${p.price}` : 'RFQ Pricing'}
+                        {p.price ? `₹${p.price}` : 'RFQ Pricing'}
                       </Text>
                     </View>
                     <Text style={styles.catalogItemCategory}>Category: {p.category}</Text>
@@ -1003,7 +1003,7 @@ export default function App() {
                   <View style={styles.catalogCardHeader}>
                     <Text style={styles.catalogItemTitle}>{s.name}</Text>
                     <Text style={styles.catalogItemPrice}>
-                      {s.pricingType === 'request_for_quotation' ? 'RFQ' : `$${s.price || '0'}`}
+                      {s.pricingType === 'request_for_quotation' ? 'RFQ' : `₹${s.price || '0'}`}
                     </Text>
                   </View>
                   <Text style={styles.catalogItemCategory}>Category: {s.category}</Text>
@@ -1152,7 +1152,7 @@ export default function App() {
                     {j.businessName || 'Business Hub Partner'} • {j.location || 'Remote'}
                   </Text>
                   <Text style={styles.jobSalary}>
-                    Compensation: ${j.salaryMin?.toLocaleString()} - ${j.salaryMax?.toLocaleString()}
+                    Compensation: ₹{j.salaryMin?.toLocaleString()} - ₹{j.salaryMax?.toLocaleString()}
                   </Text>
                   <Text style={styles.jobDesc} numberOfLines={3}>{j.description}</Text>
 
@@ -1586,7 +1586,7 @@ export default function App() {
               <Text style={styles.inputLabel}>Product Name *</Text>
               <TextInput style={styles.input} value={newProdName} onChangeText={setNewProdName} />
 
-              <Text style={styles.inputLabel}>Price ($) *</Text>
+              <Text style={styles.inputLabel}>Price (₹) *</Text>
               <TextInput style={styles.input} keyboardType="numeric" value={newProdPrice} onChangeText={setNewProdPrice} />
 
               <Text style={styles.inputLabel}>Minimum Order Quantity</Text>

@@ -104,7 +104,7 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
                 {results.products.map((p) => (<div key={p._id} onClick={() => handleSelect(`/marketplace/products/${p._id}`)} className="p-3 rounded-2xl border border-slate-200/80 hover:border-teal-500 hover:bg-teal-50/30 cursor-pointer transition-all flex items-center justify-between">
                     <div>
                       <p className="text-xs font-extrabold text-navy-900">{p.title}</p>
-                      <p className="text-[11px] text-slate-500">{p.category} • ${p.price?.toFixed(2)}</p>
+                      <p className="text-[11px] text-slate-500">{p.category} • ₹{p.price?.toFixed(2)}</p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-slate-400"/>
                   </div>))}

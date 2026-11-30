@@ -1057,7 +1057,7 @@ export const StudentDashboardPage = () => {
                       <h4 className="text-base font-extrabold text-navy-950">{job.title}</h4>
                       <p className="text-xs text-slate-600 flex items-center gap-1.5">
                         <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                        {job.businessName} • ${job.salaryMin?.toLocaleString()} - ${job.salaryMax?.toLocaleString()} / year
+                        {job.businessName} • ₹{job.salaryMin?.toLocaleString()} - ₹{job.salaryMax?.toLocaleString()} / year
                       </p>
                     </div>
 

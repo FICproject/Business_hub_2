@@ -122,13 +122,13 @@ export const AdminTeacherPaymentsPage = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 rounded-3xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
           <p className="text-xs font-bold text-slate-400 uppercase">Settled Stipends (Paid)</p>
-          <p className="text-2xl font-black text-emerald-400">${totalPaid.toFixed(2)}</p>
+          <p className="text-2xl font-black text-emerald-400">₹{totalPaid.toFixed(2)}</p>
           <p className="text-[11px] text-slate-500">Disbursed to faculty accounts</p>
         </div>
 
         <div className="p-5 rounded-3xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
           <p className="text-xs font-bold text-slate-400 uppercase">Approved / Pending Payout</p>
-          <p className="text-2xl font-black text-amber-400">${pendingStipends.toFixed(2)}</p>
+          <p className="text-2xl font-black text-amber-400">₹{pendingStipends.toFixed(2)}</p>
           <p className="text-[11px] text-slate-500">Audit approved by Admin</p>
         </div>
 
@@ -172,7 +172,7 @@ export const AdminTeacherPaymentsPage = () => {
                     </td>
                     <td className="py-4 px-4 font-semibold text-slate-200">{p.classTitle}</td>
                     <td className="py-4 px-4 font-medium text-teal-400">{p.studentAttendanceCount || 0} students</td>
-                    <td className="py-4 px-4 font-extrabold text-white text-sm">${(p.amount || 0).toFixed(2)}</td>
+                    <td className="py-4 px-4 font-extrabold text-white text-sm">₹{(p.amount || 0).toFixed(2)}</td>
                     <td className="py-4 px-4">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                         p.status === 'paid'
@@ -268,7 +268,7 @@ export const AdminTeacherPaymentsPage = () => {
 
               <div className="space-y-1">
                 <label className="block text-[11px] font-bold text-slate-400 uppercase">
-                  Admin Evaluated Stipend Amount ($) *
+                  Admin Evaluated Stipend Amount (₹) *
                 </label>
                 <input
                   type="number"

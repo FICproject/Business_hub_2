@@ -285,7 +285,7 @@ export const MarketplacePage = () => {
                     <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
                       <div>
                         <span className="text-xs text-slate-400 font-medium">Price</span>
-                        <p className="text-lg font-black text-[#0A255C] leading-none">${p.price.toFixed(2)}</p>
+                        <p className="text-lg font-black text-[#0A255C] leading-none">₹{p.price.toFixed(2)}</p>
                       </div>
 
                       <button type="button" onClick={(e) => handleAddToCart(e, p._id, p.title)} className="px-4 py-2 rounded-xl bg-[#0A255C] hover:bg-[#071B42] text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">

@@ -275,7 +275,7 @@ export const JobsPage = () => {
                     <div>
                       <span className="text-xs text-slate-400 font-medium">Annual Compensation</span>
                       <p className="text-xl font-extrabold text-[#0A255C] leading-none mt-0.5">
-                        ${(job.salaryMin / 1000).toFixed(0)}k - ${(job.salaryMax / 1000).toFixed(0)}k{' '}
+                        ₹{(job.salaryMin / 1000).toFixed(0)}k - ₹{(job.salaryMax / 1000).toFixed(0)}k{' '}
                         <span className="text-xs text-slate-400 font-normal">/ yr</span>
                       </p>
                     </div>

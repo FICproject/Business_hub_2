@@ -1,23 +1,22 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { CheckCircle2, CreditCard, Lock, ArrowLeft, ArrowRight } from 'lucide-react';
+import { CheckCircle2, CreditCard, Lock, ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { marketplaceApi } from '../../services/api';
 import { clearCart } from '../../store';
+import { startRazorpayPayment } from '../../utils/razorpay';
+
 export const CheckoutPage = () => {
     const { user } = useSelector((state) => state.auth);
     const cart = useSelector((state) => state.cart);
     const [fullName, setFullName] = useState(user?.fullName || '');
-    const [address, setAddress] = useState('742 Evergreen Terrace');
-    const [city, setCity] = useState('San Francisco');
-    const [state, setState] = useState('CA');
-    const [postalCode, setPostalCode] = useState('94105');
-    const [country, setCountry] = useState('United States');
-    const [phone, setPhone] = useState(user?.mobile || '+1 555-0100');
-    const [paymentMethod, setPaymentMethod] = useState('Credit Card (Stripe)');
-    const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
-    const [cardExpiry, setCardExpiry] = useState('12/28');
-    const [cardCvc, setCardCvc] = useState('123');
+    const [address, setAddress] = useState('MG Road, Indiranagar');
+    const [city, setCity] = useState('Bengaluru');
+    const [state, setState] = useState('Karnataka');
+    const [postalCode, setPostalCode] = useState('560038');
+    const [country, setCountry] = useState('India');
+    const [phone, setPhone] = useState(user?.mobile || '+91 98765 43210');
+    const [paymentMethod, setPaymentMethod] = useState('Razorpay (UPI / NetBanking / Cards)');
     const [loading, setLoading] = useState(false);
     const [orderConfirmed, setOrderConfirmed] = useState(null);
     const [error, setError] = useState(null);
@@ -30,28 +29,64 @@ export const CheckoutPage = () => {
         try {
             // Generate idempotency key to prevent double checkout callbacks
             const idempotencyKey = `bh-idem-${Date.now()}-${Math.random().toString(36).substring(7)}`;
-            const res = await marketplaceApi.createOrder({
-                shippingAddress: {
-                    fullName,
-                    address,
-                    city,
-                    state,
-                    postalCode,
-                    country,
-                    phone,
-                },
-                paymentMethod,
-                idempotencyKey,
-            });
-            if (res.data.success) {
-                setOrderConfirmed(res.data.order);
-                dispatch(clearCart());
+            const shippingData = {
+                fullName,
+                address,
+                city,
+                state,
+                postalCode,
+                country,
+                phone,
+            };
+
+            if (paymentMethod.startsWith('Razorpay')) {
+                await startRazorpayPayment({
+                    amount: cart.total,
+                    purpose: 'marketplace_order',
+                    metadata: { shippingAddress: shippingData },
+                    user: {
+                        fullName,
+                        email: user?.email,
+                        mobile: phone,
+                    },
+                    onSuccess: async (verifiedData) => {
+                        try {
+                            const res = await marketplaceApi.createOrder({
+                                shippingAddress: shippingData,
+                                paymentMethod: 'Razorpay (INR)',
+                                idempotencyKey,
+                                paymentId: verifiedData.paymentId,
+                            });
+                            if (res.data.success) {
+                                setOrderConfirmed(res.data.order);
+                                dispatch(clearCart());
+                            }
+                        } catch (err) {
+                            setError(err.response?.data?.message || 'Order creation failed after payment verification.');
+                        } finally {
+                            setLoading(false);
+                        }
+                    },
+                    onFailure: (err) => {
+                        setError(err.message || 'Payment window closed or cancelled.');
+                        setLoading(false);
+                    },
+                });
+            } else {
+                const res = await marketplaceApi.createOrder({
+                    shippingAddress: shippingData,
+                    paymentMethod,
+                    idempotencyKey,
+                });
+                if (res.data.success) {
+                    setOrderConfirmed(res.data.order);
+                    dispatch(clearCart());
+                }
+                setLoading(false);
             }
         }
         catch (err) {
-            setError(err.response?.data?.message || 'Checkout failed. Please try again.');
-        }
-        finally {
+            setError(err.response?.data?.message || err.message || 'Checkout failed. Please try again.');
             setLoading(false);
         }
     };
@@ -75,7 +110,7 @@ export const CheckoutPage = () => {
           <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-left space-y-3 text-xs">
             <div className="flex justify-between">
               <span className="text-slate-500">Total Paid:</span>
-              <span className="font-extrabold text-slate-900">${orderConfirmed.totalAmount.toFixed(2)}</span>
+              <span className="font-extrabold text-slate-900">₹{orderConfirmed.totalAmount.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Payment Status:</span>
@@ -168,31 +203,30 @@ export const CheckoutPage = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              {['Credit Card (Stripe)', 'PayPal Sandbox'].map((pm) => (<button key={pm} type="button" onClick={() => setPaymentMethod(pm)} className={`p-3.5 rounded-2xl border text-left text-xs font-bold transition-all ${paymentMethod === pm
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                { id: 'Razorpay (UPI / NetBanking / Cards)', title: 'Razorpay (INR)', desc: 'UPI (GPay, PhonePe), Cards & NetBanking' },
+                { id: 'Cash on Delivery (COD)', title: 'Cash on Delivery', desc: 'Pay with cash upon receipt' },
+              ].map((pm) => (<button key={pm.id} type="button" onClick={() => setPaymentMethod(pm.id)} className={`p-3.5 rounded-2xl border text-left text-xs font-bold transition-all ${paymentMethod === pm.id
                 ? 'border-teal-500 bg-teal-50 text-teal-800'
                 : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
-                  <CreditCard className="w-4 h-4 mb-1.5"/>
-                  {pm}
+                  <CreditCard className="w-4 h-4 mb-1.5 text-teal-600"/>
+                  <p className="font-extrabold text-navy-950 text-xs">{pm.title}</p>
+                  <p className="text-[10px] text-slate-500 font-normal mt-0.5">{pm.desc}</p>
                 </button>))}
             </div>
 
-            {paymentMethod.includes('Card') && (<div className="space-y-3 pt-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Card Number</label>
-                  <input type="text" value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"/>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Expires (MM/YY)</label>
-                    <input type="text" value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"/>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">CVC Code</label>
-                    <input type="text" value={cardCvc} onChange={(e) => setCardCvc(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"/>
-                  </div>
-                </div>
-              </div>)}
+            {paymentMethod.startsWith('Razorpay') && (
+              <div className="p-3.5 rounded-2xl bg-teal-50/60 border border-teal-200/80 text-xs text-teal-900 space-y-1">
+                <p className="font-bold flex items-center gap-1.5 text-teal-800">
+                  <ShieldCheck className="w-4 h-4 text-teal-600" />
+                  Instant & Secure Indian Payment Gateway
+                </p>
+                <p className="text-[11px] text-teal-700">
+                  Clicking "Pay Now" will open the official Razorpay interface supporting all Indian bank cards, UPI apps, and net banking in Rupees (₹).
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -207,32 +241,32 @@ export const CheckoutPage = () => {
                   <span className="text-slate-700 line-clamp-1 max-w-[170px]">
                     {i.quantity}x {i.title}
                   </span>
-                  <span className="font-bold text-slate-900">${(i.price * i.quantity).toFixed(2)}</span>
+                  <span className="font-bold text-slate-900">₹{(i.price * i.quantity).toFixed(2)}</span>
                 </div>))}
             </div>
 
             <div className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="font-bold text-slate-900">${cart.subtotal.toFixed(2)}</span>
+                <span className="font-bold text-slate-900">₹{cart.subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Tax (8%)</span>
-                <span className="font-bold text-slate-900">${cart.tax.toFixed(2)}</span>
+                <span className="font-bold text-slate-900">₹{cart.tax.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span className="font-bold text-teal-600">{cart.shipping === 0 ? 'FREE' : `$${cart.shipping}`}</span>
+                <span className="font-bold text-teal-600">{cart.shipping === 0 ? 'FREE' : `₹${cart.shipping}`}</span>
               </div>
             </div>
 
             <div className="border-t border-slate-100 pt-3 flex justify-between text-base font-extrabold text-navy-900">
               <span>Total Amount</span>
-              <span>${cart.total.toFixed(2)}</span>
+              <span>₹{cart.total.toFixed(2)}</span>
             </div>
 
             <button type="submit" disabled={loading} className="w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-              {loading ? 'Processing Payment...' : `Pay $${cart.total.toFixed(2)} Now`}
+              {loading ? 'Processing Payment...' : `Pay ₹${cart.total.toFixed(2)} Now`}
               {!loading && <ArrowRight className="w-4 h-4"/>}
             </button>
           </div>

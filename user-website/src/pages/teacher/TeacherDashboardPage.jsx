@@ -642,7 +642,7 @@ export const TeacherDashboardPage = () => {
             />
             <StatCard
               label="Approved Stipends"
-              value={`$${totalPaid.toFixed(2)}`}
+              value={`₹${totalPaid.toFixed(2)}`}
               subtext="Disbursed by Admin"
               icon={DollarSign}
               badge="Paid"
@@ -651,7 +651,7 @@ export const TeacherDashboardPage = () => {
             />
             <StatCard
               label="Pending Stipends"
-              value={`$${pendingStipends.toFixed(2)}`}
+              value={`₹${pendingStipends.toFixed(2)}`}
               subtext="Under Admin Review"
               icon={Clock}
               badge="Audit"
@@ -1231,12 +1231,12 @@ export const TeacherDashboardPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-1">
               <p className="text-xs font-bold text-slate-400 uppercase">Total Settled Stipends</p>
-              <p className="text-2xl font-black text-emerald-600">${totalPaid.toFixed(2)}</p>
+              <p className="text-2xl font-black text-emerald-600">₹{totalPaid.toFixed(2)}</p>
               <p className="text-[11px] text-slate-500">Paid directly by Platform Admin</p>
             </div>
             <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-1">
               <p className="text-xs font-bold text-slate-400 uppercase">Under Review / Pending</p>
-              <p className="text-2xl font-black text-amber-600">${pendingStipends.toFixed(2)}</p>
+              <p className="text-2xl font-black text-amber-600">₹{pendingStipends.toFixed(2)}</p>
               <p className="text-[11px] text-slate-500">Awaiting Admin final disbursement</p>
             </div>
             <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-1">
@@ -1271,7 +1271,7 @@ export const TeacherDashboardPage = () => {
                       <tr key={p._id} className="hover:bg-slate-50/60 transition-colors">
                         <td className="py-4 px-5 font-bold text-navy-950">{p.classTitle}</td>
                         <td className="py-4 px-4 font-semibold text-teal-600">{p.studentAttendanceCount || 0} students</td>
-                        <td className="py-4 px-4 font-black text-navy-950 text-sm">${(p.amount || 0).toFixed(2)}</td>
+                        <td className="py-4 px-4 font-black text-navy-950 text-sm">₹{(p.amount || 0).toFixed(2)}</td>
                         <td className="py-4 px-4">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                             p.status === 'paid'

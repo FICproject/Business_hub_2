@@ -588,7 +588,7 @@ export const AdminJobsPage = () => {
                           </div>
                         </td>
                         <td className="p-4 text-slate-300 font-semibold">
-                          ${j.salaryMin?.toLocaleString()} - ${j.salaryMax?.toLocaleString()}
+                          ₹{j.salaryMin?.toLocaleString()} - ₹{j.salaryMax?.toLocaleString()}
                         </td>
                         <td className="p-4">
                           <span className="inline-flex items-center gap-1 text-teal-400 font-bold bg-teal-500/10 px-2 py-0.5 rounded-md border border-teal-500/20">
@@ -1030,7 +1030,7 @@ export const AdminJobsPage = () => {
                     <span className="text-slate-500 block">Expected Compensation</span>
                     <span className="font-semibold text-slate-200">
                       {selectedApplication.additionalInfo?.expectedSalary
-                        ? `$${selectedApplication.additionalInfo.expectedSalary.toLocaleString()}`
+                        ? `₹${selectedApplication.additionalInfo.expectedSalary.toLocaleString()}`
                         : 'Negotiable / Standard'}
                     </span>
                   </div>

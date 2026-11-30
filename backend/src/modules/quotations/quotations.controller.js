@@ -862,7 +862,7 @@ export const submitQuotation = async (req, res) => {
       createNotification(
         admin._id,
         'New Quotation Submitted',
-        `${invitation.businessName} submitted quotation ${quotationId} for request ${invitation.requestId} (Total: $${totalAmount}).`,
+        `${invitation.businessName} submitted quotation ${quotationId} for request ${invitation.requestId} (Total: ₹${totalAmount}).`,
         'success',
         `/quotations/${invitation.requestId}`
       );
@@ -886,7 +886,7 @@ export const submitQuotation = async (req, res) => {
       'QUOTATION_SUBMITTED',
       'Quotation',
       quotationId,
-      `Submitted quotation for request ${invitation.requestId} (Total: $${totalAmount})`
+      `Submitted quotation for request ${invitation.requestId} (Total: ₹${totalAmount})`
     );
 
     return res.status(201).json({
@@ -1302,7 +1302,7 @@ export const adminSelectQuotation = async (req, res) => {
     createNotification(
       request.requesterId,
       'Quotation Selected by Admin for Your Review',
-      `Admin has vetted and selected a quotation (Total: $${quotation.totalAmount}) for request ${id}. Please review and confirm acceptance.`,
+      `Admin has vetted and selected a quotation (Total: ₹${quotation.totalAmount}) for request ${id}. Please review and confirm acceptance.`,
       'info',
       `/dashboard/user?tab=quotations&requestId=${id}`
     );

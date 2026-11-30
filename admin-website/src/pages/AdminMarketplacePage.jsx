@@ -61,7 +61,7 @@ export const AdminMarketplacePage = () => {
             </div>
 
             <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
-              <span className="text-base font-extrabold text-white">${p.price}</span>
+              <span className="text-base font-extrabold text-white">₹{p.price}</span>
               <button onClick={() => handleDelete(p._id, p.title)} className="px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 font-bold text-xs flex items-center gap-1.5 border border-red-500/30 transition-colors">
                 <Trash2 className="w-3.5 h-3.5"/> Remove
               </button>
