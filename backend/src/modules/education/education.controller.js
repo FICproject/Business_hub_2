@@ -990,6 +990,19 @@ export const createLiveClass = async (req, res) => {
       });
     }
 
+    const timeMatchRegex = /^([01]\d|2[0-3]):([0-5]\d)/;
+    const sMatch = String(startTime).trim().match(timeMatchRegex);
+    const eMatch = endTime ? String(endTime).trim().match(timeMatchRegex) : null;
+
+    let computedDuration = parseInt(durationMinutes || '60', 10);
+    if (sMatch && eMatch) {
+      const sMins = parseInt(sMatch[1], 10) * 60 + parseInt(sMatch[2], 10);
+      const eMins = parseInt(eMatch[1], 10) * 60 + parseInt(eMatch[2], 10);
+      if (eMins > sMins) {
+        computedDuration = eMins - sMins;
+      }
+    }
+
     const classId = `LIVE-${uuidv4().slice(0, 8).toUpperCase()}`;
     // Cryptographically unique Jitsi WebRTC Room Name
     const roomName = `BusinessHub_Class_${classId}_${Math.random().toString(36).substring(2, 8)}`;
@@ -1015,7 +1028,7 @@ export const createLiveClass = async (req, res) => {
       startTime,
       endTime: endTime || '',
       timeZone,
-      durationMinutes: parseInt(durationMinutes || '60', 10),
+      durationMinutes: computedDuration,
       studentCapacity: parseInt(studentCapacity || '100', 10),
       registrationDeadline: registrationDeadline || '',
       additionalInstructions: additionalInstructions || '',

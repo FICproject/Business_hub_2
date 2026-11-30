@@ -110,9 +110,10 @@ export const TeacherDashboardPage = () => {
   const [lTitle, setLTitle] = useState('');
   const [lSubject, setLSubject] = useState('');
   const [lDesc, setLDesc] = useState('');
-  const [lDate, setLDate] = useState('2026-12-05');
-  const [lTime, setLTime] = useState('18:00 EST');
-  const [lEndTime, setLEndTime] = useState('19:30 EST');
+  const [lDate, setLDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [lTime, setLTime] = useState('10:00');
+  const [lEndTime, setLEndTime] = useState('11:00');
+  const [lTimezone, setLTimezone] = useState('IST (UTC+5:30)');
   const [lCapacity, setLCapacity] = useState(100);
   const [lRelatedCourse, setLRelatedCourse] = useState('');
 
@@ -357,6 +358,24 @@ export const TeacherDashboardPage = () => {
       return;
     }
 
+    if (!lTime) {
+      alert('Please select a valid start time.');
+      return;
+    }
+
+    let durationMinutes = 60;
+    if (lTime && lEndTime) {
+      const [sH, sM] = lTime.split(':').map(Number);
+      const [eH, eM] = lEndTime.split(':').map(Number);
+      const startMin = sH * 60 + sM;
+      const endMin = eH * 60 + eM;
+      if (endMin <= startMin) {
+        alert('End time must be after start time.');
+        return;
+      }
+      durationMinutes = endMin - startMin;
+    }
+
     try {
       await educationApi.createLiveClass({
         title: lTitle.trim(),
@@ -365,7 +384,9 @@ export const TeacherDashboardPage = () => {
         scheduledDate: lDate,
         startTime: lTime,
         endTime: lEndTime,
-        timezone: 'UTC-5 (EST)',
+        timeZone: lTimezone,
+        timezone: lTimezone,
+        durationMinutes,
         courseId: lRelatedCourse || undefined,
         meetingProvider: 'Jitsi Meet (WebRTC)',
         maxParticipants: parseInt(lCapacity) || 100,
@@ -1625,43 +1646,78 @@ export const TeacherDashboardPage = () => {
                   <input
                     type="date"
                     required
+                    min={new Date().toISOString().split('T')[0]}
                     value={lDate}
                     onChange={(e) => setLDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
                 </div>
                 <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">Timezone</label>
+                  <select
+                    value={lTimezone}
+                    onChange={(e) => setLTimezone(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  >
+                    <option value="IST (UTC+5:30)">IST (UTC+5:30) - India</option>
+                    <option value="EST (UTC-5:00)">EST (UTC-5:00) - US East</option>
+                    <option value="PST (UTC-8:00)">PST (UTC-8:00) - US West</option>
+                    <option value="GMT / UTC (UTC+0:00)">GMT / UTC (UTC+0:00)</option>
+                    <option value="BST (UTC+1:00)">BST (UTC+1:00) - London</option>
+                    <option value="GST (UTC+4:00)">GST (UTC+4:00) - Dubai</option>
+                    <option value="SGT (UTC+8:00)">SGT (UTC+8:00) - Singapore</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700 uppercase">Start Time *</label>
                   <input
-                    type="text"
+                    type="time"
                     required
                     value={lTime}
                     onChange={(e) => setLTime(e.target.value)}
-                    placeholder="18:00 EST"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">End Time *</label>
+                  <input
+                    type="time"
+                    required
+                    value={lEndTime}
+                    onChange={(e) => setLEndTime(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 uppercase">End Time</label>
-                  <input
-                    type="text"
-                    value={lEndTime}
-                    onChange={(e) => setLEndTime(e.target.value)}
-                    placeholder="19:30 EST"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-                  />
-                </div>
-                <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700 uppercase">Max Student Limit</label>
                   <input
                     type="number"
+                    min={1}
+                    max={500}
                     value={lCapacity}
                     onChange={(e) => setLCapacity(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
+                </div>
+                <div className="space-y-1 flex flex-col justify-end">
+                  <div className="px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold flex items-center justify-between">
+                    <span className="text-slate-600">Duration:</span>
+                    <span className="font-bold text-teal-700">
+                      {(() => {
+                        if (!lTime || !lEndTime) return '60 mins';
+                        const [sH, sM] = lTime.split(':').map(Number);
+                        const [eH, eM] = lEndTime.split(':').map(Number);
+                        const diff = (eH * 60 + eM) - (sH * 60 + sM);
+                        return diff > 0 ? `${diff} mins` : 'End must be after start';
+                      })()}
+                    </span>
+                  </div>
                 </div>
               </div>
 
