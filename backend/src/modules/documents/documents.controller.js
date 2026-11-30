@@ -68,19 +68,8 @@ export const buildApplicantVerificationSummary = (user, draftSession = null, tar
   );
 
   const mergeSlot = (reqItem) => {
-    let doc = ownerDocs.find((d) => d.requirementId === reqItem.id);
-    // Allow sharing common identity proof and profile photos across roles
-    if (!doc) {
-      if (reqItem.id === 'ent_id_proof') {
-        doc = ownerDocs.find((d) => d.requirementId === 'biz_owner_id_proof' || d.requirementId === 'teacher_id_proof');
-      } else if (reqItem.id === 'biz_owner_id_proof') {
-        doc = ownerDocs.find((d) => d.requirementId === 'ent_id_proof' || d.requirementId === 'teacher_id_proof');
-      } else if (reqItem.id === 'ent_profile_photo') {
-        doc = ownerDocs.find((d) => d.requirementId === 'biz_owner_photo' || d.requirementId === 'teacher_profile_photo');
-      } else if (reqItem.id === 'biz_owner_photo') {
-        doc = ownerDocs.find((d) => d.requirementId === 'ent_profile_photo' || d.requirementId === 'teacher_profile_photo');
-      }
-    }
+    // Each requirement slot is strictly isolated and only matches documents uploaded for its specific requirementId
+    const doc = ownerDocs.find((d) => d.requirementId === reqItem.id);
 
     if (!doc) {
       return {

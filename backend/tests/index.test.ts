@@ -1,4 +1,6 @@
 import assert from 'assert';
+import { buildApplicantVerificationSummary } from '../src/modules/documents/documents.controller';
+import { dbStore } from '../src/services/storage';
 
 /**
  * Business Hub - Backend Automated Test Suite
@@ -293,4 +295,39 @@ console.log('\n▶ Test 10: Unified Business / Entrepreneur Registration Flow');
   console.log('  ✓ Single common business registration form populates profiles for both enterprise branches seamlessly');
 }
 
-console.log('\n✅ All 10 Core Integration Tests Passed Successfully!\n');
+// 11. Document Slot Strict Isolation (No Auto Cross-Role Sharing)
+console.log('\n▶ Test 11: Document Slot Strict Isolation (No Auto Cross-Role Sharing)');
+{
+  const testUserId = 'test-isolated-user-001';
+  const testUser = {
+    _id: testUserId,
+    roles: ['businessman', 'entrepreneur'],
+    applicationContext: {},
+  };
+
+  // Populate ONLY a businessman identity proof document
+  dbStore.collection.verificationDocuments = [
+    {
+      _id: 'doc-biz-id-01',
+      userId: testUserId,
+      requirementId: 'biz_owner_id_proof',
+      requirementName: 'Government-issued Identity Proof of Business Owner',
+      role: 'businessman',
+      originalName: 'Business_Owner_ID.pdf',
+      status: 'Uploaded',
+    },
+  ];
+
+  const summary = buildApplicantVerificationSummary(testUser);
+  const bizSlot = summary.mandatorySlots.find((s) => s.requirement.id === 'biz_owner_id_proof');
+  const entSlot = summary.mandatorySlots.find((s) => s.requirement.id === 'ent_id_proof');
+
+  assert.strictEqual(bizSlot?.status, 'Uploaded', 'Businessman slot must be Uploaded');
+  assert.strictEqual(bizSlot?.document?.originalName, 'Business_Owner_ID.pdf');
+  assert.strictEqual(entSlot?.status, 'Not Uploaded', 'Entrepreneur slot must NOT automatically copy or share businessman document');
+  assert.strictEqual(entSlot?.document, null, 'Entrepreneur slot document must remain null until explicitly uploaded');
+  console.log('  ✓ Verified identity proof uploaded for businessman does NOT automatically populate entrepreneur slot');
+  console.log('  ✓ Strict requirement slot isolation verified across multi-role applicants');
+}
+
+console.log('\n✅ All 11 Core Integration Tests Passed Successfully!\n');
