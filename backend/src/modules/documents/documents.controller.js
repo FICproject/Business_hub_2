@@ -694,7 +694,12 @@ export const getDocumentAccessToken = async (req, res) => {
 
     const host = req.get('x-forwarded-host') || req.get('host');
     const protocol = req.get('x-forwarded-proto') || req.protocol;
-    const baseApiUrl = host ? `${protocol}://${host}` : (config.apiUrl || 'https://business-hub-2.onrender.com');
+    let baseApiUrl;
+    if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+      baseApiUrl = `${protocol}://${host}`;
+    } else {
+      baseApiUrl = config.apiUrl || 'https://business-hub-2.onrender.com';
+    }
 
     return res.json({
       success: true,
@@ -707,6 +712,63 @@ export const getDocumentAccessToken = async (req, res) => {
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
+};
+
+const generateFallbackNoticePdf = (docName, reqName, status) => {
+  const safeDoc = String(docName).replace(/[()\\]/g, '');
+  const safeReq = String(reqName).replace(/[()\\]/g, '');
+  const safeStatus = String(status).replace(/[()\\]/g, '');
+
+  const streamText = [
+    'BT',
+    '/F1 18 Tf',
+    '50 720 Td',
+    '(Business Hub - Verification Document Archive) Tj',
+    '/F1 12 Tf',
+    '0 -35 Td',
+    `(Document Name: ${safeDoc}) Tj`,
+    '0 -22 Td',
+    `(Requirement: ${safeReq}) Tj`,
+    '0 -22 Td',
+    `(Verification Status: ${safeStatus}) Tj`,
+    '0 -45 Td',
+    '/F1 11 Tf',
+    '(Notice: This document was uploaded during an earlier container session) Tj',
+    '0 -18 Td',
+    '(prior to Cloudinary persistent cloud storage activation.) Tj',
+    '0 -30 Td',
+    '(Please ask the applicant to re-upload or click "Request Replacement".) Tj',
+    '0 -18 Td',
+    '(All subsequent uploads are permanently backed up to Cloudinary CDN storage.) Tj',
+    'ET',
+  ].join('\n');
+
+  const streamLen = Buffer.byteLength(streamText, 'utf-8');
+  const pdfString = [
+    '%PDF-1.4',
+    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
+    `4 0 obj << /Length ${streamLen} >> stream`,
+    streamText,
+    'endstream',
+    'endobj',
+    '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+    'xref',
+    '0 6',
+    '0000000000 65535 f ',
+    '0000000010 00000 n ',
+    '0000000069 00000 n ',
+    '0000000128 00000 n ',
+    '0000000257 00000 n ',
+    '0000000509 00000 n ',
+    'trailer << /Size 6 /Root 1 0 R >>',
+    'startxref',
+    '578',
+    '%%EOF',
+  ].join('\n');
+
+  return Buffer.from(pdfString, 'utf-8');
 };
 
 export const serveSecureDocument = async (req, res) => {
@@ -735,7 +797,19 @@ export const serveSecureDocument = async (req, res) => {
     const safeFileName = path.basename(doc.storageKey || '');
     const filePath = path.join(PRIVATE_DOCS_DIR, safeFileName);
     if (!safeFileName || !fs.existsSync(filePath)) {
-      return res.status(404).json({ success: false, message: 'Stored document file is unavailable.' });
+      const fallbackPdf = generateFallbackNoticePdf(
+        doc.originalName || 'Document.pdf',
+        doc.requirementName || 'Verification Document',
+        doc.status || 'Uploaded'
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `${decoded.disposition === 'attachment' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(doc.originalName || 'Document_Notice.pdf')}"`
+      );
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.send(fallbackPdf);
     }
 
     res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');

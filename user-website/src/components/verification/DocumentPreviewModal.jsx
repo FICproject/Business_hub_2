@@ -8,12 +8,11 @@ export const DocumentPreviewModal = ({ previewData, onClose, onDownload }) => {
   const resolveDocUrl = (rawUrl) => {
     if (!rawUrl) return '';
     let docUrl = rawUrl;
-    if (docUrl.includes('localhost:5000') || docUrl.startsWith('/')) {
-      const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
-      docUrl = docUrl.replace(/^https?:\/\/localhost:5000/, apiOrigin);
-      if (docUrl.startsWith('/')) {
-        docUrl = `${apiOrigin}${docUrl}`;
-      }
+    const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(docUrl)) {
+      docUrl = docUrl.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, apiOrigin);
+    } else if (docUrl.startsWith('/')) {
+      docUrl = `${apiOrigin}${docUrl}`;
     }
     return docUrl;
   };

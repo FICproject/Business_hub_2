@@ -34,7 +34,6 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
   const [reasonTarget, setReasonTarget] = useState(null); // { docId, status: 'Rejected' | 'Replacement Required', name }
   const [reasonText, setReasonText] = useState('');
   const [expandedHistoryId, setExpandedHistoryId] = useState(null);
-  const [showAllAudit, setShowAllAudit] = useState(false);
   const [appRejectOpen, setAppRejectOpen] = useState(false);
   const [appRejectReason, setAppRejectReason] = useState('');
   const [toast, setToast] = useState(null);
@@ -60,12 +59,11 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
   const resolveDocUrl = (rawUrl) => {
     if (!rawUrl) return '';
     let docUrl = rawUrl;
-    if (docUrl.includes('localhost:5000') || docUrl.startsWith('/')) {
-      const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
-      docUrl = docUrl.replace(/^https?:\/\/localhost:5000/, apiOrigin);
-      if (docUrl.startsWith('/')) {
-        docUrl = `${apiOrigin}${docUrl}`;
-      }
+    const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(docUrl)) {
+      docUrl = docUrl.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, apiOrigin);
+    } else if (docUrl.startsWith('/')) {
+      docUrl = `${apiOrigin}${docUrl}`;
     }
     return docUrl;
   };
@@ -483,40 +481,6 @@ export const AdminDocumentReviewModal = ({ userId, onClose, onDecisionComplete }
                   </div>
                 </div>
               )}
-
-              {/* Full Applicant Document Audit Log */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <button
-                  type="button"
-                  onClick={() => setShowAllAudit(!showAllAudit)}
-                  className="w-full flex items-center justify-between text-xs font-extrabold text-slate-800"
-                >
-                  <span className="flex items-center gap-2">
-                    <History className="w-4 h-4 text-indigo-600" />
-                    Full Document Audit Trail ({data?.auditLogs?.length || 0} Events)
-                  </span>
-                  <span className="text-indigo-600">{showAllAudit ? 'Hide' : 'Show Log'}</span>
-                </button>
-
-                {showAllAudit && (
-                  <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto text-[11px]">
-                    {(data?.auditLogs || []).map((log) => (
-                      <div key={log._id} className="py-2 flex items-start justify-between gap-4">
-                        <div>
-                          <span className="font-bold text-indigo-700">{log.action}</span>{' '}
-                          <span className="text-slate-700">— {log.details}</span>
-                          <p className="text-[10px] text-slate-400">
-                            By {log.actorName} ({log.actorRole})
-                          </p>
-                        </div>
-                        <span className="text-[10px] text-slate-400 shrink-0">
-                          {new Date(log.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </>
           )}
         </div>

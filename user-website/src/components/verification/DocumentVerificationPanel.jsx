@@ -144,12 +144,11 @@ export const DocumentVerificationPanel = ({
       const res = await documentsApi.getAccessToken(docId, true, customToken);
       if (res.data?.success && res.data.url) {
         let downloadUrl = res.data.url;
-        if (downloadUrl.includes('localhost:5000') || downloadUrl.startsWith('/')) {
-          const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
-          downloadUrl = downloadUrl.replace(/^https?:\/\/localhost:5000/, apiOrigin);
-          if (downloadUrl.startsWith('/')) {
-            downloadUrl = `${apiOrigin}${downloadUrl}`;
-          }
+        const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+        if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(downloadUrl)) {
+          downloadUrl = downloadUrl.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, apiOrigin);
+        } else if (downloadUrl.startsWith('/')) {
+          downloadUrl = `${apiOrigin}${downloadUrl}`;
         }
         window.open(downloadUrl, '_blank', 'noopener,noreferrer');
       }
