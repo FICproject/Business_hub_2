@@ -6,7 +6,9 @@ import { logout, setActiveRole } from '../../store';
 export const Navbar = () => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mobileExploreOpen, setMobileExploreOpen] = useState(true);
+    const [expandedMobileCategory, setExpandedMobileCategory] = useState(null);
     const [exploreOpen, setExploreOpen] = useState(false);
+    const [activeCategoryDropdown, setActiveCategoryDropdown] = useState(null);
     const [notificationOpen, setNotificationOpen] = useState(false);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
@@ -121,7 +123,7 @@ export const Navbar = () => {
                 return '/dashboard/student';
         }
     };
-    // 6 Explore dropdown items specified in requirements
+    // 6 Explore dropdown items with rich subcategories
     const exploreItems = [
         {
             title: 'Marketplace',
@@ -129,6 +131,14 @@ export const Navbar = () => {
             link: '/marketplace',
             icon: ShoppingBag,
             color: 'bg-blue-50 text-blue-600',
+            subcategories: [
+                { name: 'All Products & Services', link: '/marketplace' },
+                { name: 'Electronics', link: '/marketplace?category=electronics' },
+                { name: 'Audio & Sound', link: '/marketplace?category=audio' },
+                { name: 'Office & Desk', link: '/marketplace?category=office' },
+                { name: 'Technology', link: '/marketplace?category=technology' },
+                { name: 'Security & Access', link: '/marketplace?category=security' },
+            ],
         },
         {
             title: 'Education',
@@ -136,6 +146,12 @@ export const Navbar = () => {
             link: '/education',
             icon: GraduationCap,
             color: 'bg-teal-50 text-teal-700',
+            subcategories: [
+                { name: 'All Free Courses', link: '/education' },
+                { name: 'Live Classes & Masterclasses', link: '/education/live' },
+                { name: 'Study Materials & Notes', link: '/education/materials' },
+                { name: 'Tuition & 1-on-1 Mentors', link: '/education/tuition' },
+            ],
         },
         {
             title: 'Jobs & Careers',
@@ -143,6 +159,12 @@ export const Navbar = () => {
             link: '/jobs',
             icon: Briefcase,
             color: 'bg-indigo-50 text-indigo-700',
+            subcategories: [
+                { name: 'Browse All Jobs', link: '/jobs' },
+                { name: 'Full-Time Positions', link: '/jobs?type=full_time' },
+                { name: 'Remote & Work From Home', link: '/jobs?type=remote' },
+                { name: 'Internships & Fresher Jobs', link: '/jobs?type=internship' },
+            ],
         },
         {
             title: 'Business',
@@ -150,6 +172,12 @@ export const Navbar = () => {
             link: '/business',
             icon: Store,
             color: 'bg-amber-50 text-amber-700',
+            subcategories: [
+                { name: 'Explore All Businesses', link: '/business' },
+                { name: 'Local Storefronts', link: '/business?type=store' },
+                { name: 'Corporate & Services', link: '/business?type=service' },
+                { name: 'Business Dashboard', link: '/dashboard/business' },
+            ],
         },
         {
             title: 'Community',
@@ -157,6 +185,12 @@ export const Navbar = () => {
             link: '/community',
             icon: Users,
             color: 'bg-sky-50 text-sky-700',
+            subcategories: [
+                { name: 'Community Discussions', link: '/community' },
+                { name: 'Student Forums', link: '/community?filter=students' },
+                { name: 'Teacher Network', link: '/community?filter=teachers' },
+                { name: 'Peer Groups & Help', link: '/community?filter=help' },
+            ],
         },
         {
             title: 'Events',
@@ -164,6 +198,12 @@ export const Navbar = () => {
             link: '/events',
             icon: Calendar,
             color: 'bg-rose-50 text-rose-600',
+            subcategories: [
+                { name: 'All Upcoming Events', link: '/events' },
+                { name: 'Live Webinars', link: '/events?type=webinar' },
+                { name: 'Interactive Workshops', link: '/events?type=workshop' },
+                { name: 'Tech & Career Conferences', link: '/events?type=conference' },
+            ],
         },
     ];
     return (<header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all">
@@ -231,20 +271,40 @@ export const Navbar = () => {
                   </div>
 
                   {/* Single Horizontal Row with 6 items: Marketplace, Education, Jobs & Careers, Business, Community, Events */}
-                  <div className="grid grid-cols-6 gap-2.5">
+                  <div className="grid grid-cols-6 gap-2">
                     {exploreItems.map((item, idx) => {
                 const Icon = item.icon;
-                return (<Link key={idx} to={item.link} onClick={() => {
+                const isDropdownActive = activeCategoryDropdown === idx;
+                return (<div key={idx} className="relative group" onMouseEnter={() => setActiveCategoryDropdown(idx)} onMouseLeave={() => setActiveCategoryDropdown(null)}>
+                          <div className="p-2 sm:p-2.5 rounded-2xl hover:bg-slate-50 transition-all duration-150 cursor-pointer border border-transparent hover:border-slate-200/70">
+                            <Link to={item.link} onClick={() => {
                         setActiveNav('explore');
                         setExploreOpen(false);
-                    }} className="flex flex-col items-center justify-center text-center p-3.5 rounded-2xl hover:bg-slate-50 transition-all duration-150 group cursor-pointer border border-transparent hover:border-slate-200/70">
-                          <div className={`w-10 h-10 rounded-xl ${item.color} flex items-center justify-center flex-shrink-0 group-hover:scale-105 group-hover:shadow-sm transition-all duration-150`}>
-                            <Icon className="w-5 h-5"/>
+                        setActiveCategoryDropdown(null);
+                    }} className="flex items-center justify-center gap-2 w-full">
+                              <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center flex-shrink-0 group-hover:scale-105 group-hover:shadow-sm transition-all duration-150`}>
+                                <Icon className="w-4 h-4"/>
+                              </div>
+                              <span className="text-xs font-bold text-slate-800 group-hover:text-[#0A255C] transition-colors truncate">
+                                {item.title}
+                              </span>
+                              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-transform duration-200 flex-shrink-0 ${isDropdownActive ? 'rotate-180 text-[#0A255C]' : ''}`}/>
+                            </Link>
                           </div>
-                          <p className="text-xs font-bold text-slate-800 group-hover:text-[#0A255C] transition-colors mt-2.5 truncate w-full">
-                            {item.title}
-                          </p>
-                        </Link>);
+
+                          {/* Subcategory Dropdown Panel */}
+                          {item.subcategories && item.subcategories.length > 0 && (<div className={`absolute left-1/2 -translate-x-1/2 top-full pt-1 z-50 w-48 transition-all duration-150 ${isDropdownActive ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-1 pointer-events-none'}`}>
+                              <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-2 space-y-0.5">
+                                {item.subcategories.map((sub, sIdx) => (<Link key={sIdx} to={sub.link} onClick={() => {
+                                setActiveNav('explore');
+                                setExploreOpen(false);
+                                setActiveCategoryDropdown(null);
+                            }} className="block px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-[#0A255C] hover:bg-slate-50 transition-colors text-left">
+                                    <span className="truncate">{sub.name}</span>
+                                  </Link>))}
+                              </div>
+                            </div>)}
+                        </div>);
             })}
                   </div>
 
@@ -460,19 +520,36 @@ export const Navbar = () => {
               {mobileExploreOpen && (<div className="px-2 pb-2.5 space-y-1 bg-white border-t border-slate-100 pt-1.5">
                   {exploreItems.map((item, idx) => {
                     const Icon = item.icon;
-                    return (<Link key={idx} to={item.link} onClick={() => {
+                    const isExpanded = expandedMobileCategory === idx;
+                    return (<div key={idx} className="border-b border-slate-50 last:border-none">
+                        <div className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors">
+                          <Link to={item.link} onClick={() => {
                             setActiveNav('explore');
                             setMobileMenuOpen(false);
-                        }} className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors">
-                        <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center flex-shrink-0`}>
-                          <Icon className="w-4 h-4"/>
+                        }} className="flex items-center gap-3 flex-1 min-w-0">
+                            <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center flex-shrink-0`}>
+                              <Icon className="w-4 h-4"/>
+                            </div>
+                            <div className="flex-1 min-w-0 text-left">
+                              <p className="text-xs font-bold text-slate-800">{item.title}</p>
+                              <p className="text-[10px] text-slate-500 truncate">{item.description}</p>
+                            </div>
+                          </Link>
+                          {item.subcategories && item.subcategories.length > 0 && (<button type="button" onClick={() => setExpandedMobileCategory(isExpanded ? null : idx)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg" aria-label="Toggle Subcategories">
+                              <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-[#0A255C]' : ''}`}/>
+                            </button>)}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-800">{item.title}</p>
-                          <p className="text-[10px] text-slate-500 truncate">{item.description}</p>
-                        </div>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-300"/>
-                      </Link>);
+
+                        {/* Mobile Subcategories Accordion */}
+                        {isExpanded && item.subcategories && (<div className="pl-12 pr-3 py-1.5 space-y-1 bg-slate-50/70 rounded-lg mb-1">
+                            {item.subcategories.map((sub, sIdx) => (<Link key={sIdx} to={sub.link} onClick={() => {
+                                    setActiveNav('explore');
+                                    setMobileMenuOpen(false);
+                                }} className="block py-1 text-xs text-slate-600 hover:text-[#0A255C] font-medium text-left">
+                                <span>{sub.name}</span>
+                              </Link>))}
+                          </div>)}
+                      </div>);
                 })}
                 </div>)}
             </div>
