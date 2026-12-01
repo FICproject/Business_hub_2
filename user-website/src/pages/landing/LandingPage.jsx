@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, GraduationCap, Briefcase, Share2, Crown, ArrowRight, ShieldCheck, CheckCircle2, Users, Play, Star, Sparkles, TrendingUp, Layers, Rocket, X, Store, Wrench, Package, } from 'lucide-react';
-import { marketplaceApi, educationApi, jobsApi, categoriesApi } from '../../services/api';
+import { useSelector } from 'react-redux';
+import { ShoppingBag, GraduationCap, Briefcase, Share2, Crown, ArrowRight, ShieldCheck, CheckCircle2, Users, Play, Star, Sparkles, TrendingUp, Layers, Rocket, X, Store, Wrench, Package, CreditCard, Calendar, } from 'lucide-react';
+import { marketplaceApi, educationApi, jobsApi, categoriesApi, subscriptionsApi } from '../../services/api';
 import heroModel from '../../assets/hero-model.jpg';
 
 const DEFAULT_SERVICE_CATEGORIES = [
@@ -27,9 +28,17 @@ const PLATFORM_PORTAL_CATEGORIES = [
 
 export const LandingPage = () => {
     const navigate = useNavigate();
+    const { isAuthenticated } = useSelector((state) => state.auth);
     const [featuredProducts, setFeaturedProducts] = useState([]);
     const [freeCourses, setFreeCourses] = useState([]);
     const [jobs, setJobs] = useState([]);
+    const [platformPricing, setPlatformPricing] = useState({
+        introductoryPrice: 99,
+        introductoryDurationMonths: 12,
+        monthlyRecurringPrice: 99,
+        recurringIntervalMonths: 1,
+        currency: 'INR',
+    });
     const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
     const [categoriesData, setCategoriesData] = useState(null);
     const [categoriesLoading, setCategoriesLoading] = useState(false);
@@ -44,6 +53,13 @@ export const LandingPage = () => {
         jobsApi.getJobs()
             .then((res) => setJobs(res.data.data.slice(0, 3)))
             .catch((err) => console.log('Jobs fetch notice:', err.message));
+        subscriptionsApi.getPricing()
+            .then((res) => {
+                if (res.data?.success && res.data?.pricing) {
+                    setPlatformPricing(res.data.pricing);
+                }
+            })
+            .catch((err) => console.log('Pricing fetch notice:', err.message));
         if (window.location.hash) {
             const id = window.location.hash.replace('#', '');
             const elem = document.getElementById(id);
@@ -648,7 +664,7 @@ export const LandingPage = () => {
       {/* =========================================================================
             8. ABOUT BUSINESS HUB SECTION
         ========================================================================== */}
-      <section id="about" className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto scroll-mt-24">
+      <section id="about" className="pt-16 pb-6 sm:pt-20 sm:pb-8 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto scroll-mt-24">
         <div className="bg-gradient-to-br from-slate-50 via-white to-amber-50/40 rounded-3xl p-8 sm:p-12 border border-slate-200/80 shadow-[0_4px_25px_rgba(0,0,0,0.04)]">
           {/* Header */}
           <div className="max-w-3xl mx-auto text-center space-y-4 mb-12">
@@ -755,9 +771,111 @@ export const LandingPage = () => {
       </section>
 
       {/* =========================================================================
-            9. HELP & SUPPORT / CONTACT ANCHOR SECTION
+            9. PLATFORM FEES & MEMBERSHIP PRICING SECTION
         ========================================================================== */}
-      <section id="contact" className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto scroll-mt-24">
+      <section id="platform-fees" className="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto scroll-mt-24">
+        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/80 shadow-[0_6px_30px_rgba(10,37,92,0.06)]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* Left Summary */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold tracking-wide">
+                <CreditCard className="w-3.5 h-3.5 text-teal-600"/>
+                <span>Simple &amp; Transparent Platform Fees</span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black text-[#0A255C] tracking-tight leading-tight">
+                First 1 Year at <span className="text-teal-600">₹{platformPricing.introductoryPrice}</span>,
+                <br className="hidden sm:inline"/> Then <span className="text-[#D97706]">₹{platformPricing.monthlyRecurringPrice}/month</span>
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Unlock unified access across all Business Hub portals with a single platform membership. Pay just{' '}
+                <strong className="text-[#0A255C]">₹{platformPricing.introductoryPrice}</strong> for your entire first year ({platformPricing.introductoryDurationMonths} months), and{' '}
+                <strong className="text-[#0A255C]">₹{platformPricing.monthlyRecurringPrice}/month</strong> afterwards — cancel anytime.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to={isAuthenticated ? '/dashboard/subscription' : '/register'}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0A255C] hover:bg-[#071B42] text-white font-black text-xs shadow-md transition-all"
+                >
+                  <span>{isAuthenticated ? 'Manage / Activate Membership' : `Get Started at ₹${platformPricing.introductoryPrice}`}</span>
+                  <ArrowRight className="w-4 h-4"/>
+                </Link>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600"/>
+                  <span>Secured by Razorpay</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Fee Phase Cards */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Phase 1: First 1 Year */}
+              <div className="relative rounded-2xl p-6 bg-gradient-to-br from-[#0A255C] to-[#11357A] text-white shadow-lg border border-[#1E448F] flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="px-2.5 py-1 rounded-full bg-[#FFB800] text-[#0A255C] text-[10px] font-black uppercase tracking-wider">
+                      1st Year Offer
+                    </span>
+                    <Sparkles className="w-4 h-4 text-[#FFB800]"/>
+                  </div>
+                  <p className="text-xs font-bold text-slate-300 uppercase tracking-wide">First 1 Year ({platformPricing.introductoryDurationMonths} Months)</p>
+                  <div className="mt-2 flex items-baseline gap-1.5">
+                    <span className="text-4xl font-black text-white">₹{platformPricing.introductoryPrice}</span>
+                    <span className="text-xs font-semibold text-teal-300">/ 1st year total</span>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-200 leading-relaxed">
+                    One introductory payment covers all 12 months. Zero monthly deductions during your entire first year.
+                  </p>
+                </div>
+                <ul className="mt-4 pt-4 border-t border-white/15 space-y-2 text-xs text-slate-100">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#FFB800] flex-shrink-0"/>
+                    <span>Full Marketplace, Jobs &amp; Business tools</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#FFB800] flex-shrink-0"/>
+                    <span>100% Free Education &amp; Live Classes</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Phase 2: After 1st Year */}
+              <div className="rounded-2xl p-6 bg-slate-50 border border-slate-200/90 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 text-[10px] font-black uppercase tracking-wider">
+                      Month 13 Onwards
+                    </span>
+                    <Calendar className="w-4 h-4 text-teal-600"/>
+                  </div>
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">After 1st Year (All Months)</p>
+                  <div className="mt-2 flex items-baseline gap-1.5">
+                    <span className="text-4xl font-black text-[#0A255C]">₹{platformPricing.monthlyRecurringPrice}</span>
+                    <span className="text-xs font-semibold text-slate-500">/ month</span>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+                    Starting from month 13, continues at ₹{platformPricing.monthlyRecurringPrice} per month via automatic mandate.
+                  </p>
+                </div>
+                <ul className="mt-4 pt-4 border-t border-slate-200 space-y-2 text-xs text-slate-700">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-teal-600 flex-shrink-0"/>
+                    <span>UPI AutoPay, Card &amp; e-Mandate support</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-teal-600 flex-shrink-0"/>
+                    <span>Cancel auto-renewal anytime in 1 click</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+            10. HELP & SUPPORT / CONTACT ANCHOR SECTION
+        ========================================================================== */}
+      <section id="contact" className="pt-6 pb-12 sm:pt-8 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto scroll-mt-24">
         <div className="bg-navy-950 text-white rounded-3xl p-8 sm:p-12 shadow-xl border border-navy-800 flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="space-y-3 max-w-xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-400 text-xs font-bold">
