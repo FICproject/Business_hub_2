@@ -685,7 +685,7 @@ export const getBusinessInvitations = async (req, res) => {
       };
     });
 
-    return res.json({ success: true, count: enriched.length, data: enriched });
+    return res.json({ success: true, count: enriched.length, data: enriched, invitations: enriched });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -925,7 +925,7 @@ export const getMySubmittedQuotations = async (req, res) => {
       };
     });
 
-    return res.json({ success: true, count: enriched.length, data: enriched });
+    return res.json({ success: true, count: enriched.length, data: enriched, invitations: enriched });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -972,7 +972,7 @@ export const getAdminQuotationRequests = async (req, res) => {
       };
     });
 
-    return res.json({ success: true, count: enriched.length, data: enriched });
+    return res.json({ success: true, count: enriched.length, data: enriched, invitations: enriched });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

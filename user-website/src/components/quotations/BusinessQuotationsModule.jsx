@@ -74,10 +74,10 @@ export const BusinessQuotationsModule = ({ business, isApproved }) => {
       ]);
 
       if (invRes.status === 'fulfilled' && invRes.value.data?.success) {
-        setInvitations(invRes.value.data.invitations || []);
+        setInvitations(invRes.value.data.data || invRes.value.data.invitations || []);
       }
       if (quoteRes.status === 'fulfilled' && quoteRes.value.data?.success) {
-        setSubmittedQuotes(quoteRes.value.data.quotations || []);
+        setSubmittedQuotes(quoteRes.value.data.data || quoteRes.value.data.quotations || []);
       }
     } catch (err) {
       console.error('Error loading quotations data:', err);
@@ -96,7 +96,7 @@ export const BusinessQuotationsModule = ({ business, isApproved }) => {
       // Subtab filtering
       let matchesTab = true;
       if (activeSubTab === 'received') matchesTab = true;
-      else if (activeSubTab === 'pending') matchesTab = inv.status === 'pending';
+      else if (activeSubTab === 'pending') matchesTab = inv.status === 'pending' || inv.status === 'sent';
       else if (activeSubTab === 'submitted') matchesTab = inv.status === 'submitted' || inv.status === 'accepted';
       else if (activeSubTab === 'accepted') matchesTab = inv.status === 'selected' || inv.status === 'accepted';
       else if (activeSubTab === 'rejected') matchesTab = inv.status === 'rejected';
