@@ -714,11 +714,14 @@ export const getCart = async (req, res) => {
     try {
         let cart = dbStore.collection.carts.find((c) => c.userId === req.user._id);
         if (!cart) {
-            cart = { userId: req.user._id, items: [] };
+            cart = { _id: `cart-${req.user._id}`, userId: req.user._id, items: [] };
             dbStore.collection.carts.push(cart);
             dbStore.save();
+        } else if (!cart._id) {
+            cart._id = `cart-${req.user._id}`;
+            dbStore.save();
         }
-        const subtotal = cart.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+        const subtotal = cart.items.reduce((acc, item) => acc + Number(item.price || 0) * Number(item.quantity || 1), 0);
         const tax = Math.round(subtotal * 0.08 * 100) / 100;
         const shipping = subtotal > 500 || subtotal === 0 ? 0 : 50;
         const total = Math.round((subtotal + tax + shipping) * 100) / 100;
@@ -746,21 +749,24 @@ export const addToCart = async (req, res) => {
         }
         let cart = dbStore.collection.carts.find((c) => c.userId === req.user._id);
         if (!cart) {
-            cart = { userId: req.user._id, items: [] };
+            cart = { _id: `cart-${req.user._id}`, userId: req.user._id, items: [] };
             dbStore.collection.carts.push(cart);
+        } else if (!cart._id) {
+            cart._id = `cart-${req.user._id}`;
         }
+        const qty = Math.max(1, Number(quantity) || 1);
         const existingIndex = cart.items.findIndex((item) => item.productId === productId && item.variant === variant);
         if (existingIndex > -1) {
-            cart.items[existingIndex].quantity += quantity;
+            cart.items[existingIndex].quantity += qty;
         }
         else {
             cart.items.push({
                 productId: product._id,
                 businessId: product.businessId,
                 title: product.title,
-                price: product.discountPrice || product.price,
-                image: product.images[0] || '',
-                quantity,
+                price: Number(product.discountPrice || product.price || product.minPrice || 0),
+                image: (product.images && product.images[0]) || '',
+                quantity: qty,
                 variant,
             });
         }
