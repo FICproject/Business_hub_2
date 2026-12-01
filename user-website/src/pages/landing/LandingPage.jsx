@@ -26,6 +26,45 @@ const PLATFORM_PORTAL_CATEGORIES = [
     { id: 'referrals', name: 'Referrals & Link Sharing', description: 'Share clean product, course & job links with analytics', link: '/#referrals', badge: 'Sharing' },
 ];
 
+const USER_TESTIMONIALS = [
+    {
+        name: 'Priya S.',
+        role: 'Student',
+        quote: 'Business Hub is amazing! I found courses, jobs and great products in one place.',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+    },
+    {
+        name: 'Rahul K.',
+        role: 'Job Seeker',
+        quote: 'A perfect platform for learning and career growth. Highly recommended!',
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
+    },
+    {
+        name: 'Anitha M.',
+        role: 'Entrepreneur',
+        quote: 'Very useful platform for business and education. Easy to use!',
+        avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=150&q=80',
+    },
+    {
+        name: 'Vikram D.',
+        role: 'Business Owner',
+        quote: 'Centralized quotations helped us win verified B2B clients faster than ever.',
+        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80',
+    },
+    {
+        name: 'Sneha R.',
+        role: 'Teacher',
+        quote: 'Hosting live masterclasses and sharing study materials with students is effortless.',
+        avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
+    },
+    {
+        name: 'Arjun V.',
+        role: 'Startup Founder',
+        quote: 'One unified account for hiring talent, sourcing supplies, and growing our brand.',
+        avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80',
+    },
+];
+
 export const LandingPage = () => {
     const navigate = useNavigate();
     const { isAuthenticated } = useSelector((state) => state.auth);
@@ -547,7 +586,7 @@ export const LandingPage = () => {
       </section>
 
       {/* =========================================================================
-            5. WHAT OUR USERS SAY (3 Clean White Cards with Golden Accent Lines)
+            5. WHAT OUR USERS SAY (Smooth Rolling Testimonial Marquee)
         ========================================================================== */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto">
         <div className="flex items-center justify-center gap-4 mb-10">
@@ -558,44 +597,37 @@ export const LandingPage = () => {
           <div className="w-14 sm:w-20 h-1 bg-[#FFB800] rounded-full"/>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow flex items-center gap-4">
-            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Priya S." className="w-14 h-14 rounded-full object-cover ring-2 ring-amber-100 flex-shrink-0"/>
-            <div className="space-y-1.5">
-              <p className="text-xs text-slate-700 font-medium italic leading-relaxed">
-                "Business Hub is amazing! I found courses, jobs and great products in one place."
-              </p>
-              <div className="flex items-center gap-1 text-[#FFB800]">
-                {[...Array(5)].map((_, i) => (<Star key={i} className="w-3.5 h-3.5 fill-[#FFB800]"/>))}
-              </div>
-              <p className="text-[11px] font-bold text-[#0A255C]">— Priya S., Student</p>
-            </div>
-          </div>
+        <div className="relative overflow-hidden py-3">
+          {/* Soft Edge Fade Gradients */}
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-20 bg-gradient-to-r from-white to-transparent z-10"/>
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-20 bg-gradient-to-l from-white to-transparent z-10"/>
 
-          <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow flex items-center gap-4">
-            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80" alt="Rahul K." className="w-14 h-14 rounded-full object-cover ring-2 ring-amber-100 flex-shrink-0"/>
-            <div className="space-y-1.5">
-              <p className="text-xs text-slate-700 font-medium italic leading-relaxed">
-                "A perfect platform for learning and career growth. Highly recommended!"
-              </p>
-              <div className="flex items-center gap-1 text-[#FFB800]">
-                {[...Array(5)].map((_, i) => (<Star key={i} className="w-3.5 h-3.5 fill-[#FFB800]"/>))}
+          <div className="animate-testimonial-marquee gap-6 pr-6">
+            {[...USER_TESTIMONIALS, ...USER_TESTIMONIALS].map((item, idx) => (
+              <div
+                key={`${item.name}-${idx}`}
+                className="w-[310px] sm:w-[370px] flex-shrink-0 bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow flex items-center gap-4"
+              >
+                <img
+                  src={item.avatar}
+                  alt={item.name}
+                  className="w-14 h-14 rounded-full object-cover ring-2 ring-amber-100 flex-shrink-0"
+                />
+                <div className="space-y-1.5 min-w-0">
+                  <p className="text-xs text-slate-700 font-medium italic leading-relaxed">
+                    "{item.quote}"
+                  </p>
+                  <div className="flex items-center gap-1 text-[#FFB800]">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-3.5 h-3.5 fill-[#FFB800]"/>
+                    ))}
+                  </div>
+                  <p className="text-[11px] font-bold text-[#0A255C]">
+                    — {item.name}, {item.role}
+                  </p>
+                </div>
               </div>
-              <p className="text-[11px] font-bold text-[#0A255C]">— Rahul K., Job Seeker</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow flex items-center gap-4">
-            <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=150&q=80" alt="Anitha M." className="w-14 h-14 rounded-full object-cover ring-2 ring-amber-100 flex-shrink-0"/>
-            <div className="space-y-1.5">
-              <p className="text-xs text-slate-700 font-medium italic leading-relaxed">
-                "Very useful platform for business and education. Easy to use!"
-              </p>
-              <div className="flex items-center gap-1 text-[#FFB800]">
-                {[...Array(5)].map((_, i) => (<Star key={i} className="w-3.5 h-3.5 fill-[#FFB800]"/>))}
-              </div>
-              <p className="text-[11px] font-bold text-[#0A255C]">— Anitha M., Entrepreneur</p>
-            </div>
+            ))}
           </div>
         </div>
       </section>
