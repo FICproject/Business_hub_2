@@ -71,20 +71,25 @@ export const SubscriptionPage = () => {
     loadSubscriptionData();
   }, []);
 
-  const pricing = pricingData?.pricing || {
-    introductoryPrice: 99,
-    introductoryDurationMonths: 12,
-    monthlyRecurringPrice: 99,
-    recurringIntervalMonths: 1,
-    currency: 'INR',
-    isActive: true,
-    gracePeriodDays: 7,
-  };
-
+  const pricing = pricingData?.pricing || null;
+  const effectiveIntroPrice = pricing?.effectiveIntroductoryPrice ?? pricing?.introductoryPrice ?? 0;
+  const isPromoActive = Boolean(pricing?.promoSummary?.isPromoActive);
+  const autoRecurringEnabled = pricing?.autoRecurringEnabled !== false;
   const previewDates = pricingData?.previewDates || {};
   const sub = subState?.subscription;
+  const studentAccess = subState?.studentAccess;
+  const availablePriceUpdate = subState?.availablePriceUpdate;
   const transactions = subState?.transactions || [];
+  const totalAmountPaid = transactions
+    .filter((t) => t.status === 'paid')
+    .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+  const isFreeStudent = Boolean(studentAccess?.isStudent && studentAccess?.effectivePolicy === 'free');
   const hasUsableSubscription = Boolean(sub && sub.status !== 'Pending' && sub.status !== 'Expired');
+  const hasOnlyStudentRole =
+    Array.isArray(user?.roles) &&
+    user.roles.includes('student') &&
+    user.roles.every((r) => r === 'student' || r === 'normal' || r === 'user');
+  const shouldHidePaidSignupForFreeStudent = isFreeStudent && hasOnlyStudentRole && !hasUsableSubscription;
 
   const formatDate = (iso) => {
     if (!iso) return 'N/A';
@@ -97,10 +102,13 @@ export const SubscriptionPage = () => {
 
   const handleStartSubscription = async (e) => {
     e.preventDefault();
-    if (!pricingAccepted || !billingTermsAccepted || !mandateAuthorized) {
+    if (!pricing) return;
+    if (!pricingAccepted || !billingTermsAccepted || (autoRecurringEnabled && !mandateAuthorized)) {
       setMessage({
         type: 'error',
-        text: 'Please read and accept all pricing, billing terms, and recurring mandate authorizations.',
+        text: autoRecurringEnabled
+          ? 'Please read and accept all pricing, billing terms, and recurring mandate authorizations.'
+          : 'Please accept pricing and billing terms before proceeding.',
       });
       return;
     }
@@ -111,14 +119,14 @@ export const SubscriptionPage = () => {
       const initRes = await subscriptionsApi.initiate({
         pricingAccepted,
         billingTermsAccepted,
-        mandateAuthorized,
+        mandateAuthorized: autoRecurringEnabled ? mandateAuthorized : false,
       });
 
       const { subscription, checkout } = initRes.data;
       await startRazorpaySubscriptionCheckout({
         checkout,
         user,
-        description: `Business Hub Membership: ₹${pricing.introductoryPrice} for ${pricing.introductoryDurationMonths} months, then ₹${pricing.monthlyRecurringPrice}/month`,
+        description: `${pricing.planName}: ₹${effectiveIntroPrice} for ${pricing.introductoryDurationMonths} months${autoRecurringEnabled ? `, then ₹${pricing.monthlyRecurringPrice}/${pricing.recurringIntervalMonths}m` : ''}`,
         onAuthorize: async (rzpPayload) => {
           const verifyRes = await subscriptionsApi.verify({
             subscriptionId: subscription._id,
@@ -127,7 +135,7 @@ export const SubscriptionPage = () => {
           if (verifyRes.data?.success) {
             setMessage({
               type: 'success',
-              text: verifyRes.data.message || 'Subscription activated and recurring mandate authorized!',
+              text: verifyRes.data.message || 'Subscription activated!',
             });
             await loadSubscriptionData();
           }
@@ -142,8 +150,39 @@ export const SubscriptionPage = () => {
     } catch (err) {
       setMessage({
         type: 'error',
-        text: err.response?.data?.message || 'Failed to initiate recurring subscription.',
+        text: err.response?.data?.message || 'Failed to initiate subscription.',
       });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleOptIntoUpdatedPrice = async () => {
+    if (!availablePriceUpdate) return;
+    try {
+      setActionLoading(true);
+      const initRes = await subscriptionsApi.initiatePriceConsent({
+        renewedConsentAccepted: true,
+        mandateAuthorized: true,
+      });
+      const { checkout } = initRes.data;
+      await startRazorpaySubscriptionCheckout({
+        checkout,
+        user,
+        description: `Authorize updated rate: ₹${availablePriceUpdate.newPlanPrice}/${availablePriceUpdate.recurringIntervalMonths}m`,
+        onAuthorize: async (rzpPayload) => {
+          const verifyRes = await subscriptionsApi.verifyPriceConsent(rzpPayload);
+          if (verifyRes.data?.success) {
+            setMessage({ type: 'success', text: verifyRes.data.message });
+            await loadSubscriptionData();
+          }
+        },
+        onFailure: (err) => {
+          setMessage({ type: 'error', text: err?.message || 'Updated mandate authorization cancelled.' });
+        },
+      });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.response?.data?.message || 'Could not update pricing consent.' });
     } finally {
       setActionLoading(false);
     }
@@ -311,6 +350,78 @@ export const SubscriptionPage = () => {
         </div>
       )}
 
+      {/* ADMIN-GRANTED FREE STUDENT SUBSCRIPTION CARD */}
+      {!subState?.isAdminUnrestricted && isFreeStudent && (
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-emerald-200 shadow-sm space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-100 pb-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-black text-navy-950 flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-emerald-600" />
+                  Student Subscription Status
+                </h2>
+                <span className="px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold uppercase">
+                  Active
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Policy Source: <span className="font-bold text-emerald-700 capitalize">{(studentAccess.policySource || '').replace(/_/g, ' ')}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100 space-y-1">
+              <span className="text-[10px] font-extrabold uppercase text-slate-400">Subscription Type</span>
+              <p className="font-black text-emerald-800 text-sm">Admin Granted – Free</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[10px] font-extrabold uppercase text-slate-400">Payment Required</span>
+              <p className="font-black text-navy-950 text-sm">No</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[10px] font-extrabold uppercase text-slate-400">Access Status</span>
+              <p className="font-black text-emerald-700 text-sm">{studentAccess.accessStatus || 'Active'}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[10px] font-extrabold uppercase text-slate-400">Free Access Expiry</span>
+              <p className="font-bold text-navy-950 text-sm">
+                {studentAccess.isTemporary && studentAccess.freeExpiresAt
+                  ? formatDate(studentAccess.freeExpiresAt)
+                  : 'Permanent (Until Revoked)'}
+              </p>
+            </div>
+          </div>
+
+          {hasUsableSubscription && (
+            <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-extrabold">Existing Paid Subscription / Recurring Mandate Notice</p>
+                <p>
+                  You also have a paid subscription record ({sub.razorpay?.subscriptionId || sub._id}) — Status:{' '}
+                  <strong>{sub.status}</strong>, Auto-Renewal:{' '}
+                  <strong>{sub.autoRenewEnabled ? 'Enabled' : 'Cancelled / Off'}</strong>. Admin-granted free access does not automatically alter your recurring mandate unless explicitly chosen.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TEMPORARY FREE ACCESS EXPIRED ALERT */}
+      {!subState?.isAdminUnrestricted && studentAccess?.isTemporaryExpired && !hasUsableSubscription && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-extrabold">Temporary Free Access Expired</p>
+            <p>
+              Your Admin-granted temporary free student access expired on <strong>{formatDate(studentAccess.freeExpiresAt)}</strong>. Complete the standard ₹{pricing.introductoryPrice} subscription below to regain full access.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* ACTIVE / CANCELLED / FAILED SUBSCRIPTION DETAILS CARD */}
       {!subState?.isAdminUnrestricted && hasUsableSubscription && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
@@ -400,10 +511,10 @@ export const SubscriptionPage = () => {
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
               <p className="text-[10px] font-extrabold uppercase text-slate-400 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-teal-600" />
-                Current Billing Period
+                Subscription Dates
               </p>
               <div>
-                <span className="text-slate-400 block text-[10px]">Current Paid Through</span>
+                <span className="text-slate-400 block text-[10px]">Subscription Expiry (Paid Through)</span>
                 <span className="font-extrabold text-navy-950 text-sm">
                   {formatDate(sub.currentPeriodEnd)}
                 </span>
@@ -423,18 +534,18 @@ export const SubscriptionPage = () => {
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
               <p className="text-[10px] font-extrabold uppercase text-slate-400 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                Locked Plan Schedule (INR)
+                Current Plan &amp; Amount Paid
               </p>
               <div>
-                <span className="text-slate-400 block text-[10px]">Introductory Term</span>
+                <span className="text-slate-400 block text-[10px]">Current Plan</span>
                 <span className="font-extrabold text-navy-950 text-sm">
-                  ₹{sub.pricingSnapshot?.introductoryPrice} for {sub.pricingSnapshot?.introductoryDurationMonths} months
+                  ₹{sub.pricingSnapshot?.introductoryPrice} Intro ({sub.pricingSnapshot?.introductoryDurationMonths}m) → ₹{sub.pricingSnapshot?.monthlyRecurringPrice}/mo
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px]">Post-Intro Recurring Rate</span>
-                <span className="font-bold text-slate-800">
-                  ₹{sub.pricingSnapshot?.monthlyRecurringPrice} / {sub.pricingSnapshot?.recurringIntervalMonths} month(s)
+                <span className="text-slate-400 block text-[10px]">Total Amount Paid</span>
+                <span className="font-bold text-emerald-700">
+                  ₹{totalAmountPaid > 0 ? totalAmountPaid : sub.pricingSnapshot?.introductoryPrice} INR
                 </span>
               </div>
             </div>
@@ -442,14 +553,16 @@ export const SubscriptionPage = () => {
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
               <p className="text-[10px] font-extrabold uppercase text-slate-400 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-blue-600" />
-                Mandate &amp; Consent Record
+                Auto-Renewal &amp; Mandate Status
               </p>
               <div>
-                <span className="text-slate-400 block text-[10px]">Mandate Reference &amp; Method</span>
-                <span className="font-mono font-bold text-navy-950 block truncate">
-                  {sub.razorpay?.mandateId || sub.razorpay?.subscriptionId}
+                <span className="text-slate-400 block text-[10px]">Auto-Renewal Status</span>
+                <span className={`font-extrabold text-sm block ${sub.autoRenewEnabled ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {sub.autoRenewEnabled ? 'Active (Enabled)' : 'Cancelled / Disabled'}
                 </span>
-                <span className="text-[11px] text-slate-500 uppercase">{sub.razorpay?.paymentMethod || 'Mandate Authorized'}</span>
+                <span className="font-mono text-[10px] text-slate-500 block truncate">
+                  Ref: {sub.razorpay?.mandateId || sub.razorpay?.subscriptionId}
+                </span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px]">Consent Authorized On</span>
@@ -464,9 +577,35 @@ export const SubscriptionPage = () => {
         </div>
       )}
 
+      {/* Optional Consent Banner When Admin Updates Future Recurring Price */}
+      {!subState?.isAdminUnrestricted && hasUsableSubscription && availablePriceUpdate && (
+        <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="font-extrabold">Updated Plan Pricing Available (Your Existing Rate Remains Protected)</p>
+            <p className="text-indigo-800 mt-0.5">
+              Your agreed recurring rate of <strong>₹{availablePriceUpdate.currentAgreedPrice}/month</strong> remains locked. If you wish to opt into the updated plan rate (<strong>₹{availablePriceUpdate.newPlanPrice}/{availablePriceUpdate.recurringIntervalMonths}m</strong>), you may explicitly re-authorize below.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={actionLoading}
+            onClick={handleOptIntoUpdatedPrice}
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0"
+          >
+            Consent &amp; Update Mandate
+          </button>
+        </div>
+      )}
+
       {/* PRE-CHECKOUT SUBSCRIPTION SIGNUP + MANDATE AUTHORIZATION */}
-      {!subState?.isAdminUnrestricted && !hasUsableSubscription && (
+      {!subState?.isAdminUnrestricted && !hasUsableSubscription && !shouldHidePaidSignupForFreeStudent && pricing && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+          {!pricing.isActive && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">
+              Subscriptions are temporarily paused by the platform administrator. New signups are currently disabled.
+            </div>
+          )}
+
           {sub?.status === 'Expired' && (
             <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -482,39 +621,73 @@ export const SubscriptionPage = () => {
           {/* Pricing Highlights Banner */}
           <div className="rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-teal-900 text-white p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[11px] font-extrabold uppercase">
-                <Sparkles className="w-3.5 h-3.5" />
-                Business Hub Complete Access
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[11px] font-extrabold uppercase">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {pricing.planName}
+                </span>
+                {isPromoActive && (
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 text-[10px] font-extrabold uppercase">
+                    {pricing.promoSummary?.promoLabel}
+                  </span>
+                )}
+              </div>
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-                ₹{pricing.introductoryPrice} <span className="text-base font-bold text-teal-300">for the first {pricing.introductoryDurationMonths} months</span>
+                {isPromoActive && (
+                  <span className="text-lg text-slate-400 line-through mr-2">₹{pricing.introductoryPrice}</span>
+                )}
+                ₹{effectiveIntroPrice}{' '}
+                <span className="text-base font-bold text-teal-300">
+                  for the first {pricing.introductoryDurationMonths} months
+                </span>
               </h2>
               <p className="text-xs text-slate-200 leading-relaxed">
-                Cover your entire first year for one ₹{pricing.introductoryPrice} introductory payment — zero monthly charges during the first 12 months. After month 12, automatic billing continues at{' '}
-                <strong className="text-white">₹{pricing.monthlyRecurringPrice}/month</strong> via your authorized Razorpay recurring mandate.
+                {pricing.planDescription} Zero monthly deductions during the introductory {pricing.introductoryDurationMonths}-month period.
+                {autoRecurringEnabled ? (
+                  <>
+                    {' '}Afterward, automatic billing continues at{' '}
+                    <strong className="text-white">
+                      ₹{pricing.monthlyRecurringPrice}/{pricing.recurringIntervalMonths} month(s)
+                    </strong>{' '}
+                    via your authorized Razorpay recurring mandate.
+                  </>
+                ) : (
+                  ' Automatic recurring billing is currently disabled; access covers this paid introductory term.'
+                )}
               </p>
             </div>
 
             <div className="p-5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm space-y-2.5 text-xs">
               <p className="font-extrabold uppercase text-[10px] tracking-wider text-amber-300">
-                Transparent Billing Schedule
+                Dynamic Billing Schedule ({pricing.currency})
               </p>
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <span className="text-slate-200">Due Today (Introductory 12 Months)</span>
-                <span className="font-black text-base text-white">₹{pricing.introductoryPrice} INR</span>
+                <span className="text-slate-200">Due Today ({pricing.introductoryDurationMonths} Months)</span>
+                <span className="font-black text-base text-white">₹{effectiveIntroPrice} {pricing.currency}</span>
               </div>
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-slate-200">Introductory Coverage Ends</span>
                 <span className="font-bold text-teal-200">{formatDate(previewDates.introductoryEndAt)}</span>
               </div>
-              <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <span className="text-slate-200">First Auto-Debit (Month 13 Onwards)</span>
-                <span className="font-bold text-teal-200">{formatDate(previewDates.firstRecurringBillingDate)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-200">Recurring Monthly Fee (After 12 Months)</span>
-                <span className="font-extrabold text-amber-300">₹{pricing.monthlyRecurringPrice} / month</span>
-              </div>
+              {autoRecurringEnabled ? (
+                <>
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span className="text-slate-200">First Auto-Debit After Intro</span>
+                    <span className="font-bold text-teal-200">{formatDate(previewDates.firstRecurringBillingDate)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-200">Recurring Renewal Fee</span>
+                    <span className="font-extrabold text-amber-300">
+                      ₹{pricing.monthlyRecurringPrice} / {pricing.recurringIntervalMonths} month(s)
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-200">Automatic Renewal</span>
+                  <span className="font-extrabold text-amber-300">Disabled (One-Time)</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -522,25 +695,27 @@ export const SubscriptionPage = () => {
           <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs text-slate-700">
             <h3 className="font-extrabold text-navy-950 text-xs uppercase tracking-wider flex items-center gap-2">
               <FileText className="w-4 h-4 text-blue-600" />
-              Automatic Recurring Payment Terms &amp; Cancellation Policy
+              Billing Terms &amp; Cancellation Policy
             </h3>
             <ul className="space-y-1.5 list-disc pl-5 leading-relaxed">
               <li>
-                <strong>Introductory Period:</strong> You pay <strong>₹{pricing.introductoryPrice} INR</strong> today covering{' '}
+                <strong>Introductory Period:</strong> You pay <strong>₹{effectiveIntroPrice} {pricing.currency}</strong> today covering{' '}
                 {pricing.introductoryDurationMonths} full months ({formatDate(previewDates.introductoryStartAt)} to{' '}
-                {formatDate(previewDates.introductoryEndAt)}). <strong>No monthly deductions occur during the first 12 months.</strong>
+                {formatDate(previewDates.introductoryEndAt)}). <strong>No monthly deductions occur during this introductory period.</strong>
               </li>
-              <li>
-                <strong>Automatic Monthly Renewals:</strong> Starting on{' '}
-                <strong>{formatDate(previewDates.firstRecurringBillingDate)}</strong>, Razorpay will automatically charge{' '}
-                <strong>₹{pricing.monthlyRecurringPrice} INR every month</strong> using your authorized payment mandate (UPI AutoPay / Card / e-Mandate).
-              </li>
+              {autoRecurringEnabled && (
+                <li>
+                  <strong>Automatic Renewals:</strong> Starting on{' '}
+                  <strong>{formatDate(previewDates.firstRecurringBillingDate)}</strong>, Razorpay will automatically charge{' '}
+                  <strong>₹{pricing.monthlyRecurringPrice} {pricing.currency} every {pricing.recurringIntervalMonths} month(s)</strong> using your authorized mandate (UPI AutoPay / Card / e-Mandate).
+                </li>
+              )}
               <li>
                 <strong>How to Cancel Automatic Renewal:</strong> You can cancel auto-renewal anytime in one click from{' '}
                 <em>Dashboard → Subscription &amp; Billing</em>. Cancellation stops all future Razorpay recurring debits while keeping your already-paid access active until expiry.
               </li>
               <li>
-                <strong>Privacy &amp; Security:</strong> Card numbers and CVV are never stored by Business Hub. All mandates are secured by Razorpay.
+                <strong>Privacy &amp; Security:</strong> Card numbers and CVV are never stored by Business Hub. All payments &amp; mandates are secured by Razorpay.
               </li>
             </ul>
           </div>
@@ -556,7 +731,13 @@ export const SubscriptionPage = () => {
                   className="mt-0.5 w-4 h-4 rounded text-teal-600"
                 />
                 <span className="text-xs text-slate-700">
-                  I understand and accept the subscription pricing: <strong>₹{pricing.introductoryPrice} for the first 12 months</strong>, followed by <strong>₹{pricing.monthlyRecurringPrice}/month</strong> automatically after month 12 ({formatDate(previewDates.firstRecurringBillingDate)}).
+                  I understand and accept the subscription pricing: <strong>₹{effectiveIntroPrice} for the first {pricing.introductoryDurationMonths} months</strong>
+                  {autoRecurringEnabled && (
+                    <>
+                      , followed by <strong>₹{pricing.monthlyRecurringPrice}/{pricing.recurringIntervalMonths} month(s)</strong> automatically after {formatDate(previewDates.firstRecurringBillingDate)}
+                    </>
+                  )}
+                  .
                 </span>
               </label>
 
@@ -568,27 +749,29 @@ export const SubscriptionPage = () => {
                   className="mt-0.5 w-4 h-4 rounded text-teal-600"
                 />
                 <span className="text-xs text-slate-700">
-                  I agree to the automatic recurring billing terms, grace period policy ({pricing.gracePeriodDays || 7} days on failed renewal), and cancellation instructions.
+                  I agree to the billing terms, grace period policy ({pricing.gracePeriodDays || 7} days on failed renewal), and cancellation instructions.
                 </span>
               </label>
 
-              <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-teal-200 bg-teal-50/40 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={mandateAuthorized}
-                  onChange={(e) => setMandateAuthorized(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-teal-600"
-                />
-                <span className="text-xs text-navy-950 font-semibold">
-                  I explicitly authorize Business Hub and Razorpay to set up an automatic recurring payment mandate (UPI AutoPay / Card e-Mandate) for ₹{pricing.monthlyRecurringPrice}/month starting after my 12-month introductory period.
-                </span>
-              </label>
+              {autoRecurringEnabled && (
+                <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-teal-200 bg-teal-50/40 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={mandateAuthorized}
+                    onChange={(e) => setMandateAuthorized(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded text-teal-600"
+                  />
+                  <span className="text-xs text-navy-950 font-semibold">
+                    I explicitly authorize Business Hub and Razorpay to set up an automatic recurring payment mandate (UPI AutoPay / Card e-Mandate) for ₹{pricing.monthlyRecurringPrice}/{pricing.recurringIntervalMonths} month(s) starting after my introductory period.
+                  </span>
+                </label>
+              )}
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                Secured via Razorpay Mandate Authorization • INR
+                Secured via Razorpay • {pricing.currency}
               </p>
               <button
                 type="submit"
@@ -597,13 +780,15 @@ export const SubscriptionPage = () => {
                   !pricing.isActive ||
                   !pricingAccepted ||
                   !billingTermsAccepted ||
-                  !mandateAuthorized
+                  (autoRecurringEnabled && !mandateAuthorized)
                 }
                 className="px-7 py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs shadow-lg shadow-teal-600/20 disabled:opacity-45 disabled:cursor-not-allowed transition-all"
               >
                 {actionLoading
-                  ? 'Opening Razorpay Authorization...'
-                  : `Authorize Mandate & Pay ₹${pricing.introductoryPrice} (First 12 Months)`}
+                  ? 'Opening Razorpay Checkout...'
+                  : autoRecurringEnabled
+                  ? `Authorize Mandate & Pay ₹${effectiveIntroPrice} (${pricing.introductoryDurationMonths} Months)`
+                  : `Pay ₹${effectiveIntroPrice} (${pricing.introductoryDurationMonths} Months)`}
               </button>
             </div>
           </form>
@@ -726,7 +911,7 @@ export const SubscriptionPage = () => {
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
               No charge is due today. You will authorize a fresh recurring mandate for{' '}
-              <strong>₹{sub?.pricingSnapshot?.monthlyRecurringPrice || pricing.monthlyRecurringPrice}/month</strong>{' '}
+              <strong>₹{sub?.pricingSnapshot?.monthlyRecurringPrice || pricing?.monthlyRecurringPrice}/month</strong>{' '}
               starting automatically on <strong>{formatDate(sub?.currentPeriodEnd)}</strong>.
             </p>
             <form onSubmit={handleReactivateRenewal} className="space-y-4 text-xs">
@@ -738,7 +923,7 @@ export const SubscriptionPage = () => {
                   className="mt-0.5 w-4 h-4 rounded text-teal-600"
                 />
                 <span className="font-semibold text-navy-950">
-                  I explicitly authorize Razorpay automatic monthly payments of ₹{sub?.pricingSnapshot?.monthlyRecurringPrice || pricing.monthlyRecurringPrice}/month starting on {formatDate(sub?.currentPeriodEnd)}.
+                  I explicitly authorize Razorpay automatic monthly payments of ₹{sub?.pricingSnapshot?.monthlyRecurringPrice || pricing?.monthlyRecurringPrice}/month starting on {formatDate(sub?.currentPeriodEnd)}.
                 </span>
               </label>
               <div className="flex items-center justify-end gap-2.5 pt-2">

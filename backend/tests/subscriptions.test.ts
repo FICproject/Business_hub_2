@@ -6,6 +6,8 @@ import { config } from '../src/config';
 import {
   addMonths,
   addDays,
+  getSubscriptionPricing,
+  getMySubscription,
   initiateSubscription,
   verifySubscriptionPayment,
   handleRazorpayWebhook,
@@ -13,6 +15,8 @@ import {
   initiateReactivation,
   verifyReactivation,
   updateAdminPricingConfig,
+  initiateUpdatedPricingConsent,
+  verifyUpdatedPricingConsent,
   getAdminSubscriptionsOverview,
   evaluateUserSubscriptionAccess,
   SUBSCRIPTION_STATUSES,
@@ -105,6 +109,7 @@ export async function runSubscriptionTests() {
     assert.strictEqual(sampleHmac.length, 64);
 
     // Isolate subscription collections cleanly for deterministic test execution
+    dbStore.collection.subscriptionPlans = [];
     dbStore.collection.subscriptionConfigs = [];
     dbStore.collection.subscriptionPricingHistory = [];
     dbStore.collection.subscriptions = [];
@@ -450,6 +455,340 @@ export async function runSubscriptionTests() {
     razorpayService.createSubscription = origCreateSubscription;
     razorpayService.verifySubscriptionSignature = origVerifySubSig;
     razorpayService.verifyWebhookSignature = origVerifyWebhookSig;
+    razorpayService.cancelSubscription = origCancelSub;
+    Object.assign(config.razorpay, origRzpConfig);
+  }
+}
+
+export async function runDynamicPricingTests() {
+  console.log('\n▶ Test 16: Admin Dynamic Subscription Pricing Configuration & Consent');
+
+  const origIsConfigured = razorpayService.isConfigured;
+  const origCreatePlan = razorpayService.createPlan;
+  const origCreateSubscription = razorpayService.createSubscription;
+  const origCreateOrder = razorpayService.createOrder;
+  const origVerifySubSig = razorpayService.verifySubscriptionSignature;
+  const origVerifyPaySig = razorpayService.verifyPaymentSignature;
+  const origCancelSub = razorpayService.cancelSubscription;
+  const origRzpConfig = { ...config.razorpay };
+
+  let subCount = 0;
+  let orderCount = 0;
+  const cancelledSubIds: string[] = [];
+
+  try {
+    config.razorpay.keySecret = 'rzp_secret_dynamic_test_2026';
+    razorpayService.isConfigured = () => false;
+    razorpayService.createPlan = async ({ amount, interval }) => ({
+      id: `plan_dyn_${amount}_${interval}m`,
+      entity: 'plan',
+      interval,
+      period: 'monthly',
+      item: { name: 'Business Hub Dynamic', amount: Math.round(amount * 100), currency: 'INR' },
+      isMock: true,
+    });
+    razorpayService.createSubscription = async (args: any) => {
+      subCount += 1;
+      return {
+        id: `sub_dyn_${subCount}`,
+        entity: 'subscription',
+        plan_id: args.planId,
+        status: 'created',
+        start_at: args.startAtUnix,
+        short_url: `https://rzp.io/i/sub_dyn_${subCount}`,
+        keyId: 'rzp_test_key',
+        isMock: true,
+      };
+    };
+    razorpayService.createOrder = async ({ amount, currency }) => {
+      orderCount += 1;
+      return {
+        orderId: `order_dyn_${orderCount}`,
+        amount: Math.round(amount * 100),
+        currency: currency || 'INR',
+        keyId: 'rzp_test_key',
+        isMock: true,
+      };
+    };
+    razorpayService.verifySubscriptionSignature = origVerifySubSig;
+    razorpayService.verifyPaymentSignature = origVerifyPaySig;
+    razorpayService.cancelSubscription = async (subId: string) => {
+      cancelledSubIds.push(subId);
+      return { id: subId, status: 'cancelled', isMock: true };
+    };
+
+    // Clean state
+    dbStore.collection.subscriptionPlans = [];
+    dbStore.collection.subscriptionConfigs = [];
+    dbStore.collection.subscriptionPricingHistory = [];
+    dbStore.collection.subscriptions = [];
+    dbStore.collection.subscriptionTransactions = [];
+    dbStore.collection.notifications = [];
+    dbStore.collection.studentSubscriptionOverrides = [];
+    dbStore.collection.platformSettings.studentGlobalPolicy = 'paid';
+
+    const adminUser = { _id: 'adm-dyn-1', fullName: 'Pricing Admin', roles: ['admin'] };
+    const existingSubscriber = {
+      _id: 'usr-existing-1',
+      fullName: 'Vikram Existing',
+      email: 'vikram@businesshub.com',
+      roles: ['businessman'],
+    };
+    const newPromoSubscriber = {
+      _id: 'usr-promo-2',
+      fullName: 'Neha Promo',
+      email: 'neha@businesshub.com',
+      roles: ['businessman'],
+    };
+    const oneTimeSubscriber = {
+      _id: 'usr-onetime-3',
+      fullName: 'Karan OneTime',
+      email: 'karan@businesshub.com',
+      roles: ['businessman'],
+    };
+
+    // 1. Validate invalid inputs (negative price, non-INR currency)
+    const badPriceRes = makeMockRes();
+    await updateAdminPricingConfig(
+      {
+        user: adminUser,
+        body: {
+          introductoryPrice: -50,
+          introductoryDurationMonths: 12,
+          monthlyRecurringPrice: 99,
+          recurringIntervalMonths: 1,
+          currency: 'INR',
+        },
+      } as any,
+      badPriceRes
+    );
+    assert.strictEqual(badPriceRes.statusCode, 400, 'Negative introductory price must be rejected');
+
+    const badCurrencyRes = makeMockRes();
+    await updateAdminPricingConfig(
+      {
+        user: adminUser,
+        body: {
+          introductoryPrice: 99,
+          introductoryDurationMonths: 12,
+          monthlyRecurringPrice: 99,
+          recurringIntervalMonths: 1,
+          currency: 'USD',
+        },
+      } as any,
+      badCurrencyRes
+    );
+    assert.strictEqual(badCurrencyRes.statusCode, 400, 'Non-INR currency must be rejected');
+
+    // 2. Existing subscriber activates on initial default plan (₹99 / 12m intro -> ₹99 / 1m)
+    const initOldRes = makeMockRes();
+    await initiateSubscription(
+      { user: existingSubscriber, body: { pricingAccepted: true, billingTermsAccepted: true, mandateAuthorized: true }, headers: {} } as any,
+      initOldRes
+    );
+    assert.strictEqual(initOldRes.statusCode, 201);
+    assert.strictEqual(initOldRes.body.checkout.amount, 9900);
+
+    const verifyOldRes = makeMockRes();
+    await verifySubscriptionPayment(
+      {
+        user: existingSubscriber,
+        body: {
+          subscriptionId: initOldRes.body.subscription._id,
+          razorpaySubscriptionId: initOldRes.body.checkout.subscriptionId,
+          razorpayPaymentId: 'pay_dyn_old_1',
+          razorpaySignature: 'mock_sig_ok',
+        },
+      } as any,
+      verifyOldRes
+    );
+    assert.strictEqual(verifyOldRes.statusCode, 200);
+    const oldSub = verifyOldRes.body.subscription;
+    assert.strictEqual(oldSub.pricingSnapshot.monthlyRecurringPrice, 99);
+
+    // 3. Admin updates SubscriptionPlan with promotional pricing, custom names & longer interval
+    const tomorrowIso = new Date(Date.now() + 86400000).toISOString();
+    const updateRes = makeMockRes();
+    await updateAdminPricingConfig(
+      {
+        user: adminUser,
+        body: {
+          planName: 'Business Hub Pro Annual+Monthly',
+          planDescription: 'Dynamic promotional plan with bi-monthly renewal',
+          introductoryPrice: 149,
+          introductoryDurationMonths: 6,
+          monthlyRecurringPrice: 199,
+          recurringIntervalMonths: 2,
+          autoRecurringEnabled: true,
+          currency: 'INR',
+          isActive: true,
+          effectiveDate: new Date().toISOString(),
+          notes: 'Festival promo launch & new standard rate',
+          promotionalPricing: {
+            enabled: true,
+            promoPrice: 79,
+            promoLabel: 'Festival Offer',
+            validUntil: tomorrowIso,
+          },
+        },
+      } as any,
+      updateRes
+    );
+    assert.strictEqual(updateRes.statusCode, 200);
+    assert.strictEqual(dbStore.collection.subscriptionPlans.length, 2, 'Versioned SubscriptionPlan stored');
+
+    // Verify dynamic public pricing endpoint & history records previous -> new
+    const pricingRes = makeMockRes();
+    await getSubscriptionPricing({ user: newPromoSubscriber } as any, pricingRes);
+    assert.strictEqual(pricingRes.statusCode, 200);
+    assert.strictEqual(pricingRes.body.pricing.planName, 'Business Hub Pro Annual+Monthly');
+    assert.strictEqual(pricingRes.body.pricing.introductoryPrice, 149);
+    assert.strictEqual(pricingRes.body.pricing.effectiveIntroductoryPrice, 79);
+    assert.strictEqual(pricingRes.body.pricing.monthlyRecurringPrice, 199);
+    assert.strictEqual(pricingRes.body.pricing.promoSummary.isPromoActive, true);
+
+    const latestHistory = dbStore.collection.subscriptionPricingHistory[0];
+    assert.strictEqual(latestHistory.previousIntroductoryPrice, 99);
+    assert.strictEqual(latestHistory.previousMonthlyRecurringPrice, 99);
+    assert.strictEqual(latestHistory.introductoryPrice, 149);
+    assert.strictEqual(latestHistory.monthlyRecurringPrice, 199);
+    assert.strictEqual(latestHistory.notes, 'Festival promo launch & new standard rate');
+
+    // 4. New subscriber pays dynamic promo ₹79 (not ₹99!) and gets locked pricingSnapshot
+    const initPromoRes = makeMockRes();
+    await initiateSubscription(
+      { user: newPromoSubscriber, body: { pricingAccepted: true, billingTermsAccepted: true, mandateAuthorized: true }, headers: {} } as any,
+      initPromoRes
+    );
+    assert.strictEqual(initPromoRes.statusCode, 201);
+    assert.strictEqual(initPromoRes.body.checkout.amount, 7900, 'Checkout uses promotional price dynamically (₹79)');
+    assert.strictEqual(initPromoRes.body.subscription.pricingSnapshot.introductoryPrice, 79);
+    assert.strictEqual(initPromoRes.body.subscription.pricingSnapshot.monthlyRecurringPrice, 199);
+    assert.strictEqual(initPromoRes.body.subscription.pricingSnapshot.recurringIntervalMonths, 2);
+
+    // 5. Existing subscriber stays locked at ₹99 and sees availablePriceUpdate; explicit consent updates safely
+    const myOldRes = makeMockRes();
+    await getMySubscription({ user: existingSubscriber } as any, myOldRes);
+    assert.strictEqual(myOldRes.statusCode, 200);
+    assert.strictEqual(myOldRes.body.subscription.pricingSnapshot.monthlyRecurringPrice, 99);
+    assert.strictEqual(myOldRes.body.availablePriceUpdate?.newPlanPrice, 199);
+
+    const consentInitRes = makeMockRes();
+    await initiateUpdatedPricingConsent(
+      { user: existingSubscriber, body: { renewedConsentAccepted: true, mandateAuthorized: true } } as any,
+      consentInitRes
+    );
+    assert.strictEqual(consentInitRes.statusCode, 200);
+    assert.strictEqual(consentInitRes.body.checkout.amount, 0);
+
+    const oldRzpSubId = oldSub.razorpay.subscriptionId;
+    const consentVerifyRes = makeMockRes();
+    await verifyUpdatedPricingConsent(
+      {
+        user: existingSubscriber,
+        body: {
+          razorpaySubscriptionId: consentInitRes.body.checkout.subscriptionId,
+          razorpayPaymentId: 'pay_consent_ok_1',
+          razorpaySignature: 'mock_sig_ok',
+        },
+      } as any,
+      consentVerifyRes
+    );
+    assert.strictEqual(consentVerifyRes.statusCode, 200);
+    assert.strictEqual(oldSub.pricingSnapshot.monthlyRecurringPrice, 199, 'Updated after explicit renewed consent');
+    assert(cancelledSubIds.includes(oldRzpSubId), 'Old Razorpay subscription mandate safely cancelled');
+
+    // 6. Disable autoRecurringEnabled -> one-time order checkout with autoRenewEnabled: false
+    const disableAutoRes = makeMockRes();
+    await updateAdminPricingConfig(
+      {
+        user: adminUser,
+        body: {
+          planName: 'One-Time Pass',
+          introductoryPrice: 249,
+          introductoryDurationMonths: 6,
+          monthlyRecurringPrice: 199,
+          recurringIntervalMonths: 1,
+          autoRecurringEnabled: false,
+          currency: 'INR',
+          isActive: true,
+          notes: 'Switch to one-time term billing',
+        },
+      } as any,
+      disableAutoRes
+    );
+    assert.strictEqual(disableAutoRes.statusCode, 200);
+
+    const oneTimeInitRes = makeMockRes();
+    await initiateSubscription(
+      { user: oneTimeSubscriber, body: { pricingAccepted: true, billingTermsAccepted: true, mandateAuthorized: false }, headers: {} } as any,
+      oneTimeInitRes
+    );
+    assert.strictEqual(oneTimeInitRes.statusCode, 201);
+    assert.strictEqual(oneTimeInitRes.body.checkout.mode, 'order');
+    assert.strictEqual(oneTimeInitRes.body.checkout.amount, 24900);
+
+    const oneTimePayId = 'pay_onetime_dyn_1';
+    const oneTimeSig = crypto
+      .createHmac('sha256', config.razorpay.keySecret)
+      .update(`${oneTimeInitRes.body.checkout.orderId}|${oneTimePayId}`)
+      .digest('hex');
+
+    const oneTimeVerifyRes = makeMockRes();
+    await verifySubscriptionPayment(
+      {
+        user: oneTimeSubscriber,
+        body: {
+          subscriptionId: oneTimeInitRes.body.subscription._id,
+          razorpayOrderId: oneTimeInitRes.body.checkout.orderId,
+          razorpayPaymentId: oneTimePayId,
+          razorpaySignature: oneTimeSig,
+        },
+      } as any,
+      oneTimeVerifyRes
+    );
+    assert.strictEqual(oneTimeVerifyRes.statusCode, 200);
+    assert.strictEqual(oneTimeVerifyRes.body.subscription.status, SUBSCRIPTION_STATUSES.ACTIVE);
+    assert.strictEqual(oneTimeVerifyRes.body.subscription.autoRenewEnabled, false);
+
+    // 7. Deactivating plan blocks new checkouts
+    const deactivateRes = makeMockRes();
+    await updateAdminPricingConfig(
+      {
+        user: adminUser,
+        body: {
+          introductoryPrice: 249,
+          introductoryDurationMonths: 6,
+          monthlyRecurringPrice: 199,
+          recurringIntervalMonths: 1,
+          currency: 'INR',
+          isActive: false,
+          notes: 'Temporarily paused plan',
+        },
+      } as any,
+      deactivateRes
+    );
+    assert.strictEqual(deactivateRes.statusCode, 200);
+
+    const blockedInitRes = makeMockRes();
+    await initiateSubscription(
+      {
+        user: { _id: 'usr-blocked-4', fullName: 'Blocked User', roles: ['businessman'] },
+        body: { pricingAccepted: true, billingTermsAccepted: true, mandateAuthorized: true },
+        headers: {},
+      } as any,
+      blockedInitRes
+    );
+    assert.strictEqual(blockedInitRes.statusCode, 400, 'Inactive plan blocks new subscription checkouts');
+
+    console.log('  ✓ Dynamic pricing validation, promotional checkout, consent-guarded upgrades, one-time mode & deactivation verified');
+  } finally {
+    razorpayService.isConfigured = origIsConfigured;
+    razorpayService.createPlan = origCreatePlan;
+    razorpayService.createSubscription = origCreateSubscription;
+    razorpayService.createOrder = origCreateOrder;
+    razorpayService.verifySubscriptionSignature = origVerifySubSig;
+    razorpayService.verifyPaymentSignature = origVerifyPaySig;
     razorpayService.cancelSubscription = origCancelSub;
     Object.assign(config.razorpay, origRzpConfig);
   }

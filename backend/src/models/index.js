@@ -279,7 +279,23 @@ export const Payment = mongoose.models.Payment || mongoose.model('Payment', crea
   status: { type: String, default: 'paid', index: true },
 }));
 
-// 36. Subscription Pricing Config Model
+// 36. Subscription Plan & Pricing Config Model
+export const SubscriptionPlan = mongoose.models.SubscriptionPlan || mongoose.model('SubscriptionPlan', createSchema({
+  planName: { type: String, default: 'Business Hub Complete Membership' },
+  planDescription: { type: String, default: '' },
+  introductoryPrice: { type: Number, required: true, default: 99 },
+  introductoryDurationMonths: { type: Number, required: true, default: 12 },
+  monthlyRecurringPrice: { type: Number, required: true, default: 99 },
+  recurringIntervalMonths: { type: Number, required: true, default: 1 },
+  autoRecurringEnabled: { type: Boolean, default: true },
+  currency: { type: String, default: 'INR' },
+  isActive: { type: Boolean, default: true, index: true },
+  effectiveDate: { type: String, index: true },
+  promotionalPricing: { type: Object, default: null },
+  razorpayPlanId: { type: String, default: null },
+  version: { type: Number, default: 1 },
+}));
+
 export const SubscriptionConfig = mongoose.models.SubscriptionConfig || mongoose.model('SubscriptionConfig', createSchema({
   isActive: { type: Boolean, default: true, index: true },
   version: { type: Number, default: 1 },
@@ -316,6 +332,25 @@ export const ProcessedWebhookEvent = mongoose.models.ProcessedWebhookEvent || mo
   event: { type: String, index: true },
 }));
 
+// 41. Student Subscription Policy Override Model (Access policy separate from payment state)
+export const StudentSubscriptionOverride = mongoose.models.StudentSubscriptionOverride || mongoose.model('StudentSubscriptionOverride', createSchema({
+  userId: { type: String, required: true, unique: true, index: true },
+  policy: { type: String, default: 'free', index: true }, // 'free' | 'paid'
+  freeAccessType: { type: String, default: 'permanent' }, // 'permanent' | 'temporary'
+  expiresAt: { type: String, default: null },
+  status: { type: String, default: 'active', index: true }, // 'active' | 'expired' | 'revoked'
+}));
+
+// 42. Student Subscription Policy Audit Log Model
+export const StudentPolicyAuditLog = mongoose.models.StudentPolicyAuditLog || mongoose.model('StudentPolicyAuditLog', createSchema({
+  adminId: { type: String, required: true, index: true },
+  targetUserId: { type: String, index: true },
+  scope: { type: String, index: true }, // 'global' | 'individual'
+  previousPolicy: { type: String },
+  newPolicy: { type: String },
+  timestamp: { type: String, index: true },
+}));
+
 // Model Registry Dictionary
 export const modelsMap = {
   users: User,
@@ -330,11 +365,14 @@ export const modelsMap = {
   orders: Order,
   carts: Cart,
   payments: Payment,
+  subscriptionPlans: SubscriptionPlan,
   subscriptionConfigs: SubscriptionConfig,
   subscriptionPricingHistory: SubscriptionPricingHistory,
   subscriptions: Subscription,
   subscriptionTransactions: SubscriptionTransaction,
   processedWebhookEvents: ProcessedWebhookEvent,
+  studentSubscriptionOverrides: StudentSubscriptionOverride,
+  studentPolicyAuditLogs: StudentPolicyAuditLog,
   courses: Course,
   enrollments: Enrollment,
   liveClasses: LiveClass,

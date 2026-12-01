@@ -3,7 +3,9 @@ import { buildApplicantVerificationSummary } from '../src/modules/documents/docu
 import { getLiveClasses, joinLiveClass, endLiveClass } from '../src/modules/education/education.controller';
 import { getMyBusiness } from '../src/modules/business/business.controller';
 import { getBusinessServices } from '../src/modules/marketplace/marketplace.controller';
-import { runSubscriptionTests } from './subscriptions.test';
+import { runSubscriptionTests, runDynamicPricingTests } from './subscriptions.test';
+import { runStudentSubscriptionTests } from './studentSubscription.test';
+import { runBusinessCategoryListingTests } from './businessCategoryListing.test';
 import { dbStore } from '../src/services/storage';
 
 /**
@@ -524,8 +526,11 @@ console.log('\n▶ Test 11: Unified Business Document Requirements (No Duplicate
   }
 
   await runSubscriptionTests();
+  await runStudentSubscriptionTests();
+  await runDynamicPricingTests();
+  await runBusinessCategoryListingTests();
 
-  console.log('\n✅ All 14 Core Integration Tests Passed Successfully!\n');
+  console.log('\n✅ All 17 Core Integration Tests Passed Successfully!\n');
 })().catch((err) => {
   console.error('❌ Integration test failed:', err);
   process.exit(1);

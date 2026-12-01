@@ -135,24 +135,34 @@ export const startRazorpayPayment = async ({
 export const startRazorpaySubscriptionCheckout = async ({
   checkout,
   user = {},
-  description = 'Business Hub Membership (₹99 First 12 Months, then ₹99/month)',
+  description = 'Business Hub Membership',
   onAuthorize,
   onFailure,
 }) => {
   try {
-    if (!checkout?.subscriptionId) {
-      throw new Error('Missing Razorpay subscription ID for authorization.');
+    const isOrderMode = checkout?.mode === 'order';
+    if (!checkout?.subscriptionId && !checkout?.orderId) {
+      throw new Error('Missing Razorpay subscription or order ID for checkout.');
     }
 
     // Mock / local test fallback when Razorpay test/live keys are not active
     if (checkout.isMock) {
-      await onAuthorize({
-        razorpaySubscriptionId: checkout.subscriptionId,
-        razorpayPaymentId: `pay_mock_sub_${Date.now()}`,
-        razorpaySignature: `sig_mock_sub_${Date.now()}`,
-        paymentMethod: 'upi_autopay_mock',
-        mandateReference: `mandate_${checkout.subscriptionId}`,
-      });
+      await onAuthorize(
+        isOrderMode
+          ? {
+              razorpayOrderId: checkout.orderId,
+              razorpayPaymentId: `pay_mock_ord_${Date.now()}`,
+              razorpaySignature: `sig_mock_ord_${Date.now()}`,
+              paymentMethod: 'upi_mock',
+            }
+          : {
+              razorpaySubscriptionId: checkout.subscriptionId,
+              razorpayPaymentId: `pay_mock_sub_${Date.now()}`,
+              razorpaySignature: `sig_mock_sub_${Date.now()}`,
+              paymentMethod: 'upi_autopay_mock',
+              mandateReference: `mandate_${checkout.subscriptionId}`,
+            }
+      );
       return;
     }
 
@@ -163,7 +173,15 @@ export const startRazorpaySubscriptionCheckout = async ({
 
     const options = {
       key: checkout.keyId,
-      subscription_id: checkout.subscriptionId,
+      ...(isOrderMode
+        ? {
+            order_id: checkout.orderId,
+            amount: checkout.amount,
+            currency: checkout.currency || 'INR',
+          }
+        : {
+            subscription_id: checkout.subscriptionId,
+          }),
       name: 'Business Hub',
       description,
       image: '/favicon.ico',
@@ -177,11 +195,19 @@ export const startRazorpaySubscriptionCheckout = async ({
       },
       handler: async (response) => {
         try {
-          await onAuthorize({
-            razorpaySubscriptionId: response.razorpay_subscription_id || checkout.subscriptionId,
-            razorpayPaymentId: response.razorpay_payment_id,
-            razorpaySignature: response.razorpay_signature,
-          });
+          await onAuthorize(
+            isOrderMode
+              ? {
+                  razorpayOrderId: response.razorpay_order_id || checkout.orderId,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                }
+              : {
+                  razorpaySubscriptionId: response.razorpay_subscription_id || checkout.subscriptionId,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                }
+          );
         } catch (err) {
           if (onFailure) onFailure(err);
         }

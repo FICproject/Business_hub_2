@@ -39,6 +39,7 @@ import { ProfileCompletion } from '../../components/dashboard/ProfileCompletion'
 import { SavedItemsView } from '../../components/dashboard/SavedItemsView';
 import { JobApplicationsView } from '../../components/dashboard/JobApplicationsView';
 import { StudentJobApplicationModal } from '../../components/jobs/StudentJobApplicationModal';
+import { SubscriptionPage } from '../subscription/SubscriptionPage';
 
 export const StudentDashboardPage = () => {
   const { user } = useSelector((state) => state.auth);
@@ -134,6 +135,11 @@ export const StudentDashboardPage = () => {
       alert('Successfully enrolled! 100% Free lifetime access granted.');
       if (courseDetailModal) setCourseDetailModal(null);
     } catch (err) {
+      if (err.response?.data?.code === 'SUBSCRIPTION_REQUIRED') {
+        alert(err.response?.data?.message || 'Subscription required to enroll.');
+        handleTabChange('subscription');
+        return;
+      }
       alert(err.response?.data?.message || 'Enrollment processed.');
       loadData();
     }
@@ -178,6 +184,11 @@ export const StudentDashboardPage = () => {
       loadData();
       alert('Successfully registered for this live masterclass! You will receive live join reminders.');
     } catch (err) {
+      if (err.response?.data?.code === 'SUBSCRIPTION_REQUIRED') {
+        alert(err.response?.data?.message || 'Subscription required to register for live classes.');
+        handleTabChange('subscription');
+        return;
+      }
       alert(err.response?.data?.message || 'Registration processed.');
       loadData();
     }
@@ -203,6 +214,11 @@ export const StudentDashboardPage = () => {
       window.open(meetingUrl, '_blank', 'noreferrer');
       loadData();
     } catch (err) {
+      if (err.response?.data?.code === 'SUBSCRIPTION_REQUIRED') {
+        alert(err.response?.data?.message || 'Subscription required to join live classes.');
+        handleTabChange('subscription');
+        return;
+      }
       alert(err.response?.data?.message || 'Error joining live class session');
     }
   };
@@ -1387,6 +1403,9 @@ export const StudentDashboardPage = () => {
           </div>
         </div>
       )}
+      {/* Student Subscription & Access Status Tab */}
+      {activeTab === 'subscription' && <SubscriptionPage />}
+
       {/* Student Job Application Modal (PRD Section 1 & 2) */}
       <StudentJobApplicationModal
         job={applyModalJob}

@@ -99,5 +99,11 @@ export const adminApi = {
     getSubscriptionsOverview: () => api.get('/subscriptions/admin/overview'),
     updateSubscriptionPricing: (data) => api.put('/subscriptions/admin/pricing', data),
     runSubscriptionLifecycleSweep: () => api.post('/subscriptions/admin/run-lifecycle-check'),
+    // Student Subscription Access Controls
+    getStudentSubscriptionSettings: () => api.get('/subscriptions/admin/student-policy'),
+    updateGlobalStudentPolicy: (data) => api.put('/subscriptions/admin/student-policy/global', data),
+    setStudentPolicyOverride: (data) => api.post('/subscriptions/admin/student-policy/override', data),
+    revokeStudentPolicyOverride: (userId, reason) =>
+        api.delete(`/subscriptions/admin/student-policy/override/${userId}`, { data: { reason } }),
 };
 export default api;

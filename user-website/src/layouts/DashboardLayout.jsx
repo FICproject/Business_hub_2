@@ -70,7 +70,7 @@ export const DashboardLayout = () => {
         { label: 'Events', tab: 'events', icon: Calendar },
         { label: 'Saved Items', tab: 'saved', icon: Bookmark },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
-        { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
+        { label: 'Subscription', tab: 'subscription', icon: CreditCard },
         { label: 'My Profile', path: '/dashboard/profile', icon: User },
         { label: 'Settings', path: '/dashboard/profile?tab=settings', icon: Settings },
     ];

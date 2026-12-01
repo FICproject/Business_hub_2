@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { authenticateToken, requireRoles, requireApprovedTeacher } from '../../middleware/auth.middleware';
+import {
+  authenticateToken,
+  requireRoles,
+  requireApprovedTeacher,
+  requireStudentSubscriptionAccess,
+} from '../../middleware/auth.middleware';
 import {
   getCourses,
   getCourseById,
@@ -48,7 +53,7 @@ router.put('/courses/:id', authenticateToken, updateCourse);
 router.put('/courses/:id/review', authenticateToken, requireRoles('admin'), adminReviewCourse);
 router.get('/teacher/my-courses', authenticateToken, requireApprovedTeacher, getMyTeacherCourses);
 router.get('/teacher/students', authenticateToken, requireApprovedTeacher, getTeacherStudents);
-router.post('/courses/:courseId/enroll', authenticateToken, enrollCourse);
+router.post('/courses/:courseId/enroll', authenticateToken, requireStudentSubscriptionAccess, enrollCourse);
 router.get('/enrollments/my', authenticateToken, getMyEnrollments);
 router.put('/courses/:courseId/progress', authenticateToken, updateCourseProgress);
 // Live Classes
@@ -66,8 +71,8 @@ router.post('/materials/:id/access', recordMaterialAccess);
 // ============================================================================
 router.get('/live-classes', getLiveClasses);
 router.post('/live-classes', authenticateToken, requireApprovedTeacher, createLiveClass);
-router.post('/live-classes/:id/register', authenticateToken, registerForLiveClass);
-router.post('/live-classes/:id/join', authenticateToken, joinLiveClass);
+router.post('/live-classes/:id/register', authenticateToken, requireStudentSubscriptionAccess, registerForLiveClass);
+router.post('/live-classes/:id/join', authenticateToken, requireStudentSubscriptionAccess, joinLiveClass);
 // Study Materials (Notes)
 router.get('/materials', getStudyMaterials);
 router.post('/materials', authenticateToken, requireApprovedTeacher, uploadStudyMaterial);

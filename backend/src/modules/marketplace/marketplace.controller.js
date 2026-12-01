@@ -1,6 +1,175 @@
 import { v4 as uuidv4 } from 'uuid';
 import { dbStore } from '../../services/storage';
 import { logAudit } from '../../middleware/audit.middleware';
+import {
+    findCategoryDefinition,
+    getCanonicalCategoryName,
+    getAllowedSubcategoriesForCategory,
+} from '../categories/roleCategories.defaults';
+
+const resolveEffectiveBusinessCategory = (business, user) => {
+    if (!business) return '';
+    const isEnt = business.roleType === 'entrepreneur';
+    const ctxProfile = isEnt
+        ? (user?.applicationContext?.entrepreneurProfile || user?.applicationContext?.businessmanProfile || {})
+        : (user?.applicationContext?.businessmanProfile || user?.applicationContext?.entrepreneurProfile || {});
+    const raw = business.category || ctxProfile.category || '';
+    return raw ? getCanonicalCategoryName(raw) : '';
+};
+
+const resolveAuthorizedListingContext = ({
+    req,
+    businessId,
+    category,
+    subcategory,
+    listingType = 'product',
+    existingRecord = null,
+}) => {
+    const isAdmin = Array.isArray(req.user?.roles) && req.user.roles.includes('admin');
+    const ownedBusinesses = (dbStore.collection.businesses || []).filter((b) => b.ownerId === req.user?._id);
+
+    if (isAdmin && !businessId && !existingRecord?.businessId) {
+        const canonicalCat = category ? getCanonicalCategoryName(category) : '';
+        if (!canonicalCat) {
+            return { errorStatus: 400, errorMessage: 'Category is required.' };
+        }
+        return {
+            errorStatus: null,
+            business: null,
+            resolvedCategory: canonicalCat,
+            resolvedSubcategory: String(subcategory || '').trim(),
+        };
+    }
+
+    const requestedBizId = businessId || existingRecord?.businessId;
+    let targetBusiness = null;
+
+    if (requestedBizId) {
+        if (isAdmin && existingRecord && requestedBizId === existingRecord.businessId && requestedBizId === 'admin-system') {
+            return {
+                errorStatus: null,
+                business: null,
+                resolvedCategory: getCanonicalCategoryName(category || existingRecord.category),
+                resolvedSubcategory: subcategory !== undefined ? String(subcategory).trim() : (existingRecord.subcategory || ''),
+            };
+        }
+        targetBusiness = (dbStore.collection.businesses || []).find((b) => b._id === requestedBizId);
+        if (!targetBusiness) {
+            return { errorStatus: 403, errorMessage: 'Selected business profile was not found.' };
+        }
+        if (!isAdmin && targetBusiness.ownerId !== req.user?._id) {
+            return {
+                errorStatus: 403,
+                errorMessage: 'Unauthorized: You cannot create or modify listings under another business profile.',
+            };
+        }
+        if (existingRecord && businessId && businessId !== existingRecord.businessId && targetBusiness.ownerId !== req.user?._id && !isAdmin) {
+            return {
+                errorStatus: 403,
+                errorMessage: 'Unauthorized: Cannot reassign listing to another user business profile.',
+            };
+        }
+    } else {
+        const approvedOwned = ownedBusinesses.filter((b) => b.verificationStatus === 'approved');
+        if (approvedOwned.length === 0) {
+            const firstStatus = ownedBusinesses[0]?.verificationStatus;
+            return {
+                errorStatus: 403,
+                errorMessage: ownedBusinesses.length === 0
+                    ? 'You have not registered a business yet. Approved business profile required.'
+                    : `Only Admin-approved businesses can publish listings (current status: '${firstStatus}').`,
+            };
+        }
+        if (approvedOwned.length > 1) {
+            const distinctCats = [...new Set(approvedOwned.map((b) => resolveEffectiveBusinessCategory(b, req.user).toLowerCase()).filter(Boolean))];
+            if (category) {
+                const reqCanonical = getCanonicalCategoryName(category).toLowerCase();
+                const matches = approvedOwned.filter((b) => resolveEffectiveBusinessCategory(b, req.user).toLowerCase() === reqCanonical);
+                if (matches.length === 1) {
+                    targetBusiness = matches[0];
+                } else if (matches.length === 0 && distinctCats.length > 0) {
+                    const allowedNames = approvedOwned.map((b) => resolveEffectiveBusinessCategory(b, req.user)).filter(Boolean).join(', ');
+                    return {
+                        errorStatus: 403,
+                        errorMessage: `Unauthorized category manipulation: Selected category "${category}" does not match any of your approved business profiles (${allowedNames}).`,
+                    };
+                }
+            }
+            if (!targetBusiness && distinctCats.length > 1) {
+                return {
+                    errorStatus: 400,
+                    errorMessage: 'Multiple approved business profiles found. Please select which Business Profile (businessId) to publish under.',
+                };
+            }
+        }
+        if (!targetBusiness) {
+            targetBusiness = approvedOwned[0];
+        }
+    }
+
+    if (!isAdmin && targetBusiness.verificationStatus !== 'approved') {
+        return {
+            errorStatus: 403,
+            errorMessage: `Only Admin-approved businesses can publish listings (current status: '${targetBusiness.verificationStatus}').`,
+        };
+    }
+
+    const profileCategory = resolveEffectiveBusinessCategory(targetBusiness, req.user);
+    const hasSpecificProfileCategory = Boolean(profileCategory && profileCategory.toLowerCase() !== 'general');
+
+    let resolvedCategory = '';
+    if (hasSpecificProfileCategory) {
+        if (category && String(category).trim()) {
+            const requestedCanonical = getCanonicalCategoryName(category);
+            if (requestedCanonical.toLowerCase() !== profileCategory.toLowerCase()) {
+                return {
+                    errorStatus: 403,
+                    errorMessage: `Unauthorized category manipulation: This listing must belong to your approved Business Profile category "${profileCategory}" (received "${category}").`,
+                };
+            }
+        }
+        resolvedCategory = profileCategory;
+    } else {
+        resolvedCategory = category
+            ? getCanonicalCategoryName(category)
+            : (existingRecord?.category ? getCanonicalCategoryName(existingRecord.category) : '');
+    }
+
+    if (!resolvedCategory) {
+        return { errorStatus: 400, errorMessage: 'Category is required.' };
+    }
+
+    const effectiveSubInput = subcategory !== undefined ? String(subcategory || '').trim() : (existingRecord?.subcategory || '');
+    let resolvedSubcategory = effectiveSubInput;
+
+    if (effectiveSubInput) {
+        const isUnchangedLegacySub = Boolean(existingRecord && existingRecord.subcategory === effectiveSubInput);
+        if (!isUnchangedLegacySub) {
+            const catDef = findCategoryDefinition(resolvedCategory);
+            if (catDef) {
+                const allowedSubs = getAllowedSubcategoriesForCategory(resolvedCategory, listingType);
+                if (targetBusiness?.subcategory && !allowedSubs.some((s) => s.toLowerCase() === targetBusiness.subcategory.toLowerCase())) {
+                    allowedSubs.push(targetBusiness.subcategory);
+                }
+                const matchedSub = allowedSubs.find((s) => s.toLowerCase() === effectiveSubInput.toLowerCase());
+                if (!matchedSub) {
+                    return {
+                        errorStatus: 400,
+                        errorMessage: `Invalid subcategory "${effectiveSubInput}" for category "${resolvedCategory}". Allowed subcategories/types include: ${allowedSubs.slice(0, 8).join(', ')}.`,
+                    };
+                }
+                resolvedSubcategory = matchedSub;
+            }
+        }
+    }
+
+    return {
+        errorStatus: null,
+        business: targetBusiness,
+        resolvedCategory,
+        resolvedSubcategory,
+    };
+};
 // Helper to sanitize public product view (Strict Seller Privacy)
 const sanitizeProductForPublic = (p) => {
     return {
@@ -60,19 +229,28 @@ const sanitizeServiceForPublic = (s) => {
 // 1. PRODUCTS
 export const getPublicProducts = async (req, res) => {
     try {
-        const { category, search, minPrice, maxPrice, sort, featured } = req.query;
+        const { category, subcategory, search, minPrice, maxPrice, sort, featured } = req.query;
         let products = dbStore.collection.products.filter((p) => p.status === 'approved');
         if (category && category !== 'all') {
-            products = products.filter((p) => p.category.toLowerCase() === category.toLowerCase());
+            const targetCat = getCanonicalCategoryName(category).toLowerCase();
+            products = products.filter((p) => getCanonicalCategoryName(p.category || '').toLowerCase() === targetCat);
+        }
+        if (subcategory && subcategory !== 'all') {
+            const targetSub = String(subcategory).trim().toLowerCase();
+            products = products.filter((p) => (p.subcategory || '').toLowerCase() === targetSub);
         }
         if (featured === 'true') {
             products = products.filter((p) => p.isFeatured);
         }
         if (search) {
             const q = search.toLowerCase();
-            products = products.filter((p) => p.title.toLowerCase().includes(q) ||
-                p.description.toLowerCase().includes(q) ||
-                p.category.toLowerCase().includes(q));
+            products = products.filter((p) =>
+                (p.title || '').toLowerCase().includes(q) ||
+                (p.description || '').toLowerCase().includes(q) ||
+                (p.category || '').toLowerCase().includes(q) ||
+                (p.subcategory || '').toLowerCase().includes(q) ||
+                (p.brand || '').toLowerCase().includes(q)
+            );
         }
         if (minPrice) {
             products = products.filter((p) => p.price >= parseFloat(minPrice));
@@ -134,18 +312,20 @@ export const createProduct = async (req, res) => {
             images,
         } = req.body;
 
-        let business = null;
-        if (businessId) {
-            business = dbStore.collection.businesses.find((b) => b._id === businessId && b.ownerId === req.user._id);
+        const validation = resolveAuthorizedListingContext({
+            req,
+            businessId,
+            category,
+            subcategory,
+            listingType: 'product',
+        });
+        if (validation.errorStatus) {
+            return res.status(validation.errorStatus).json({ success: false, message: validation.errorMessage });
         }
-        if (!business) {
-            business = dbStore.collection.businesses.find((b) => b.ownerId === req.user._id);
-        }
-        if (!business && !req.user.roles.includes('admin')) {
-            return res.status(403).json({ success: false, message: 'Approved business required.' });
-        }
-        if (!title || !category) {
-            return res.status(400).json({ success: false, message: 'Title and category are required.' });
+
+        const { business, resolvedCategory, resolvedSubcategory } = validation;
+        if (!title) {
+            return res.status(400).json({ success: false, message: 'Product title is required.' });
         }
         const parsedPrice = price ? parseFloat(price) : (minPrice ? parseFloat(minPrice) : 0);
         const newProduct = {
@@ -155,8 +335,8 @@ export const createProduct = async (req, res) => {
             title,
             slug: title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, ''),
             description: description || '',
-            category,
-            subcategory: subcategory || '',
+            category: resolvedCategory,
+            subcategory: resolvedSubcategory || '',
             price: parsedPrice,
             discountPrice: discountPrice ? parseFloat(discountPrice) : undefined,
             priceType: priceType || 'fixed',
@@ -217,7 +397,37 @@ export const updateProduct = async (req, res) => {
         if (!req.user.roles.includes('admin') && !myBizIds.includes(product.businessId)) {
             return res.status(403).json({ success: false, message: 'Not authorized to modify this product.' });
         }
-        Object.assign(product, req.body, { updatedAt: new Date().toISOString() });
+
+        const validation = resolveAuthorizedListingContext({
+            req,
+            businessId: req.body?.businessId || product.businessId,
+            category: req.body?.category !== undefined ? req.body.category : product.category,
+            subcategory: req.body?.subcategory !== undefined ? req.body.subcategory : product.subcategory,
+            listingType: 'product',
+            existingRecord: product,
+        });
+        if (validation.errorStatus) {
+            return res.status(validation.errorStatus).json({ success: false, message: validation.errorMessage });
+        }
+
+        const { business, resolvedCategory, resolvedSubcategory } = validation;
+        const allowedFields = [
+            'title', 'description', 'price', 'discountPrice', 'priceType', 'minPrice', 'maxPrice',
+            'stock', 'minOrderQty', 'unit', 'brand', 'availability', 'deliveryLocations',
+            'additionalInfo', 'variants', 'specifications', 'images',
+        ];
+        for (const key of allowedFields) {
+            if (req.body?.[key] !== undefined) {
+                product[key] = req.body[key];
+            }
+        }
+        if (business) {
+            product.businessId = business._id;
+            product.roleType = business.roleType || product.roleType;
+        }
+        product.category = resolvedCategory;
+        product.subcategory = resolvedSubcategory;
+        product.updatedAt = new Date().toISOString();
         dbStore.save();
         return res.json({ success: true, message: 'Product updated successfully.', product });
     }
@@ -247,17 +457,23 @@ export const deleteProduct = async (req, res) => {
 // 2. SERVICES
 export const getPublicServices = async (req, res) => {
     try {
-        const { category, search, sort } = req.query;
+        const { category, subcategory, search, sort } = req.query;
         let services = dbStore.collection.services.filter((s) => s.status === 'approved');
         if (category && category !== 'all') {
-            services = services.filter((s) => s.category?.toLowerCase() === category.toLowerCase());
+            const targetCat = getCanonicalCategoryName(category).toLowerCase();
+            services = services.filter((s) => getCanonicalCategoryName(s.category || '').toLowerCase() === targetCat);
+        }
+        if (subcategory && subcategory !== 'all') {
+            const targetSub = String(subcategory).trim().toLowerCase();
+            services = services.filter((s) => (s.subcategory || '').toLowerCase() === targetSub);
         }
         if (search) {
             const q = search.toLowerCase();
             services = services.filter((s) =>
                 (s.title || s.name || '').toLowerCase().includes(q) ||
                 (s.description || '').toLowerCase().includes(q) ||
-                (s.category || '').toLowerCase().includes(q)
+                (s.category || '').toLowerCase().includes(q) ||
+                (s.subcategory || '').toLowerCase().includes(q)
             );
         }
         if (sort === 'price_asc') {
@@ -316,16 +532,21 @@ export const createService = async (req, res) => {
             images,
         } = req.body;
 
-        let business = null;
-        if (businessId) {
-            business = dbStore.collection.businesses.find((b) => b._id === businessId && b.ownerId === req.user._id);
+        const validation = resolveAuthorizedListingContext({
+            req,
+            businessId,
+            category,
+            subcategory,
+            listingType: 'service',
+        });
+        if (validation.errorStatus) {
+            return res.status(validation.errorStatus).json({ success: false, message: validation.errorMessage });
         }
-        if (!business) {
-            business = dbStore.collection.businesses.find((b) => b.ownerId === req.user._id);
-        }
+
+        const { business, resolvedCategory, resolvedSubcategory } = validation;
         const serviceName = title || name;
-        if (!serviceName || !category) {
-            return res.status(400).json({ success: false, message: 'Service name and category are required.' });
+        if (!serviceName) {
+            return res.status(400).json({ success: false, message: 'Service name is required.' });
         }
         const newService = {
             _id: uuidv4(),
@@ -334,8 +555,8 @@ export const createService = async (req, res) => {
             title: serviceName,
             name: serviceName,
             description: description || '',
-            category,
-            subcategory: subcategory || '',
+            category: resolvedCategory,
+            subcategory: resolvedSubcategory || '',
             pricingType: pricingType || 'fixed',
             price: price ? parseFloat(price) : (minPrice ? parseFloat(minPrice) : undefined),
             minPrice: minPrice ? parseFloat(minPrice) : undefined,
@@ -431,7 +652,37 @@ export const updateService = async (req, res) => {
         if (!req.user.roles.includes('admin') && !myBizIds.includes(service.businessId)) {
             return res.status(403).json({ success: false, message: 'Not authorized to modify this service.' });
         }
-        Object.assign(service, req.body, { updatedAt: new Date().toISOString() });
+
+        const validation = resolveAuthorizedListingContext({
+            req,
+            businessId: req.body?.businessId || service.businessId,
+            category: req.body?.category !== undefined ? req.body.category : service.category,
+            subcategory: req.body?.subcategory !== undefined ? req.body.subcategory : service.subcategory,
+            listingType: 'service',
+            existingRecord: service,
+        });
+        if (validation.errorStatus) {
+            return res.status(validation.errorStatus).json({ success: false, message: validation.errorMessage });
+        }
+
+        const { business, resolvedCategory, resolvedSubcategory } = validation;
+        const allowedFields = [
+            'title', 'name', 'description', 'pricingType', 'price', 'minPrice', 'maxPrice',
+            'serviceArea', 'locations', 'coveragePincodes', 'estimatedCompletionTime',
+            'availability', 'additionalInfo', 'specifications', 'availabilitySchedule', 'images',
+        ];
+        for (const key of allowedFields) {
+            if (req.body?.[key] !== undefined) {
+                service[key] = req.body[key];
+            }
+        }
+        if (business) {
+            service.businessId = business._id;
+            service.roleType = business.roleType || service.roleType;
+        }
+        service.category = resolvedCategory;
+        service.subcategory = resolvedSubcategory;
+        service.updatedAt = new Date().toISOString();
         dbStore.save();
         return res.json({ success: true, message: 'Service updated successfully.', service });
     }

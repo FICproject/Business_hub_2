@@ -14,19 +14,54 @@ export const SUBSCRIPTION_STATUSES = {
 };
 
 const DEFAULT_PRICING_CONFIG = {
-  _id: 'sub_cfg_default',
+  _id: 'plan_default_v1',
+  planName: 'Business Hub Complete Membership',
+  planDescription:
+    'Unified SaaS membership covering Marketplace, Live Classes, Courses, Quotations, Job Portal & Business Networking across all your roles.',
   introductoryPrice: 99,
   introductoryDurationMonths: 12,
   monthlyRecurringPrice: 99,
   recurringIntervalMonths: 1,
+  autoRecurringEnabled: true,
   currency: 'INR',
   isActive: true,
   gracePeriodDays: 7,
   retryAttempts: 3,
   expiringSoonDays: 15,
+  promotionalPricing: {
+    enabled: false,
+    promoPrice: null,
+    promoLabel: '',
+    validUntil: null,
+  },
   razorpayPlanId: null,
   version: 1,
 };
+
+/**
+ * Compute active introductory checkout price (accounting for optional promotional pricing).
+ */
+export function resolveEffectiveIntroPrice(cfg, now = new Date()) {
+  const promo = cfg?.promotionalPricing;
+  if (promo && promo.enabled && Number(promo.promoPrice) > 0) {
+    if (!promo.validUntil || now.getTime() <= new Date(promo.validUntil).getTime()) {
+      return {
+        amount: Number(promo.promoPrice),
+        isPromoActive: true,
+        promoLabel: promo.promoLabel || 'Limited Promotional Offer',
+        promoValidUntil: promo.validUntil || null,
+        regularIntroductoryPrice: Number(cfg.introductoryPrice),
+      };
+    }
+  }
+  return {
+    amount: Number(cfg.introductoryPrice),
+    isPromoActive: false,
+    promoLabel: null,
+    promoValidUntil: null,
+    regularIntroductoryPrice: Number(cfg.introductoryPrice),
+  };
+}
 
 /**
  * Add exact calendar months to a Date without mutating input.
@@ -54,52 +89,72 @@ export function addDays(dateInput, days) {
  * Ensure required collections exist on dbStore.
  */
 function ensureCollections() {
+  if (!dbStore.collection.subscriptionPlans) dbStore.collection.subscriptionPlans = [];
   if (!dbStore.collection.subscriptionConfigs) dbStore.collection.subscriptionConfigs = [];
   if (!dbStore.collection.subscriptionPricingHistory) dbStore.collection.subscriptionPricingHistory = [];
   if (!dbStore.collection.subscriptions) dbStore.collection.subscriptions = [];
   if (!dbStore.collection.subscriptionTransactions) dbStore.collection.subscriptionTransactions = [];
   if (!dbStore.collection.processedWebhookEvents) dbStore.collection.processedWebhookEvents = [];
+  if (!dbStore.collection.studentSubscriptionOverrides) dbStore.collection.studentSubscriptionOverrides = [];
+  if (!dbStore.collection.studentPolicyAuditLogs) dbStore.collection.studentPolicyAuditLogs = [];
   if (!dbStore.collection.notifications) dbStore.collection.notifications = [];
+  if (!dbStore.collection.platformSettings) dbStore.collection.platformSettings = {};
+  if (!dbStore.collection.platformSettings.studentGlobalPolicy) {
+    dbStore.collection.platformSettings.studentGlobalPolicy = 'paid';
+  }
 }
 
 /**
- * Get the currently effective pricing config (or seed the default INR 99 config).
- * Note: Scheduled future pricing (effectiveDate > now) is returned separately as upcomingPricing
- * so existing/current signups follow the effective date strictly.
+ * Get the currently effective SubscriptionPlan pricing config.
+ * Syncs subscriptionPlans (primary) and subscriptionConfigs (compat) cleanly.
+ * Scheduled future pricing (effectiveDate > now) is returned separately as scheduledConfig.
  */
 export function getEffectivePricingConfig(now = new Date()) {
   ensureCollections();
-  const configs = dbStore.collection.subscriptionConfigs;
+  const plans = dbStore.collection.subscriptionPlans;
+  const legacyConfigs = dbStore.collection.subscriptionConfigs;
 
-  if (configs.length === 0) {
+  if (plans.length === 0 && legacyConfigs.length > 0) {
+    plans.push(...legacyConfigs);
+  } else if (legacyConfigs.length === 0 && plans.length > 0) {
+    // Allow tests resetting subscriptionConfigs to cleanly reset plans unless explicitly seeded
+  }
+
+  if (plans.length === 0) {
     const initial = {
       ...DEFAULT_PRICING_CONFIG,
       effectiveDate: new Date('2026-01-01T00:00:00.000Z').toISOString(),
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
     };
-    configs.push(initial);
+    plans.push(initial);
+    legacyConfigs.push(initial);
     dbStore.collection.subscriptionPricingHistory.push({
       _id: `PRH-${uuidv4().slice(0, 8).toUpperCase()}`,
       configId: initial._id,
       version: initial.version,
+      planName: initial.planName,
+      previousIntroductoryPrice: null,
       introductoryPrice: initial.introductoryPrice,
       introductoryDurationMonths: initial.introductoryDurationMonths,
+      previousMonthlyRecurringPrice: null,
       monthlyRecurringPrice: initial.monthlyRecurringPrice,
       recurringIntervalMonths: initial.recurringIntervalMonths,
+      autoRecurringEnabled: initial.autoRecurringEnabled,
+      promotionalPricing: initial.promotionalPricing,
       currency: initial.currency,
       isActive: initial.isActive,
       effectiveDate: initial.effectiveDate,
       changedBy: 'system',
       changedByName: 'System Default',
       changedAt: initial.createdAt,
-      notes: 'Initialized Business Hub INR 99 Introductory (12m) + INR 99/month pricing.',
+      notes: `Initialized default plan "${initial.planName}" (INR ${initial.introductoryPrice}/${initial.introductoryDurationMonths}m + INR ${initial.monthlyRecurringPrice}/${initial.recurringIntervalMonths}m).`,
     });
     dbStore.save();
   }
 
   const nowMs = now.getTime();
-  const sorted = [...configs].sort(
+  const sorted = [...plans].sort(
     (a, b) => new Date(b.effectiveDate || b.createdAt).getTime() - new Date(a.effectiveDate || a.createdAt).getTime()
   );
   const currentConfig =
@@ -267,7 +322,8 @@ export function evaluateSubscriptionLifecycle(sub, now = new Date(), { cfg = nul
         nextStatus = SUBSCRIPTION_STATUSES.EXPIRING_SOON;
         if (mutate && sub.lastNotificationSentType !== 'UPCOMING_RENEWAL') {
           sub.lastNotificationSentType = 'UPCOMING_RENEWAL';
-          const recurringAmt = sub.pricingSnapshot?.monthlyRecurringPrice ?? 99;
+          const recurringAmt =
+            sub.pricingSnapshot?.monthlyRecurringPrice ?? configUsed?.monthlyRecurringPrice;
           notifyUser(
             sub.userId,
             'Upcoming Subscription Renewal Reminder',
@@ -311,12 +367,143 @@ export function evaluateSubscriptionLifecycle(sub, now = new Date(), { cfg = nul
 }
 
 /**
+ * Resolve Student subscription access policy using strict 3-tier priority:
+ * 1. Individual Student subscription override
+ * 2. Global Student subscription policy
+ * 3. Standard paid subscription policy
+ *
+ * Access policy is stored separately from actual payment status & never generates fake payments.
+ */
+export function resolveStudentSubscriptionPolicy(user, now = new Date(), { mutate = false } = {}) {
+  ensureCollections();
+  const isStudent = Boolean(user && Array.isArray(user.roles) && user.roles.includes('student'));
+  const globalPolicy = dbStore.collection.platformSettings?.studentGlobalPolicy === 'free' ? 'free' : 'paid';
+
+  if (!isStudent) {
+    return {
+      isStudent: false,
+      policy: 'paid',
+      policySource: 'standard_paid_policy',
+      isAdminFree: false,
+      isTemporary: false,
+      freeExpiresAt: null,
+      override: null,
+      globalPolicy,
+    };
+  }
+
+  const override = dbStore.collection.studentSubscriptionOverrides.find(
+    (o) => o.userId === user._id && o.status !== 'revoked'
+  );
+
+  // Priority 1: Individual Student subscription override
+  if (override) {
+    if (override.policy === 'free') {
+      if (override.freeAccessType === 'temporary' && override.expiresAt) {
+        const expMs = new Date(override.expiresAt).getTime();
+        if (!isNaN(expMs) && now.getTime() >= expMs) {
+          if (mutate && override.status !== 'expired') {
+            override.status = 'expired';
+            override.expiredAt = now.toISOString();
+            notifyUser(
+              user._id,
+              'Temporary Free Access Expired — Payment Required',
+              'Your Admin-granted temporary free subscription access has expired. Complete the ₹99 introductory subscription to continue accessing student features.',
+              'warning'
+            );
+            dbStore.save();
+          }
+          return {
+            isStudent: true,
+            policy: 'paid',
+            policySource: 'temporary_override_expired',
+            isAdminFree: false,
+            isTemporary: true,
+            isTemporaryExpired: true,
+            freeExpiresAt: override.expiresAt,
+            override,
+            globalPolicy,
+          };
+        }
+
+        return {
+          isStudent: true,
+          policy: 'free',
+          policySource: 'individual_override',
+          isAdminFree: true,
+          isTemporary: true,
+          isTemporaryExpired: false,
+          freeExpiresAt: override.expiresAt,
+          override,
+          globalPolicy,
+        };
+      }
+
+      // Permanent free override until revoked
+      return {
+        isStudent: true,
+        policy: 'free',
+        policySource: 'individual_override',
+        isAdminFree: true,
+        isTemporary: false,
+        isTemporaryExpired: false,
+        freeExpiresAt: null,
+        override,
+        globalPolicy,
+      };
+    }
+
+    if (override.policy === 'paid') {
+      return {
+        isStudent: true,
+        policy: 'paid',
+        policySource: 'individual_paid_override',
+        isAdminFree: false,
+        isTemporary: false,
+        isTemporaryExpired: false,
+        freeExpiresAt: null,
+        override,
+        globalPolicy,
+      };
+    }
+  }
+
+  // Priority 2: Global Student subscription policy
+  if (globalPolicy === 'free') {
+    return {
+      isStudent: true,
+      policy: 'free',
+      policySource: 'global_student_policy',
+      isAdminFree: true,
+      isTemporary: false,
+      isTemporaryExpired: false,
+      freeExpiresAt: null,
+      override: null,
+      globalPolicy,
+    };
+  }
+
+  // Priority 3: Standard paid subscription policy
+  return {
+    isStudent: true,
+    policy: 'paid',
+    policySource: globalPolicy === 'paid' ? 'global_student_policy' : 'standard_paid_policy',
+    isAdminFree: false,
+    isTemporary: false,
+    isTemporaryExpired: false,
+    freeExpiresAt: null,
+    override: null,
+    globalPolicy,
+  };
+}
+
+/**
  * Evaluate overall access for a user across all roles.
  * Admin accounts always remain unrestricted.
  */
 export function evaluateUserSubscriptionAccess(user, now = new Date()) {
   if (!user) {
-    return { hasAccess: false, isAdminUnrestricted: false, status: 'None', subscription: null };
+    return { hasAccess: false, isAdminUnrestricted: false, status: 'None', subscription: null, studentAccess: null };
   }
   if (Array.isArray(user.roles) && user.roles.includes('admin')) {
     return {
@@ -325,36 +512,71 @@ export function evaluateUserSubscriptionAccess(user, now = new Date()) {
       status: 'Admin Unrestricted',
       rolesCovered: user.roles,
       subscription: null,
+      studentAccess: null,
     };
   }
 
   ensureCollections();
-  // One unified subscription per userId across all roles
+  const studentPolicy = resolveStudentSubscriptionPolicy(user, now, { mutate: true });
+
+  // One unified paid subscription per userId across all roles
   const userSubs = dbStore.collection.subscriptions
     .filter((s) => s.userId === user._id)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const sub = userSubs[0] || null;
-  if (!sub) {
-    return {
-      hasAccess: false,
-      isAdminUnrestricted: false,
-      status: 'None',
-      rolesCovered: user.roles || [],
-      subscription: null,
-    };
-  }
+  const paidEval = sub
+    ? evaluateSubscriptionLifecycle(sub, now, { mutate: true })
+    : {
+        hasAccess: false,
+        status: 'None',
+        accessRestricted: false,
+        inGracePeriod: false,
+        dirty: false,
+      };
 
-  const evalResult = evaluateSubscriptionLifecycle(sub, now, { mutate: true });
-  if (evalResult.dirty) {
+  if (paidEval.dirty) {
     dbStore.save();
   }
 
+  const isFreeStudent = studentPolicy.isStudent && studentPolicy.policy === 'free';
+  const effectiveAccess = Boolean(paidEval.hasAccess || isFreeStudent);
+
+  const studentAccess = studentPolicy.isStudent
+    ? {
+        isStudent: true,
+        effectivePolicy: studentPolicy.policy,
+        policySource: studentPolicy.policySource,
+        globalStudentPolicy: studentPolicy.globalPolicy,
+        subscriptionTypeLabel: isFreeStudent
+          ? 'Admin Granted – Free'
+          : paidEval.hasAccess
+          ? 'Paid Subscription'
+          : 'Paid Subscription Required',
+        paymentRequired: !effectiveAccess,
+        accessStatus: effectiveAccess
+          ? isFreeStudent
+            ? 'Active'
+            : paidEval.status
+          : paidEval.status === 'None'
+          ? 'Payment Required'
+          : paidEval.status,
+        isTemporary: Boolean(studentPolicy.isTemporary),
+        isTemporaryExpired: Boolean(studentPolicy.isTemporaryExpired),
+        freeExpiresAt: studentPolicy.freeExpiresAt || null,
+        override: studentPolicy.override || null,
+      }
+    : null;
+
   return {
-    ...evalResult,
+    ...paidEval,
+    hasAccess: effectiveAccess,
+    accessRestricted: !effectiveAccess && (paidEval.accessRestricted || studentPolicy.policy === 'paid'),
+    status: effectiveAccess ? (isFreeStudent && !paidEval.hasAccess ? 'Admin Granted – Free' : paidEval.status) : paidEval.status,
     isAdminUnrestricted: false,
     rolesCovered: user.roles || [],
     subscription: sub,
+    studentAccess,
   };
 }
 
@@ -413,17 +635,26 @@ export const getSubscriptionPricing = async (req, res) => {
     const now = new Date();
     const { currentConfig, scheduledConfig } = getEffectivePricingConfig(now);
     const introEnd = addMonths(now, currentConfig.introductoryDurationMonths);
+    const promoResolved = resolveEffectiveIntroPrice(currentConfig, now);
+    const autoRecurringEnabled = currentConfig.autoRecurringEnabled !== false;
 
     return res.json({
       success: true,
       pricing: {
+        _id: currentConfig._id,
+        planName: currentConfig.planName || DEFAULT_PRICING_CONFIG.planName,
+        planDescription: currentConfig.planDescription || DEFAULT_PRICING_CONFIG.planDescription,
         introductoryPrice: currentConfig.introductoryPrice,
+        effectiveIntroductoryPrice: promoResolved.amount,
         introductoryDurationMonths: currentConfig.introductoryDurationMonths,
         monthlyRecurringPrice: currentConfig.monthlyRecurringPrice,
         recurringIntervalMonths: currentConfig.recurringIntervalMonths,
+        autoRecurringEnabled,
         currency: currentConfig.currency || 'INR',
         isActive: currentConfig.isActive,
         effectiveDate: currentConfig.effectiveDate,
+        promotionalPricing: currentConfig.promotionalPricing || DEFAULT_PRICING_CONFIG.promotionalPricing,
+        promoSummary: promoResolved,
         gracePeriodDays: currentConfig.gracePeriodDays,
         retryAttempts: currentConfig.retryAttempts,
         version: currentConfig.version,
@@ -431,20 +662,24 @@ export const getSubscriptionPricing = async (req, res) => {
       previewDates: {
         introductoryStartAt: now.toISOString(),
         introductoryEndAt: introEnd.toISOString(),
-        firstRecurringBillingDate: introEnd.toISOString(),
+        firstRecurringBillingDate: autoRecurringEnabled ? introEnd.toISOString() : null,
       },
       upcomingPricing: scheduledConfig
         ? {
+            planName: scheduledConfig.planName,
             introductoryPrice: scheduledConfig.introductoryPrice,
             introductoryDurationMonths: scheduledConfig.introductoryDurationMonths,
             monthlyRecurringPrice: scheduledConfig.monthlyRecurringPrice,
             recurringIntervalMonths: scheduledConfig.recurringIntervalMonths,
+            autoRecurringEnabled: scheduledConfig.autoRecurringEnabled !== false,
             effectiveDate: scheduledConfig.effectiveDate,
             isActive: scheduledConfig.isActive,
           }
         : null,
       billingTerms: {
-        summary: `Pay ₹${currentConfig.introductoryPrice} today for full access across all your Business Hub roles for ${currentConfig.introductoryDurationMonths} months. Starting ${introEnd.toLocaleDateString('en-IN')}, your authorized mandate will automatically charge ₹${currentConfig.monthlyRecurringPrice} every ${currentConfig.recurringIntervalMonths} month.`,
+        summary: autoRecurringEnabled
+          ? `Pay ₹${promoResolved.amount} today for full access across all your Business Hub roles for ${currentConfig.introductoryDurationMonths} months. Starting ${introEnd.toLocaleDateString('en-IN')}, your authorized mandate will automatically charge ₹${currentConfig.monthlyRecurringPrice} every ${currentConfig.recurringIntervalMonths} month(s).`
+          : `Pay ₹${promoResolved.amount} today for ${currentConfig.introductoryDurationMonths} months of full access across all your Business Hub roles. Automatic recurring billing is currently disabled for new signups.`,
         cancellationPolicy:
           'You may cancel automatic renewal anytime from your Subscription & Billing dashboard. Your paid access remains active until the end of your current paid period with zero future charges.',
         multiRolePolicy:
@@ -470,6 +705,15 @@ export const getMySubscription = async (req, res) => {
       .filter((t) => t.userId === req.user._id)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+    const sub = accessInfo.subscription;
+    const hasPriceChangeForExisting =
+      Boolean(
+        sub &&
+          ['Active', 'Expiring Soon'].includes(sub.status) &&
+          sub.autoRenewEnabled &&
+          Number(sub.pricingSnapshot?.monthlyRecurringPrice) !== Number(currentConfig.monthlyRecurringPrice)
+      );
+
     return res.json({
       success: true,
       isAdminUnrestricted: accessInfo.isAdminUnrestricted,
@@ -477,9 +721,19 @@ export const getMySubscription = async (req, res) => {
       accessRestricted: Boolean(accessInfo.accessRestricted),
       inGracePeriod: Boolean(accessInfo.inGracePeriod),
       rolesCovered: req.user.roles || [],
-      subscription: accessInfo.subscription,
+      subscription: sub,
+      studentAccess: accessInfo.studentAccess,
       transactions,
       currentPricing: currentConfig,
+      availablePriceUpdate: hasPriceChangeForExisting
+        ? {
+            planName: currentConfig.planName || DEFAULT_PRICING_CONFIG.planName,
+            currentAgreedPrice: sub.pricingSnapshot?.monthlyRecurringPrice,
+            newPlanPrice: currentConfig.monthlyRecurringPrice,
+            recurringIntervalMonths: currentConfig.recurringIntervalMonths,
+            configVersion: currentConfig.version,
+          }
+        : null,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -501,14 +755,6 @@ export const initiateSubscription = async (req, res) => {
       });
     }
 
-    if (pricingAccepted !== true || billingTermsAccepted !== true || mandateAuthorized !== true) {
-      return res.status(400).json({
-        success: false,
-        message:
-          'Explicit authorization required: Please accept the pricing schedule, billing terms, and recurring payment mandate before proceeding.',
-      });
-    }
-
     const now = new Date();
     const { currentConfig } = getEffectivePricingConfig(now);
     if (!currentConfig.isActive) {
@@ -518,9 +764,31 @@ export const initiateSubscription = async (req, res) => {
       });
     }
 
-    // Check if user already has an active / valid subscription (shared across all roles)
+    const autoRecurring = currentConfig.autoRecurringEnabled !== false;
+    if (pricingAccepted !== true || billingTermsAccepted !== true || (autoRecurring && mandateAuthorized !== true)) {
+      return res.status(400).json({
+        success: false,
+        message: autoRecurring
+          ? 'Explicit authorization required: Please accept the pricing schedule, billing terms, and recurring payment mandate before proceeding.'
+          : 'Explicit consent required: Please accept the subscription pricing and billing terms before proceeding.',
+      });
+    }
+
+    // Check if user already has an active / valid subscription OR Admin-granted Free Student Access
     const existingAccess = evaluateUserSubscriptionAccess(req.user, now);
-    if (existingAccess.subscription && existingAccess.hasAccess) {
+    const hasOnlyStudentRole =
+      Array.isArray(req.user.roles) &&
+      req.user.roles.includes('student') &&
+      req.user.roles.every((r) => r === 'student' || r === 'normal' || r === 'user');
+    if (existingAccess.studentAccess?.effectivePolicy === 'free' && hasOnlyStudentRole) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Your student account currently has Admin-granted Free access. No Razorpay payment or recurring mandate is required.',
+        studentAccess: existingAccess.studentAccess,
+      });
+    }
+    if (existingAccess.subscription && existingAccess.hasAccess && existingAccess.studentAccess?.effectivePolicy !== 'free') {
       return res.status(400).json({
         success: false,
         message:
@@ -531,29 +799,50 @@ export const initiateSubscription = async (req, res) => {
       });
     }
 
-    const planId = await ensureRazorpayPlanForConfig(currentConfig);
+    const promoResolved = resolveEffectiveIntroPrice(currentConfig, now);
+    const introChargeAmount = promoResolved.amount;
     const introEnd = addMonths(now, currentConfig.introductoryDurationMonths);
-    const startAtUnix = Math.floor(introEnd.getTime() / 1000);
-    // Allow checkout window up to 48 hours to complete initial auth before expiring
-    const expireByUnix = Math.floor(addDays(now, 2).getTime() / 1000);
-
-    const rzpSub = await razorpayService.createSubscription({
-      planId,
-      totalCount: 120,
-      startAtUnix,
-      expireByUnix,
-      introAmount: currentConfig.introductoryPrice,
-      introLabel: `Business Hub Introductory Membership (${currentConfig.introductoryDurationMonths} Months)`,
-      customerNotify: 1,
-      notes: {
-        userId: req.user._id,
-        userEmail: req.user.email,
-        introductoryMonths: currentConfig.introductoryDurationMonths,
-        recurringMonthlyInr: currentConfig.monthlyRecurringPrice,
-      },
-    });
-
     const subId = `SUB-${uuidv4().slice(0, 8).toUpperCase()}`;
+
+    let rzpSub = null;
+    let rzpOrder = null;
+    let planId = null;
+
+    if (autoRecurring) {
+      planId = await ensureRazorpayPlanForConfig(currentConfig);
+      const startAtUnix = Math.floor(introEnd.getTime() / 1000);
+      const expireByUnix = Math.floor(addDays(now, 2).getTime() / 1000);
+
+      rzpSub = await razorpayService.createSubscription({
+        planId,
+        totalCount: 120,
+        startAtUnix,
+        expireByUnix,
+        introAmount: introChargeAmount,
+        introLabel: promoResolved.isPromoActive
+          ? `${currentConfig.planName} (${promoResolved.promoLabel})`
+          : `${currentConfig.planName} (${currentConfig.introductoryDurationMonths} Months)`,
+        customerNotify: 1,
+        notes: {
+          userId: req.user._id,
+          userEmail: req.user.email,
+          introductoryMonths: currentConfig.introductoryDurationMonths,
+          recurringMonthlyInr: currentConfig.monthlyRecurringPrice,
+        },
+      });
+    } else {
+      rzpOrder = await razorpayService.createOrder({
+        amount: introChargeAmount,
+        currency: currentConfig.currency || 'INR',
+        receipt: `sub_intro_${Date.now()}`,
+        notes: {
+          userId: req.user._id,
+          purpose: 'subscription_intro_one_time',
+          planVersion: currentConfig.version,
+        },
+      });
+    }
+
     const newSub = {
       _id: subId,
       userId: req.user._id,
@@ -565,39 +854,63 @@ export const initiateSubscription = async (req, res) => {
       billingPhase: 'introductory',
       autoRenewEnabled: false,
       pricingSnapshot: {
-        introductoryPrice: currentConfig.introductoryPrice,
+        planName: currentConfig.planName || DEFAULT_PRICING_CONFIG.planName,
+        planDescription: currentConfig.planDescription || DEFAULT_PRICING_CONFIG.planDescription,
+        introductoryPrice: introChargeAmount,
+        regularIntroductoryPrice: currentConfig.introductoryPrice,
+        isPromoApplied: promoResolved.isPromoActive,
+        promoLabel: promoResolved.promoLabel,
         introductoryDurationMonths: currentConfig.introductoryDurationMonths,
         monthlyRecurringPrice: currentConfig.monthlyRecurringPrice,
         recurringIntervalMonths: currentConfig.recurringIntervalMonths,
+        autoRecurringEnabled: autoRecurring,
         currency: currentConfig.currency || 'INR',
         configVersion: currentConfig.version,
         pricingEffectiveDate: currentConfig.effectiveDate,
       },
-      razorpay: {
-        planId,
-        subscriptionId: rzpSub.id,
-        razorpayStatus: rzpSub.status || 'created',
-        customerId: rzpSub.customer_id || null,
-        mandateId: null,
-        paymentMethod: null,
-        initialPaymentId: null,
-        lastPaymentId: null,
-        shortUrl: rzpSub.short_url || null,
-        isMock: Boolean(rzpSub.isMock),
-      },
+      razorpay: autoRecurring
+        ? {
+            mode: 'subscription',
+            planId,
+            subscriptionId: rzpSub.id,
+            razorpayStatus: rzpSub.status || 'created',
+            customerId: rzpSub.customer_id || null,
+            mandateId: null,
+            paymentMethod: null,
+            initialPaymentId: null,
+            lastPaymentId: null,
+            shortUrl: rzpSub.short_url || null,
+            isMock: Boolean(rzpSub.isMock),
+          }
+        : {
+            mode: 'one_time_order',
+            planId: null,
+            subscriptionId: null,
+            orderId: rzpOrder.orderId,
+            razorpayStatus: 'created',
+            customerId: null,
+            mandateId: null,
+            paymentMethod: null,
+            initialPaymentId: null,
+            lastPaymentId: null,
+            shortUrl: null,
+            isMock: Boolean(rzpOrder.isMock),
+          },
       consent: {
-        mandateAuthorized: true,
+        mandateAuthorized: Boolean(autoRecurring && mandateAuthorized),
         consentStatus: 'pending_verification',
         consentTimestamp: now.toISOString(),
         pricingAccepted: {
-          introductoryPrice: currentConfig.introductoryPrice,
+          planName: currentConfig.planName || DEFAULT_PRICING_CONFIG.planName,
+          introductoryPrice: introChargeAmount,
           introductoryDurationMonths: currentConfig.introductoryDurationMonths,
           monthlyRecurringPrice: currentConfig.monthlyRecurringPrice,
           recurringIntervalMonths: currentConfig.recurringIntervalMonths,
-          currency: 'INR',
+          autoRecurringEnabled: autoRecurring,
+          currency: currentConfig.currency || 'INR',
         },
         billingTermsAccepted: true,
-        billingTermsVersion: 'v1.0-2026',
+        billingTermsVersion: `v${currentConfig.version}-2026`,
         ipAddress: req.ip || req.headers['x-forwarded-for'] || 'unknown',
         userAgent: req.headers['user-agent'] || 'unknown',
       },
@@ -606,7 +919,7 @@ export const initiateSubscription = async (req, res) => {
       introductoryEndAt: introEnd.toISOString(),
       currentPeriodStart: null,
       currentPeriodEnd: null,
-      nextBillingDate: introEnd.toISOString(),
+      nextBillingDate: autoRecurring ? introEnd.toISOString() : null,
       gracePeriodEndsAt: null,
       cancelledAt: null,
       cancellationEffectiveDate: null,
@@ -632,22 +945,34 @@ export const initiateSubscription = async (req, res) => {
       'SUBSCRIPTION_INITIATED',
       'Subscription',
       subId,
-      `Initiated ₹${currentConfig.introductoryPrice} (${currentConfig.introductoryDurationMonths}m intro) + ₹${currentConfig.monthlyRecurringPrice}/month subscription with explicit user mandate consent.`
+      `Initiated ₹${introChargeAmount} (${currentConfig.introductoryDurationMonths}m intro)${autoRecurring ? ` + ₹${currentConfig.monthlyRecurringPrice}/${currentConfig.recurringIntervalMonths}m recurring mandate` : ' (one-time)'}.`
     );
 
     return res.status(201).json({
       success: true,
-      message: 'Subscription checkout initialized. Complete ₹99 payment & mandate authorization.',
+      message: autoRecurring
+        ? `Subscription checkout initialized. Complete ₹${introChargeAmount} payment & mandate authorization.`
+        : `Checkout initialized. Complete ₹${introChargeAmount} payment for ${currentConfig.introductoryDurationMonths} months.`,
       subscription: newSub,
-      checkout: {
-        keyId: rzpSub.keyId || razorpayService.getKeyId(),
-        subscriptionId: rzpSub.id,
-        planId,
-        amount: Math.round(currentConfig.introductoryPrice * 100),
-        currency: 'INR',
-        shortUrl: rzpSub.short_url,
-        isMock: Boolean(rzpSub.isMock),
-      },
+      checkout: autoRecurring
+        ? {
+            mode: 'subscription',
+            keyId: rzpSub.keyId || razorpayService.getKeyId(),
+            subscriptionId: rzpSub.id,
+            planId,
+            amount: Math.round(introChargeAmount * 100),
+            currency: currentConfig.currency || 'INR',
+            shortUrl: rzpSub.short_url,
+            isMock: Boolean(rzpSub.isMock),
+          }
+        : {
+            mode: 'order',
+            keyId: rzpOrder.keyId || razorpayService.getKeyId(),
+            orderId: rzpOrder.orderId,
+            amount: rzpOrder.amount,
+            currency: rzpOrder.currency || 'INR',
+            isMock: Boolean(rzpOrder.isMock),
+          },
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -663,6 +988,7 @@ export const verifySubscriptionPayment = async (req, res) => {
     const {
       subscriptionId,
       razorpaySubscriptionId,
+      razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature,
       paymentMethod,
@@ -673,14 +999,17 @@ export const verifySubscriptionPayment = async (req, res) => {
       (s) =>
         s.userId === req.user._id &&
         ((subscriptionId && s._id === subscriptionId) ||
-          (razorpaySubscriptionId && s.razorpay?.subscriptionId === razorpaySubscriptionId))
+          (razorpaySubscriptionId && s.razorpay?.subscriptionId === razorpaySubscriptionId) ||
+          (razorpayOrderId && s.razorpay?.orderId === razorpayOrderId))
     );
 
     if (!sub) {
       return res.status(404).json({ success: false, message: 'Pending subscription record not found.' });
     }
 
-    if (!sub.consent?.mandateAuthorized || !sub.consent?.billingTermsAccepted) {
+    const isOneTimeMode = sub.razorpay?.mode === 'one_time_order' || sub.pricingSnapshot?.autoRecurringEnabled === false;
+
+    if (!sub.consent?.billingTermsAccepted || (!isOneTimeMode && !sub.consent?.mandateAuthorized)) {
       return res.status(400).json({
         success: false,
         message: 'Automatic recurring billing cannot be enabled without valid user mandate authorization.',
@@ -697,28 +1026,32 @@ export const verifySubscriptionPayment = async (req, res) => {
     }
 
     const rzpSubId = razorpaySubscriptionId || sub.razorpay?.subscriptionId;
-    const verification = razorpayService.verifySubscriptionSignature({
-      razorpaySubscriptionId: rzpSubId,
-      razorpayPaymentId,
-      razorpaySignature,
-    });
+    const rzpOrderId = razorpayOrderId || sub.razorpay?.orderId;
+
+    const verification = isOneTimeMode
+      ? razorpayService.verifyPaymentSignature({
+          razorpayOrderId: rzpOrderId,
+          razorpayPaymentId,
+          razorpaySignature,
+        })
+      : razorpayService.verifySubscriptionSignature({
+          razorpaySubscriptionId: rzpSubId,
+          razorpayPaymentId,
+          razorpaySignature,
+        });
 
     if (!verification.isVerified) {
       return res.status(400).json({
         success: false,
-        message: verification.message || 'Razorpay subscription signature verification failed.',
+        message: verification.message || 'Razorpay payment verification failed.',
       });
     }
 
-    // When configured with live/test Razorpay credentials, cross-check payment & subscription status directly
-    let verifiedMethod = paymentMethod || 'upi_or_card_mandate';
-    let verifiedMandateRef = mandateReference || rzpSubId;
-    if (razorpayService.isConfigured() && !sub.razorpay?.isMock && !verification.isMock) {
-      const [rzpSubRemote, rzpPayRemote] = await Promise.all([
-        razorpayService.fetchSubscription(rzpSubId),
-        razorpayService.fetchPayment(razorpayPaymentId),
-      ]);
+    let verifiedMethod = paymentMethod || (isOneTimeMode ? 'one_time_inr' : 'upi_or_card_mandate');
+    let verifiedMandateRef = isOneTimeMode ? null : mandateReference || rzpSubId;
 
+    if (razorpayService.isConfigured() && !sub.razorpay?.isMock && !verification.isMock) {
+      const rzpPayRemote = await razorpayService.fetchPayment(razorpayPaymentId);
       if (!['captured', 'authorized'].includes(rzpPayRemote?.status)) {
         return res.status(400).json({
           success: false,
@@ -732,20 +1065,25 @@ export const verifySubscriptionPayment = async (req, res) => {
           message: 'Paid amount is less than the required introductory price.',
         });
       }
-      if (!['authenticated', 'active'].includes(rzpSubRemote?.status)) {
-        return res.status(400).json({
-          success: false,
-          message: `Razorpay subscription mandate is not authenticated (status: ${rzpSubRemote?.status}).`,
-        });
-      }
 
-      verifiedMethod = rzpPayRemote.method || rzpSubRemote.payment_method || verifiedMethod;
-      // Store ONLY token/mandate reference — NEVER card numbers or CVV
-      verifiedMandateRef = rzpPayRemote.token_id || rzpSubRemote.id;
-      sub.razorpay.customerId = rzpSubRemote.customer_id || rzpPayRemote.customer_id || sub.razorpay.customerId;
-      sub.razorpay.razorpayStatus = rzpSubRemote.status;
+      verifiedMethod = rzpPayRemote.method || verifiedMethod;
+      if (!isOneTimeMode) {
+        const rzpSubRemote = await razorpayService.fetchSubscription(rzpSubId);
+        if (!['authenticated', 'active'].includes(rzpSubRemote?.status)) {
+          return res.status(400).json({
+            success: false,
+            message: `Razorpay subscription mandate is not authenticated (status: ${rzpSubRemote?.status}).`,
+          });
+        }
+        verifiedMethod = rzpSubRemote.payment_method || verifiedMethod;
+        verifiedMandateRef = rzpPayRemote.token_id || rzpSubRemote.id;
+        sub.razorpay.customerId = rzpSubRemote.customer_id || rzpPayRemote.customer_id || sub.razorpay.customerId;
+        sub.razorpay.razorpayStatus = rzpSubRemote.status;
+      } else {
+        sub.razorpay.razorpayStatus = 'paid';
+      }
     } else {
-      sub.razorpay.razorpayStatus = 'authenticated';
+      sub.razorpay.razorpayStatus = isOneTimeMode ? 'paid' : 'authenticated';
     }
 
     const now = new Date();
@@ -753,13 +1091,13 @@ export const verifySubscriptionPayment = async (req, res) => {
 
     sub.status = SUBSCRIPTION_STATUSES.ACTIVE;
     sub.billingPhase = 'introductory';
-    sub.autoRenewEnabled = true;
+    sub.autoRenewEnabled = !isOneTimeMode;
     sub.subscribedAt = now.toISOString();
     sub.introductoryStartAt = now.toISOString();
     sub.introductoryEndAt = introEnd.toISOString();
     sub.currentPeriodStart = now.toISOString();
     sub.currentPeriodEnd = introEnd.toISOString();
-    sub.nextBillingDate = introEnd.toISOString();
+    sub.nextBillingDate = isOneTimeMode ? null : introEnd.toISOString();
     sub.gracePeriodEndsAt = null;
     sub.failedAttemptsCount = 0;
     sub.lastFailureReason = null;
@@ -769,7 +1107,7 @@ export const verifySubscriptionPayment = async (req, res) => {
     sub.razorpay.paymentMethod = verifiedMethod;
     sub.razorpay.mandateId = verifiedMandateRef;
 
-    sub.consent.consentStatus = 'authorized';
+    sub.consent.consentStatus = isOneTimeMode ? 'one_time_accepted' : 'authorized';
     sub.consent.authorizedAt = now.toISOString();
     sub.updatedAt = now.toISOString();
 
@@ -777,7 +1115,8 @@ export const verifySubscriptionPayment = async (req, res) => {
       subscriptionId: sub._id,
       userId: sub.userId,
       razorpayPaymentId,
-      razorpaySubscriptionId: rzpSubId,
+      razorpayOrderId: rzpOrderId || null,
+      razorpaySubscriptionId: rzpSubId || null,
       billingStage: 'introductory',
       amount: sub.pricingSnapshot.introductoryPrice,
       currency: sub.pricingSnapshot.currency || 'INR',
@@ -792,8 +1131,8 @@ export const verifySubscriptionPayment = async (req, res) => {
 
     notifyUser(
       sub.userId,
-      'Business Hub Membership Active (12 Months)',
-      `Thank you! Your ₹${sub.pricingSnapshot.introductoryPrice} introductory payment and automatic renewal mandate are verified. Your membership is active until ${introEnd.toLocaleDateString('en-IN')}. Monthly auto-billing of ₹${sub.pricingSnapshot.monthlyRecurringPrice}/month begins after 12 months.`,
+      `Business Hub Membership Active (${sub.pricingSnapshot.introductoryDurationMonths} Months)`,
+      `Thank you! Your ₹${sub.pricingSnapshot.introductoryPrice} introductory payment is verified. Membership is active until ${introEnd.toLocaleDateString('en-IN')}.${!isOneTimeMode ? ` Monthly auto-billing of ₹${sub.pricingSnapshot.monthlyRecurringPrice}/${sub.pricingSnapshot.recurringIntervalMonths}m begins after this period.` : ''}`,
       'success'
     );
 
@@ -806,12 +1145,14 @@ export const verifySubscriptionPayment = async (req, res) => {
       'SUBSCRIPTION_ACTIVATED',
       'Subscription',
       sub._id,
-      `Verified ₹${sub.pricingSnapshot.introductoryPrice} intro payment (${razorpayPaymentId}) and recurring mandate (${verifiedMandateRef}). Next billing date: ${sub.nextBillingDate}.`
+      `Verified ₹${sub.pricingSnapshot.introductoryPrice} intro payment (${razorpayPaymentId}). Auto-renew: ${sub.autoRenewEnabled}.`
     );
 
     return res.json({
       success: true,
-      message: 'Subscription payment and recurring mandate verified successfully!',
+      message: isOneTimeMode
+        ? 'Introductory payment verified and membership activated!'
+        : 'Subscription payment and recurring mandate verified successfully!',
       subscription: sub,
       transaction,
     });
@@ -1401,7 +1742,7 @@ export const getAdminSubscriptionsOverview = async (req, res) => {
 
     // Monthly Recurring Revenue (MRR): active recurring subscribers * their locked monthly rate
     const monthlyRecurringRevenue = recurringSubs.reduce(
-      (acc, s) => acc + (Number(s.pricingSnapshot?.monthlyRecurringPrice) || 99),
+      (acc, s) => acc + (Number(s.pricingSnapshot?.monthlyRecurringPrice ?? currentConfig.monthlyRecurringPrice) || 0),
       0
     );
 
@@ -1434,13 +1775,17 @@ export const updateAdminPricingConfig = async (req, res) => {
   try {
     ensureCollections();
     const {
+      planName,
+      planDescription,
       introductoryPrice,
       introductoryDurationMonths,
       monthlyRecurringPrice,
       recurringIntervalMonths,
+      autoRecurringEnabled = true,
       currency = 'INR',
       isActive = true,
       effectiveDate,
+      promotionalPricing = null,
       gracePeriodDays = 7,
       retryAttempts = 3,
       expiringSoonDays = 15,
@@ -1448,15 +1793,48 @@ export const updateAdminPricingConfig = async (req, res) => {
     } = req.body || {};
 
     if (
-      Number(introductoryPrice) < 1 ||
+      Number(introductoryPrice) <= 0 ||
+      isNaN(Number(introductoryPrice)) ||
       Number(introductoryDurationMonths) < 1 ||
-      Number(monthlyRecurringPrice) < 1 ||
-      Number(recurringIntervalMonths) < 1
+      isNaN(Number(introductoryDurationMonths)) ||
+      Number(monthlyRecurringPrice) <= 0 ||
+      isNaN(Number(monthlyRecurringPrice)) ||
+      Number(recurringIntervalMonths) < 1 ||
+      isNaN(Number(recurringIntervalMonths))
     ) {
       return res.status(400).json({
         success: false,
-        message: 'Prices and intervals must be positive values (>= 1).',
+        message: 'Introductory price, recurring price, duration, and interval must be positive numbers.',
       });
+    }
+
+    if (String(currency).toUpperCase() !== 'INR') {
+      return res.status(400).json({
+        success: false,
+        message: 'Currency must be INR.',
+      });
+    }
+
+    let normalizedPromo = { enabled: false, promoPrice: null, promoLabel: '', validUntil: null };
+    if (promotionalPricing && promotionalPricing.enabled) {
+      if (!promotionalPricing.promoPrice || Number(promotionalPricing.promoPrice) <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Promotional price must be greater than zero when promotional pricing is enabled.',
+        });
+      }
+      if (promotionalPricing.validUntil && isNaN(new Date(promotionalPricing.validUntil).getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid promotional offer expiry date.',
+        });
+      }
+      normalizedPromo = {
+        enabled: true,
+        promoPrice: Number(promotionalPricing.promoPrice),
+        promoLabel: String(promotionalPricing.promoLabel || 'Limited Promotional Offer').trim(),
+        validUntil: promotionalPricing.validUntil ? new Date(promotionalPricing.validUntil).toISOString() : null,
+      };
     }
 
     const now = new Date();
@@ -1467,34 +1845,45 @@ export const updateAdminPricingConfig = async (req, res) => {
     }
 
     const nextVersion =
-      Math.max(0, ...dbStore.collection.subscriptionConfigs.map((c) => Number(c.version) || 1)) + 1;
+      Math.max(
+        0,
+        ...dbStore.collection.subscriptionPlans.map((c) => Number(c.version) || 1),
+        ...dbStore.collection.subscriptionConfigs.map((c) => Number(c.version) || 1)
+      ) + 1;
 
-    // Create a corresponding Razorpay Plan for the new recurring price/interval if price/interval changed
+    // Create a new Razorpay Plan when recurring rate/interval changes & autoRecurring is enabled
     let rzpPlanId = currentConfig.razorpayPlanId;
     if (
-      Number(monthlyRecurringPrice) !== Number(currentConfig.monthlyRecurringPrice) ||
-      Number(recurringIntervalMonths) !== Number(currentConfig.recurringIntervalMonths) ||
-      !rzpPlanId
+      Boolean(autoRecurringEnabled) &&
+      (Number(monthlyRecurringPrice) !== Number(currentConfig.monthlyRecurringPrice) ||
+        Number(recurringIntervalMonths) !== Number(currentConfig.recurringIntervalMonths) ||
+        !rzpPlanId)
     ) {
       const createdPlan = await razorpayService.createPlan({
-        name: `Business Hub Monthly v${nextVersion} (₹${monthlyRecurringPrice})`,
+        name: `${planName || currentConfig.planName || 'Business Hub'} Monthly v${nextVersion} (₹${monthlyRecurringPrice})`,
         amount: Number(monthlyRecurringPrice),
-        currency: String(currency).toUpperCase(),
+        currency: 'INR',
         interval: Number(recurringIntervalMonths),
         period: 'monthly',
       });
       rzpPlanId = createdPlan.id;
     }
 
-    // Store as versioned config so existing subscribers retain their locked pricingSnapshot untouched!
+    // Store as new versioned SubscriptionPlan so existing subscribers stay on their agreed pricingSnapshot untouched!
     const newConfig = {
-      _id: `sub_cfg_v${nextVersion}_${Date.now()}`,
+      _id: `plan_v${nextVersion}_${Date.now()}`,
+      planName: String(planName || currentConfig.planName || DEFAULT_PRICING_CONFIG.planName).trim(),
+      planDescription: String(
+        planDescription !== undefined ? planDescription : currentConfig.planDescription || DEFAULT_PRICING_CONFIG.planDescription
+      ).trim(),
       introductoryPrice: Number(introductoryPrice),
       introductoryDurationMonths: Number(introductoryDurationMonths),
       monthlyRecurringPrice: Number(monthlyRecurringPrice),
       recurringIntervalMonths: Number(recurringIntervalMonths),
-      currency: String(currency).toUpperCase(),
+      autoRecurringEnabled: Boolean(autoRecurringEnabled),
+      currency: 'INR',
       isActive: Boolean(isActive),
+      promotionalPricing: normalizedPromo,
       gracePeriodDays: Number(gracePeriodDays) || 7,
       retryAttempts: Number(retryAttempts) || 3,
       expiringSoonDays: Number(expiringSoonDays) || 15,
@@ -1505,16 +1894,24 @@ export const updateAdminPricingConfig = async (req, res) => {
       updatedAt: now.toISOString(),
     };
 
+    dbStore.collection.subscriptionPlans.push(newConfig);
     dbStore.collection.subscriptionConfigs.push(newConfig);
 
     const historyEntry = {
       _id: `PRH-${uuidv4().slice(0, 8).toUpperCase()}`,
       configId: newConfig._id,
       version: nextVersion,
+      planName: newConfig.planName,
+      previousIntroductoryPrice: currentConfig.introductoryPrice,
+      previousIntroductoryDurationMonths: currentConfig.introductoryDurationMonths,
+      previousMonthlyRecurringPrice: currentConfig.monthlyRecurringPrice,
+      previousRecurringIntervalMonths: currentConfig.recurringIntervalMonths,
       introductoryPrice: newConfig.introductoryPrice,
       introductoryDurationMonths: newConfig.introductoryDurationMonths,
       monthlyRecurringPrice: newConfig.monthlyRecurringPrice,
       recurringIntervalMonths: newConfig.recurringIntervalMonths,
+      autoRecurringEnabled: newConfig.autoRecurringEnabled,
+      promotionalPricing: normalizedPromo,
       currency: newConfig.currency,
       isActive: newConfig.isActive,
       effectiveDate: newConfig.effectiveDate,
@@ -1533,16 +1930,154 @@ export const updateAdminPricingConfig = async (req, res) => {
       req.user.fullName,
       'admin',
       'SUBSCRIPTION_PRICING_UPDATED',
-      'SubscriptionConfig',
+      'SubscriptionPlan',
       newConfig._id,
-      `Updated subscription pricing v${nextVersion}: Intro ₹${newConfig.introductoryPrice} (${newConfig.introductoryDurationMonths}m) -> Recurring ₹${newConfig.monthlyRecurringPrice}/${newConfig.recurringIntervalMonths}m, Active: ${newConfig.isActive}, Effective: ${newConfig.effectiveDate}. Existing active subscribers remain on locked terms.`
+      `Updated pricing v${nextVersion} (${newConfig.planName}): Intro ₹${currentConfig.introductoryPrice}->₹${newConfig.introductoryPrice} (${newConfig.introductoryDurationMonths}m), Recurring ₹${currentConfig.monthlyRecurringPrice}->₹${newConfig.monthlyRecurringPrice}/${newConfig.recurringIntervalMonths}m, AutoRenew: ${newConfig.autoRecurringEnabled}, Effective: ${newConfig.effectiveDate}. Reason: ${historyEntry.notes}`
     );
 
     return res.json({
       success: true,
-      message: 'Subscription pricing configuration updated for future subscriptions (existing paid plans preserved).',
+      message: 'Subscription pricing updated for new/future signups. Existing paid periods and mandates were preserved unchanged.',
       pricingConfig: newConfig,
       historyEntry,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Existing subscriber explicit renewed-consent opt-in if Admin changed monthly recurring price
+ * and subscriber chooses to adopt updated rate + re-authorize Razorpay mandate cleanly.
+ */
+export const initiateUpdatedPricingConsent = async (req, res) => {
+  try {
+    ensureCollections();
+    const { renewedConsentAccepted, mandateAuthorized } = req.body || {};
+    if (renewedConsentAccepted !== true || mandateAuthorized !== true) {
+      return res.status(400).json({
+        success: false,
+        message: 'Explicit renewed consent and recurring mandate authorization are required to adopt updated pricing.',
+      });
+    }
+
+    const now = new Date();
+    const { currentConfig } = getEffectivePricingConfig(now);
+    const sub = dbStore.collection.subscriptions
+      .filter((s) => s.userId === req.user._id && ['Active', 'Expiring Soon'].includes(s.status))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+
+    if (!sub) {
+      return res.status(404).json({ success: false, message: 'No active subscription found.' });
+    }
+
+    const planId = await ensureRazorpayPlanForConfig(currentConfig);
+    const startAtUnix = Math.floor(
+      Math.max(now.getTime() + 60000, new Date(sub.currentPeriodEnd || now).getTime()) / 1000
+    );
+
+    const rzpSub = await razorpayService.createSubscription({
+      planId,
+      totalCount: 120,
+      startAtUnix,
+      introAmount: 0,
+      customerNotify: 1,
+      notes: {
+        userId: req.user._id,
+        priceConsentUpgradeFor: sub._id,
+        newMonthlyRate: currentConfig.monthlyRecurringPrice,
+      },
+    });
+
+    sub.razorpay.pendingPriceUpgradeSubId = rzpSub.id;
+    sub.razorpay.pendingPriceUpgradePlanId = planId;
+    sub.razorpay.pendingPriceUpgradeConfigVersion = currentConfig.version;
+    sub.updatedAt = now.toISOString();
+    dbStore.save();
+
+    return res.json({
+      success: true,
+      message: 'Renewed pricing mandate authorization initialized (effective at next billing date).',
+      checkout: {
+        mode: 'subscription',
+        keyId: rzpSub.keyId || razorpayService.getKeyId(),
+        subscriptionId: rzpSub.id,
+        planId,
+        amount: 0,
+        currency: currentConfig.currency || 'INR',
+        isMock: Boolean(rzpSub.isMock),
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const verifyUpdatedPricingConsent = async (req, res) => {
+  try {
+    ensureCollections();
+    const { razorpaySubscriptionId, razorpayPaymentId, razorpaySignature } = req.body || {};
+    const now = new Date();
+    const { currentConfig } = getEffectivePricingConfig(now);
+
+    const sub = dbStore.collection.subscriptions.find(
+      (s) => s.userId === req.user._id && s.razorpay?.pendingPriceUpgradeSubId === razorpaySubscriptionId
+    );
+    if (!sub) {
+      return res.status(404).json({ success: false, message: 'Pending pricing consent update not found.' });
+    }
+
+    const verification = razorpayService.verifySubscriptionSignature({
+      razorpaySubscriptionId,
+      razorpayPaymentId: razorpayPaymentId || `auth_price_consent_${Date.now()}`,
+      razorpaySignature,
+    });
+    if (!verification.isVerified) {
+      return res.status(400).json({ success: false, message: verification.message || 'Signature verification failed.' });
+    }
+
+    // Safely cancel old recurring Razorpay subscription before replacing with newly consented one
+    if (sub.razorpay?.subscriptionId && sub.razorpay.subscriptionId !== razorpaySubscriptionId) {
+      try {
+        const oldActive = sub.razorpay.razorpayStatus === 'active';
+        await razorpayService.cancelSubscription(sub.razorpay.subscriptionId, oldActive);
+      } catch (e) {
+        // Non-blocking cleanup log
+      }
+    }
+
+    const oldRate = sub.pricingSnapshot?.monthlyRecurringPrice;
+    sub.razorpay.subscriptionId = razorpaySubscriptionId;
+    sub.razorpay.planId = sub.razorpay.pendingPriceUpgradePlanId || currentConfig.razorpayPlanId;
+    sub.razorpay.mandateId = razorpaySubscriptionId;
+    sub.razorpay.razorpayStatus = 'authenticated';
+    delete sub.razorpay.pendingPriceUpgradeSubId;
+    delete sub.razorpay.pendingPriceUpgradePlanId;
+    delete sub.razorpay.pendingPriceUpgradeConfigVersion;
+
+    sub.pricingSnapshot.monthlyRecurringPrice = currentConfig.monthlyRecurringPrice;
+    sub.pricingSnapshot.recurringIntervalMonths = currentConfig.recurringIntervalMonths;
+    sub.pricingSnapshot.configVersion = currentConfig.version;
+    sub.consent.renewedPriceConsentAt = now.toISOString();
+    sub.consent.consentTimestamp = now.toISOString();
+    sub.updatedAt = now.toISOString();
+
+    dbStore.save();
+
+    logAudit(
+      req.user._id,
+      req.user.fullName,
+      req.user.roles?.[0] || 'user',
+      'SUBSCRIPTION_PRICING_CONSENT_UPDATED',
+      'Subscription',
+      sub._id,
+      `Subscriber explicitly consented to updated monthly rate: ₹${oldRate} -> ₹${currentConfig.monthlyRecurringPrice} with new mandate ${razorpaySubscriptionId}.`
+    );
+
+    return res.json({
+      success: true,
+      message: `Updated monthly plan rate (₹${currentConfig.monthlyRecurringPrice}/month) confirmed with your new mandate authorization.`,
+      subscription: sub,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -1556,6 +2091,446 @@ export const triggerAdminLifecycleCheck = async (req, res) => {
       success: true,
       message: `Lifecycle sweep checked ${result.checked} subscriptions (${result.transitioned} transitioned).`,
       ...result,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/* ============================================================================
+ * 9. ADMIN STUDENT SUBSCRIPTION ACCESS CONTROL (FREE / PAID / OVERRIDES)
+ * ============================================================================ */
+
+function recordStudentPolicyAudit({
+  adminUser,
+  targetUserId = null,
+  targetUserName = null,
+  scope,
+  previousPolicy,
+  newPolicy,
+  reason = '',
+  mandateActionTaken = null,
+}) {
+  ensureCollections();
+  const timestamp = new Date().toISOString();
+  const entry = {
+    _id: `STPOL-${uuidv4().slice(0, 8).toUpperCase()}`,
+    adminId: adminUser._id,
+    adminName: adminUser.fullName || 'Administrator',
+    targetUserId,
+    targetUserName,
+    scope,
+    previousPolicy,
+    newPolicy,
+    reason,
+    mandateActionTaken,
+    timestamp,
+  };
+  dbStore.collection.studentPolicyAuditLogs.unshift(entry);
+
+  logAudit(
+    adminUser._id,
+    adminUser.fullName || 'Administrator',
+    'admin',
+    scope === 'global' ? 'STUDENT_GLOBAL_SUBSCRIPTION_POLICY_UPDATED' : 'STUDENT_INDIVIDUAL_SUBSCRIPTION_OVERRIDE',
+    'StudentSubscriptionPolicy',
+    targetUserId || 'global_student_policy',
+    `[${scope.toUpperCase()}] ${targetUserName ? targetUserName + ': ' : ''}${previousPolicy} -> ${newPolicy}${mandateActionTaken ? ` | Mandate: ${mandateActionTaken}` : ''}${reason ? ` | Reason: ${reason}` : ''}`
+  );
+  return entry;
+}
+
+export const getAdminStudentSubscriptionSettings = async (req, res) => {
+  try {
+    ensureCollections();
+    const now = new Date();
+    const globalStudentPolicy =
+      dbStore.collection.platformSettings?.studentGlobalPolicy === 'free' ? 'free' : 'paid';
+
+    const students = (dbStore.collection.users || [])
+      .filter((u) => Array.isArray(u.roles) && u.roles.includes('student'))
+      .map((student) => {
+        const access = evaluateUserSubscriptionAccess(student, now);
+        const sub = access.subscription;
+        const paidTxs = dbStore.collection.subscriptionTransactions.filter(
+          (t) => t.userId === student._id && t.status === 'paid'
+        );
+        const amountPaid = paidTxs.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+
+        return {
+          _id: student._id,
+          fullName: student.fullName,
+          email: student.email,
+          mobile: student.mobile,
+          roles: student.roles || [],
+          effectivePolicy: access.studentAccess?.effectivePolicy || 'paid',
+          policySource: access.studentAccess?.policySource || 'standard_paid_policy',
+          subscriptionTypeLabel: access.studentAccess?.subscriptionTypeLabel || 'Paid Subscription',
+          hasAccess: access.hasAccess,
+          paymentRequired: Boolean(access.studentAccess?.paymentRequired),
+          accessStatus: access.studentAccess?.accessStatus || 'Payment Required',
+          isTemporary: Boolean(access.studentAccess?.isTemporary),
+          isTemporaryExpired: Boolean(access.studentAccess?.isTemporaryExpired),
+          freeExpiresAt: access.studentAccess?.freeExpiresAt || null,
+          override: access.studentAccess?.override || null,
+          paidSubscription: sub
+            ? {
+                _id: sub._id,
+                status: sub.status,
+                billingPhase: sub.billingPhase,
+                autoRenewEnabled: Boolean(sub.autoRenewEnabled),
+                razorpaySubscriptionId: sub.razorpay?.subscriptionId || null,
+                razorpayStatus: sub.razorpay?.razorpayStatus || null,
+                currentPeriodEnd: sub.currentPeriodEnd || null,
+                nextBillingDate: sub.nextBillingDate || null,
+                amountPaid,
+              }
+            : null,
+        };
+      });
+
+    const summary = {
+      totalStudents: students.length,
+      freeStudentsCount: students.filter((s) => s.effectivePolicy === 'free').length,
+      individualFreeOverrides: students.filter(
+        (s) => s.effectivePolicy === 'free' && s.policySource === 'individual_override'
+      ).length,
+      temporaryFreeOverrides: students.filter(
+        (s) => s.effectivePolicy === 'free' && s.isTemporary
+      ).length,
+      activePaidStudentsCount: students.filter((s) => Boolean(s.paidSubscription && s.paidSubscription.status !== 'Expired' && s.paidSubscription.status !== 'Pending')).length,
+      paymentRequiredCount: students.filter((s) => s.paymentRequired).length,
+    };
+
+    return res.json({
+      success: true,
+      globalStudentPolicy,
+      globalPolicyMeta: {
+        updatedAt: dbStore.collection.platformSettings?.studentGlobalPolicyUpdatedAt || null,
+        updatedBy: dbStore.collection.platformSettings?.studentGlobalPolicyUpdatedBy || null,
+      },
+      summary,
+      students,
+      policyAuditLogs: [...(dbStore.collection.studentPolicyAuditLogs || [])].sort(
+        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      ),
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateGlobalStudentSubscriptionPolicy = async (req, res) => {
+  try {
+    ensureCollections();
+    const { policy, reason = '' } = req.body || {};
+    if (!['free', 'paid'].includes(policy)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Policy must be either "free" or "paid".',
+      });
+    }
+
+    const now = new Date();
+    const previousPolicy =
+      dbStore.collection.platformSettings?.studentGlobalPolicy === 'free' ? 'free' : 'paid';
+
+    dbStore.collection.platformSettings.studentGlobalPolicy = policy;
+    dbStore.collection.platformSettings.studentGlobalPolicyUpdatedAt = now.toISOString();
+    dbStore.collection.platformSettings.studentGlobalPolicyUpdatedBy = req.user.fullName || req.user._id;
+
+    // Notify impacted students WITHOUT creating fake charges or silently cancelling active paid mandates
+    const allStudents = (dbStore.collection.users || []).filter(
+      (u) => Array.isArray(u.roles) && u.roles.includes('student')
+    );
+
+    const { currentConfig: activePricingForNotif } = getEffectivePricingConfig(now);
+    let notifiedCount = 0;
+    for (const student of allStudents) {
+      const access = evaluateUserSubscriptionAccess(student, now);
+      if (policy === 'paid' && previousPolicy === 'free') {
+        // Free -> Paid: Never auto-charge! Notify only if student has no free override & no active paid sub
+        if (!access.hasAccess) {
+          notifyUser(
+            student._id,
+            'Paid Subscription Now Required for Student Access',
+            `The platform student subscription policy has been updated to Paid (₹${activePricingForNotif.introductoryPrice} for the first ${activePricingForNotif.introductoryDurationMonths} months${activePricingForNotif.autoRecurringEnabled !== false ? `, then ₹${activePricingForNotif.monthlyRecurringPrice}/month` : ''}). Please complete your subscription payment to retain full access.`,
+            'warning'
+          );
+          notifiedCount += 1;
+        }
+      } else if (policy === 'free' && previousPolicy === 'paid') {
+        // Paid -> Free: Do NOT silently cancel existing paid recurring mandates!
+        const hasPaidMandate = Boolean(access.subscription?.autoRenewEnabled);
+        notifyUser(
+          student._id,
+          'Admin Granted Free Student Access',
+          hasPaidMandate
+            ? 'Free Student Access is now enabled globally. Note: Your existing recurring payment mandate was not altered automatically — you may manage or cancel auto-renewal from Subscription & Billing.'
+            : 'Free Student Access has been enabled by Admin. No payment or recurring mandate is required.',
+          'success'
+        );
+        notifiedCount += 1;
+      }
+    }
+
+    const auditEntry = recordStudentPolicyAudit({
+      adminUser: req.user,
+      scope: 'global',
+      previousPolicy: `Global: ${previousPolicy}`,
+      newPolicy: `Global: ${policy}`,
+      reason: reason || `Admin switched global Student subscription policy from ${previousPolicy} to ${policy}.`,
+    });
+
+    dbStore.save();
+
+    return res.json({
+      success: true,
+      message: `Global Student subscription policy updated to ${policy.toUpperCase()}. ${notifiedCount} student(s) notified.`,
+      globalStudentPolicy: policy,
+      notifiedCount,
+      auditEntry,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const setIndividualStudentSubscriptionOverride = async (req, res) => {
+  try {
+    ensureCollections();
+    const {
+      userId,
+      policy,
+      freeAccessType = 'permanent',
+      expiresAt = null,
+      reason = '',
+      mandateHandling = null, // 'keep_existing' | 'cancel_auto_renewal'
+    } = req.body || {};
+
+    if (!userId || !['free', 'paid'].includes(policy)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid student userId and policy ("free" or "paid") are required.',
+      });
+    }
+
+    const student = (dbStore.collection.users || []).find((u) => u._id === userId);
+    if (!student || !Array.isArray(student.roles) || !student.roles.includes('student')) {
+      return res.status(404).json({
+        success: false,
+        message: 'Target student account not found.',
+      });
+    }
+
+    const now = new Date();
+    let parsedExpiresAt = null;
+    if (policy === 'free') {
+      if (!['permanent', 'temporary'].includes(freeAccessType)) {
+        return res.status(400).json({
+          success: false,
+          message: 'freeAccessType must be "permanent" or "temporary".',
+        });
+      }
+      if (freeAccessType === 'temporary') {
+        if (!expiresAt || isNaN(new Date(expiresAt).getTime()) || new Date(expiresAt).getTime() <= now.getTime()) {
+          return res.status(400).json({
+            success: false,
+            message: 'A valid future expiry date is required for temporary free access.',
+          });
+        }
+        parsedExpiresAt = new Date(expiresAt).toISOString();
+      }
+    }
+
+    const prevAccess = evaluateUserSubscriptionAccess(student, now);
+    const previousPolicyLabel = `${prevAccess.studentAccess?.effectivePolicy || 'paid'} (${prevAccess.studentAccess?.policySource || 'default'})`;
+
+    // Paid -> Free safety check: NEVER cancel existing paid recurring mandate silently!
+    let mandateActionTaken = null;
+    const existingSub = prevAccess.subscription;
+    const hasActiveMandate = Boolean(
+      existingSub &&
+        existingSub.autoRenewEnabled &&
+        !['Cancelled', 'Expired', 'Pending'].includes(existingSub.status)
+    );
+
+    if (policy === 'free' && hasActiveMandate) {
+      if (!['keep_existing', 'cancel_auto_renewal'].includes(mandateHandling)) {
+        return res.status(400).json({
+          success: false,
+          requiresMandateChoice: true,
+          message:
+            'This student has an active paid recurring payment mandate. Explicitly choose whether to keep existing auto-renewal or cancel future recurring charges.',
+          activeMandate: {
+            subscriptionId: existingSub._id,
+            razorpaySubscriptionId: existingSub.razorpay?.subscriptionId || null,
+            status: existingSub.status,
+            currentPeriodEnd: existingSub.currentPeriodEnd,
+            nextBillingDate: existingSub.nextBillingDate,
+          },
+        });
+      }
+
+      if (mandateHandling === 'cancel_auto_renewal') {
+        const rzpSubId = existingSub.razorpay?.subscriptionId;
+        if (rzpSubId) {
+          const isAlreadyInActiveCycle = existingSub.razorpay?.razorpayStatus === 'active';
+          await razorpayService.cancelSubscription(rzpSubId, isAlreadyInActiveCycle);
+          existingSub.razorpay.razorpayStatus = 'cancelled';
+        }
+        existingSub.autoRenewEnabled = false;
+        existingSub.status = SUBSCRIPTION_STATUSES.CANCELLED;
+        existingSub.cancelledAt = now.toISOString();
+        existingSub.cancellationEffectiveDate = existingSub.currentPeriodEnd;
+        existingSub.cancellationReason = `Cancelled explicitly by Admin when granting free access (${reason || 'No note'}).`;
+        existingSub.updatedAt = now.toISOString();
+        mandateActionTaken = 'auto_renewal_cancelled_by_admin';
+      } else {
+        mandateActionTaken = 'existing_mandate_kept_active';
+      }
+    }
+
+    // Upsert override
+    let override = dbStore.collection.studentSubscriptionOverrides.find((o) => o.userId === userId);
+    if (!override) {
+      override = {
+        _id: `STOVR-${uuidv4().slice(0, 8).toUpperCase()}`,
+        userId,
+        createdAt: now.toISOString(),
+      };
+      dbStore.collection.studentSubscriptionOverrides.unshift(override);
+    }
+
+    override.policy = policy;
+    override.freeAccessType = policy === 'free' ? freeAccessType : null;
+    override.expiresAt = parsedExpiresAt;
+    override.status = 'active';
+    override.expiredAt = null;
+    override.reason = reason || '';
+    override.grantedBy = req.user._id;
+    override.grantedByName = req.user.fullName || 'Administrator';
+    override.mandateActionTaken = mandateActionTaken;
+    override.updatedAt = now.toISOString();
+
+    const newPolicyLabel =
+      policy === 'free'
+        ? `free (${freeAccessType}${parsedExpiresAt ? ` until ${parsedExpiresAt}` : ''})`
+        : 'paid (individual override)';
+
+    // Notify student clearly (NEVER auto-charge on Free -> Paid)
+    if (policy === 'free') {
+      const expiryNote = parsedExpiresAt
+        ? ` until ${new Date(parsedExpiresAt).toLocaleDateString('en-IN')}`
+        : ' (permanent until revoked)';
+      const mandateNote =
+        mandateActionTaken === 'auto_renewal_cancelled_by_admin'
+          ? ' Your previous automatic recurring mandate was cancelled by Admin so no future renewal deductions will happen.'
+          : mandateActionTaken === 'existing_mandate_kept_active'
+          ? ' Your existing paid recurring mandate was left unchanged.'
+          : '';
+      notifyUser(
+        userId,
+        'Admin Granted Free Subscription Access',
+        `An administrator has granted you Free Student access${expiryNote}. Payment Required: No.${mandateNote}`,
+        'success'
+      );
+    } else {
+      const hasPaidActive = Boolean(prevAccess.subscription && ['Active', 'Expiring Soon'].includes(prevAccess.subscription.status));
+      if (!hasPaidActive) {
+        const { currentConfig: cfg } = getEffectivePricingConfig(now);
+        notifyUser(
+          userId,
+          'Paid Subscription Now Required',
+          `Your student account has been updated to require a Paid Subscription (₹${cfg.introductoryPrice} for the first ${cfg.introductoryDurationMonths} months${cfg.autoRecurringEnabled !== false ? `, then ₹${cfg.monthlyRecurringPrice}/month` : ''}). Please subscribe from your Subscription page.`,
+          'warning'
+        );
+      }
+    }
+
+    const auditEntry = recordStudentPolicyAudit({
+      adminUser: req.user,
+      targetUserId: userId,
+      targetUserName: student.fullName,
+      scope: 'individual',
+      previousPolicy: previousPolicyLabel,
+      newPolicy: newPolicyLabel,
+      reason: reason || `Admin set student override to ${newPolicyLabel}.`,
+      mandateActionTaken,
+    });
+
+    dbStore.save();
+
+    return res.json({
+      success: true,
+      message: `Student subscription override saved (${newPolicyLabel}).`,
+      override,
+      auditEntry,
+      mandateActionTaken,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const revokeIndividualStudentOverride = async (req, res) => {
+  try {
+    ensureCollections();
+    const { userId } = req.params;
+    const { reason = 'Admin revoked individual student override to restore standard policy.' } = req.body || {};
+
+    const student = (dbStore.collection.users || []).find((u) => u._id === userId);
+    const override = dbStore.collection.studentSubscriptionOverrides.find(
+      (o) => o.userId === userId && o.status !== 'revoked'
+    );
+
+    if (!override) {
+      return res.status(404).json({
+        success: false,
+        message: 'No active individual override found for this student.',
+      });
+    }
+
+    const now = new Date();
+    const prevLabel = `${override.policy} (${override.freeAccessType || 'standard'})`;
+    override.status = 'revoked';
+    override.revokedAt = now.toISOString();
+    override.revokedBy = req.user._id;
+    override.updatedAt = now.toISOString();
+
+    const updatedAccess = student ? evaluateUserSubscriptionAccess(student, now) : null;
+    const newLabel = updatedAccess
+      ? `${updatedAccess.studentAccess?.effectivePolicy} (${updatedAccess.studentAccess?.policySource})`
+      : 'restored_default';
+
+    // Never auto-charge when revoking free access! Notify if payment is now required.
+    if (student && updatedAccess && !updatedAccess.hasAccess) {
+      const { currentConfig: cfg } = getEffectivePricingConfig(now);
+      notifyUser(
+        student._id,
+        'Free Access Revoked — Paid Subscription Required',
+        `Your individual free subscription access was revoked. Complete the standard ₹${cfg.introductoryPrice} introductory subscription to access student features.`,
+        'warning'
+      );
+    }
+
+    const auditEntry = recordStudentPolicyAudit({
+      adminUser: req.user,
+      targetUserId: userId,
+      targetUserName: student?.fullName || userId,
+      scope: 'individual',
+      previousPolicy: prevLabel,
+      newPolicy: newLabel,
+      reason,
+    });
+
+    dbStore.save();
+
+    return res.json({
+      success: true,
+      message: 'Individual student override revoked and standard policy restored.',
+      override,
+      auditEntry,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

@@ -2,41 +2,52 @@ import { v4 as uuidv4 } from 'uuid';
 import { dbStore } from '../../services/storage';
 import { logAudit } from '../../middleware/audit.middleware';
 import { buildApplicantVerificationSummary } from '../documents/documents.controller';
+import { getCanonicalCategoryName } from '../categories/roleCategories.defaults';
+
+const hydrateBusinessRecord = (business, user) => {
+    if (!business) return null;
+    const isEnt = business.roleType === 'entrepreneur';
+    const ctxProfile = isEnt
+        ? (user?.applicationContext?.entrepreneurProfile || user?.applicationContext?.businessmanProfile || {})
+        : (user?.applicationContext?.businessmanProfile || user?.applicationContext?.entrepreneurProfile || {});
+
+    const rawCategory = business.category || ctxProfile.category || 'General';
+    return {
+        ...business,
+        category: rawCategory === 'General' ? 'General' : getCanonicalCategoryName(rawCategory),
+        subcategory: business.subcategory || ctxProfile.subcategory || 'General',
+        productsServices:
+            (Array.isArray(business.productsServices) ? business.productsServices.length > 0 : Boolean(business.productsServices))
+                ? business.productsServices
+                : (ctxProfile.productsServices || ''),
+        operatingLocations: business.operatingLocations || ctxProfile.operatingLocations || '',
+    };
+};
+
 export const getMyBusiness = async (req, res) => {
     try {
         const { roleType } = req.query;
-        const allMyBusinesses = dbStore.collection.businesses.filter((b) => b.ownerId === req.user._id);
-        if (allMyBusinesses.length === 0) {
+        const rawBusinesses = dbStore.collection.businesses.filter((b) => b.ownerId === req.user._id);
+        if (rawBusinesses.length === 0) {
             return res.status(404).json({ success: false, message: 'No business registered for this account.' });
         }
+
+        const hydratedBusinesses = rawBusinesses.map((b) => hydrateBusinessRecord(b, req.user));
         let business = null;
         if (roleType) {
-            business = allMyBusinesses.find((b) => b.roleType === roleType);
+            business = hydratedBusinesses.find((b) => b.roleType === roleType);
         }
         if (!business) {
-            business = allMyBusinesses[0];
+            business = hydratedBusinesses.find((b) => b.verificationStatus === 'approved') || hydratedBusinesses[0];
         }
 
-        // Hydrate any missing category / services details from user's applicationContext if not yet populated
-        const ctxProfile = req.user.applicationContext?.businessmanProfile || req.user.applicationContext?.entrepreneurProfile || {};
-        const hydratedBusiness = {
-            ...business,
-            category: business.category || ctxProfile.category || 'General',
-            subcategory: business.subcategory || ctxProfile.subcategory || 'General',
-            productsServices:
-                (Array.isArray(business.productsServices) ? business.productsServices.length > 0 : Boolean(business.productsServices))
-                    ? business.productsServices
-                    : (ctxProfile.productsServices || ''),
-            operatingLocations: business.operatingLocations || ctxProfile.operatingLocations || '',
-        };
-
-        const myBizIds = allMyBusinesses.map((b) => b._id);
+        const myBizIds = hydratedBusinesses.map((b) => b._id);
         const myServices = (dbStore.collection.services || []).filter((s) => myBizIds.includes(s.businessId));
 
         return res.json({
             success: true,
-            business: hydratedBusiness,
-            businesses: allMyBusinesses,
+            business,
+            businesses: hydratedBusinesses,
             services: myServices,
         });
     }
@@ -82,7 +93,7 @@ export const registerOrUpdateBusiness = async (req, res) => {
 
         if (business) {
             if (businessName) business.businessName = businessName;
-            if (category) business.category = category;
+            if (category) business.category = getCanonicalCategoryName(category);
             if (subcategory) business.subcategory = subcategory;
             if (businessType) business.businessType = businessType;
             if (description !== undefined) business.description = description;

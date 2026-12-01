@@ -4,6 +4,7 @@ import { logAudit } from '../../middleware/audit.middleware';
 import {
   BUSINESSMAN_CATEGORIES,
   ENTREPRENEUR_CATEGORIES,
+  ALL_ROLE_CATEGORIES,
   BUSINESS_TYPES,
   STARTUP_STAGES,
   STARTUP_REGISTRATION_TYPES,
@@ -51,6 +52,7 @@ export const getAllCategories = async (req, res) => {
       materialCategories,
       businessmanCategories: BUSINESSMAN_CATEGORIES,
       entrepreneurCategories: ENTREPRENEUR_CATEGORIES,
+      allBusinessCategories: ALL_ROLE_CATEGORIES,
       businessTypes: BUSINESS_TYPES,
       startupStages: STARTUP_STAGES,
       registrationTypes: STARTUP_REGISTRATION_TYPES,

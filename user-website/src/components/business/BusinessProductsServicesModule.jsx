@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Store,
   Layers,
@@ -9,31 +9,71 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
-  Eye,
   Power,
   MapPin,
-  Package,
-  Calendar,
-  Sparkles,
-  DollarSign,
-  Tag,
-  Truck,
-  Filter,
   Search,
   X,
+  Building2,
+  Sparkles,
+  Lock,
 } from 'lucide-react';
-import { marketplaceApi } from '../../services/api';
+import { marketplaceApi, categoriesApi } from '../../services/api';
+import {
+  ALL_BUSINESS_CATEGORIES,
+  getCategoryListingTemplate,
+} from '../../data/roleCategories';
+
+const DEFAULT_NEUTRAL_IMAGE =
+  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80';
+const DEFAULT_SERVICE_IMAGE =
+  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&auto=format&fit=crop&q=80';
 
 export const BusinessProductsServicesModule = ({
   products = [],
   services = [],
   isApproved,
   business,
+  businessProfiles = [],
   onRefresh,
 }) => {
   const [catalogSubTab, setCatalogSubTab] = useState('products'); // 'products' | 'services'
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'approved' | 'pending_approval' | 'rejected' | 'inactive'
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Dynamic taxonomy fetched from backend (/api/categories) merged with rich defaults
+  const [apiCategories, setApiCategories] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    categoriesApi
+      .getCategories()
+      .then((res) => {
+        if (cancelled || !res.data) return;
+        const combined = [
+          ...(res.data.businessmanCategories || []),
+          ...(res.data.entrepreneurCategories || []),
+        ];
+        if (combined.length > 0) {
+          setApiCategories(combined);
+        }
+      })
+      .catch(() => {
+        // Fallback to local ALL_BUSINESS_CATEGORIES cleanly
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Resolve available approved profiles (or active fallback)
+  const approvedProfiles = useMemo(() => {
+    const list = (businessProfiles && businessProfiles.length > 0 ? businessProfiles : business ? [business] : []).filter(Boolean);
+    const approvedOnly = list.filter((p) => p.verificationStatus === 'approved');
+    if (approvedOnly.length > 0) return approvedOnly;
+    return isApproved && list.length > 0 ? list : business ? [business] : [];
+  }, [businessProfiles, business, isApproved]);
+
+  const hasMultipleApprovedProfiles = approvedProfiles.length > 1;
 
   // Modals
   const [prodModalOpen, setProdModalOpen] = useState(false);
@@ -42,47 +82,107 @@ export const BusinessProductsServicesModule = ({
   const [editingService, setEditingService] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
-  // Product Form State
-  const initialProdForm = {
-    title: '',
-    category: 'Construction Materials',
-    subcategory: '',
-    brand: '',
-    priceType: 'fixed', // 'fixed' | 'range' | 'rfq'
-    price: '',
-    minPrice: '',
-    maxPrice: '',
-    unit: 'Units',
-    minOrderQty: '1',
-    stock: '10',
-    availability: 'in_stock', // 'in_stock' | 'out_of_stock' | 'made_to_order'
-    deliveryLocations: 'All India / Pan-India',
-    specifications: '',
-    description: '',
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80',
-    additionalInfo: '',
-  };
-  const [prodForm, setProdForm] = useState(initialProdForm);
+  const buildInitialProdForm = (profile) => {
+    const profileCategory = profile?.category && profile.category !== 'General' ? profile.category : '';
+    const profileSub = profile?.subcategory && profile.subcategory !== 'General' ? profile.subcategory : '';
+    const tpl = getCategoryListingTemplate(profileCategory, profileSub, apiCategories);
+    const resolvedCategory = tpl.category || profileCategory;
+    const defaultSub =
+      tpl.productSubcategories.find((s) => s.toLowerCase() === profileSub.toLowerCase()) ||
+      tpl.productSubcategories[0] ||
+      profileSub ||
+      '';
 
-  // Service Form State
-  const initialServForm = {
-    name: '',
-    category: 'Engineering & Architecture',
-    subcategory: '',
-    pricingType: 'fixed', // 'fixed' | 'starting_from' | 'range' | 'rfq'
-    price: '',
-    minPrice: '',
-    maxPrice: '',
-    serviceArea: 'Regional / On-site',
-    coveragePincodes: '',
-    estimatedCompletionTime: '3-5 business days',
-    availability: 'available', // 'available' | 'busy' | 'on_demand'
-    specifications: '',
-    description: '',
-    image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80',
-    additionalInfo: '',
+    return {
+      businessId: profile?._id || '',
+      title: '',
+      category: resolvedCategory,
+      subcategory: defaultSub,
+      brand: '',
+      priceType: 'fixed',
+      price: '',
+      minPrice: '',
+      maxPrice: '',
+      unit: tpl.productPlaceholders?.defaultUnit || 'Units',
+      minOrderQty: '1',
+      stock: '10',
+      availability: 'in_stock',
+      deliveryLocations: profile?.operatingLocations || tpl.productPlaceholders?.deliveryLocations || 'Pan India',
+      specifications: '',
+      description: '',
+      image: DEFAULT_NEUTRAL_IMAGE,
+      additionalInfo: '',
+    };
   };
-  const [servForm, setServForm] = useState(initialServForm);
+
+  const buildInitialServForm = (profile) => {
+    const profileCategory = profile?.category && profile.category !== 'General' ? profile.category : '';
+    const profileSub = profile?.subcategory && profile.subcategory !== 'General' ? profile.subcategory : '';
+    const tpl = getCategoryListingTemplate(profileCategory, profileSub, apiCategories);
+    const resolvedCategory = tpl.category || profileCategory;
+    const defaultSub =
+      tpl.serviceSubcategories.find((s) => s.toLowerCase() === profileSub.toLowerCase()) ||
+      tpl.serviceSubcategories[0] ||
+      profileSub ||
+      '';
+
+    return {
+      businessId: profile?._id || '',
+      name: '',
+      category: resolvedCategory,
+      subcategory: defaultSub,
+      pricingType: 'fixed',
+      price: '',
+      minPrice: '',
+      maxPrice: '',
+      serviceArea: profile?.operatingLocations || tpl.servicePlaceholders?.serviceArea || 'Regional / On-site',
+      coveragePincodes: '',
+      estimatedCompletionTime: tpl.servicePlaceholders?.completionTime || '3-5 business days',
+      availability: 'available',
+      specifications: '',
+      description: '',
+      image: DEFAULT_SERVICE_IMAGE,
+      additionalInfo: '',
+    };
+  };
+
+  const [prodForm, setProdForm] = useState(() => buildInitialProdForm(approvedProfiles[0] || business));
+  const [servForm, setServForm] = useState(() => buildInitialServForm(approvedProfiles[0] || business));
+
+  const selectedProdProfile = useMemo(() => {
+    return (
+      approvedProfiles.find((p) => p._id === prodForm.businessId) ||
+      approvedProfiles[0] ||
+      business ||
+      null
+    );
+  }, [approvedProfiles, prodForm.businessId, business]);
+
+  const selectedServProfile = useMemo(() => {
+    return (
+      approvedProfiles.find((p) => p._id === servForm.businessId) ||
+      approvedProfiles[0] ||
+      business ||
+      null
+    );
+  }, [approvedProfiles, servForm.businessId, business]);
+
+  const prodTemplate = useMemo(() => {
+    const catName = prodForm.category || (selectedProdProfile?.category !== 'General' ? selectedProdProfile?.category : '');
+    return getCategoryListingTemplate(catName, selectedProdProfile?.subcategory, apiCategories);
+  }, [prodForm.category, selectedProdProfile, apiCategories]);
+
+  const servTemplate = useMemo(() => {
+    const catName = servForm.category || (selectedServProfile?.category !== 'General' ? selectedServProfile?.category : '');
+    return getCategoryListingTemplate(catName, selectedServProfile?.subcategory, apiCategories);
+  }, [servForm.category, selectedServProfile, apiCategories]);
+
+  const prodProfileHasLockedCategory = Boolean(
+    selectedProdProfile?.category && selectedProdProfile.category !== 'General'
+  );
+  const servProfileHasLockedCategory = Boolean(
+    selectedServProfile?.category && selectedServProfile.category !== 'General'
+  );
 
   // Filtered Products
   const filteredProducts = useMemo(() => {
@@ -97,7 +197,8 @@ export const BusinessProductsServicesModule = ({
         matchesSearch =
           p.title?.toLowerCase().includes(q) ||
           p.category?.toLowerCase().includes(q) ||
-          p.subcategory?.toLowerCase().includes(q);
+          p.subcategory?.toLowerCase().includes(q) ||
+          p.brand?.toLowerCase().includes(q);
       }
       return matchesStatus && matchesSearch;
     });
@@ -123,19 +224,49 @@ export const BusinessProductsServicesModule = ({
     });
   }, [services, statusFilter, searchQuery]);
 
-  // Open Add Product Modal
+  // Open Add Product Modal (dynamically initialized from approved business profile)
   const handleOpenAddProduct = () => {
+    const defaultProfile = approvedProfiles[0] || business;
     setEditingProduct(null);
-    setProdForm(initialProdForm);
+    setProdForm(buildInitialProdForm(defaultProfile));
     setProdModalOpen(true);
+  };
+
+  // Switch selected Business Profile inside Add Product Modal
+  const handleChangeProdProfile = (newBizId) => {
+    const nextProfile = approvedProfiles.find((p) => p._id === newBizId);
+    if (!nextProfile) return;
+    const cat = nextProfile.category && nextProfile.category !== 'General' ? nextProfile.category : '';
+    const tpl = getCategoryListingTemplate(cat, nextProfile.subcategory, apiCategories);
+    const defaultSub =
+      tpl.productSubcategories.find((s) => s.toLowerCase() === (nextProfile.subcategory || '').toLowerCase()) ||
+      tpl.productSubcategories[0] ||
+      '';
+    setProdForm((prev) => ({
+      ...prev,
+      businessId: nextProfile._id,
+      category: tpl.category || cat,
+      subcategory: defaultSub,
+      unit: tpl.productPlaceholders?.defaultUnit || 'Units',
+      deliveryLocations: nextProfile.operatingLocations || tpl.productPlaceholders?.deliveryLocations || prev.deliveryLocations,
+    }));
   };
 
   // Open Edit Product Modal
   const handleOpenEditProduct = (p) => {
+    const matchedProfile =
+      approvedProfiles.find((b) => b._id === p.businessId) || approvedProfiles[0] || business;
+    const profileCategory =
+      matchedProfile?.category && matchedProfile.category !== 'General'
+        ? matchedProfile.category
+        : p.category || '';
+    const tpl = getCategoryListingTemplate(profileCategory, p.subcategory || matchedProfile?.subcategory, apiCategories);
+
     setEditingProduct(p);
     setProdForm({
+      businessId: p.businessId || matchedProfile?._id || '',
       title: p.title || '',
-      category: p.category || 'Construction Materials',
+      category: tpl.category || profileCategory || p.category || '',
       subcategory: p.subcategory || '',
       brand: p.brand || '',
       priceType: p.priceType || 'fixed',
@@ -144,14 +275,14 @@ export const BusinessProductsServicesModule = ({
       maxPrice: p.maxPrice ? String(p.maxPrice) : '',
       unit: p.unit || 'Units',
       minOrderQty: String(p.minOrderQty || '1'),
-      stock: String(p.stock || '10'),
+      stock: String(p.stock ?? '10'),
       availability: p.availability || 'in_stock',
-      deliveryLocations: p.deliveryLocations || 'All India',
+      deliveryLocations: p.deliveryLocations || matchedProfile?.operatingLocations || 'Pan India',
       specifications: Array.isArray(p.specifications)
         ? p.specifications.join(', ')
         : p.specifications || '',
       description: p.description || '',
-      image: p.images?.[0] || '',
+      image: p.images?.[0] || DEFAULT_NEUTRAL_IMAGE,
       additionalInfo: p.additionalInfo || '',
     });
     setProdModalOpen(true);
@@ -167,7 +298,7 @@ export const BusinessProductsServicesModule = ({
     try {
       setActionLoading(true);
       const payload = {
-        businessId: business?._id,
+        businessId: prodForm.businessId || selectedProdProfile?._id || business?._id,
         title: prodForm.title,
         category: prodForm.category,
         subcategory: prodForm.subcategory,
@@ -182,7 +313,7 @@ export const BusinessProductsServicesModule = ({
         availability: prodForm.availability,
         deliveryLocations: prodForm.deliveryLocations,
         specifications: prodForm.specifications
-          ? prodForm.specifications.split(',').map((s) => s.trim())
+          ? prodForm.specifications.split(',').map((s) => s.trim()).filter(Boolean)
           : [],
         description: prodForm.description,
         images: prodForm.image ? [prodForm.image] : [],
@@ -228,25 +359,55 @@ export const BusinessProductsServicesModule = ({
     }
   };
 
-  // Open Add Service Modal
+  // Open Add Service Modal (dynamically initialized from approved business profile)
   const handleOpenAddService = () => {
+    const defaultProfile = approvedProfiles[0] || business;
     setEditingService(null);
-    setServForm(initialServForm);
+    setServForm(buildInitialServForm(defaultProfile));
     setServModalOpen(true);
+  };
+
+  // Switch selected Business Profile inside Add Service Modal
+  const handleChangeServProfile = (newBizId) => {
+    const nextProfile = approvedProfiles.find((p) => p._id === newBizId);
+    if (!nextProfile) return;
+    const cat = nextProfile.category && nextProfile.category !== 'General' ? nextProfile.category : '';
+    const tpl = getCategoryListingTemplate(cat, nextProfile.subcategory, apiCategories);
+    const defaultSub =
+      tpl.serviceSubcategories.find((s) => s.toLowerCase() === (nextProfile.subcategory || '').toLowerCase()) ||
+      tpl.serviceSubcategories[0] ||
+      '';
+    setServForm((prev) => ({
+      ...prev,
+      businessId: nextProfile._id,
+      category: tpl.category || cat,
+      subcategory: defaultSub,
+      serviceArea: nextProfile.operatingLocations || tpl.servicePlaceholders?.serviceArea || prev.serviceArea,
+      estimatedCompletionTime: tpl.servicePlaceholders?.completionTime || prev.estimatedCompletionTime,
+    }));
   };
 
   // Open Edit Service Modal
   const handleOpenEditService = (s) => {
+    const matchedProfile =
+      approvedProfiles.find((b) => b._id === s.businessId) || approvedProfiles[0] || business;
+    const profileCategory =
+      matchedProfile?.category && matchedProfile.category !== 'General'
+        ? matchedProfile.category
+        : s.category || '';
+    const tpl = getCategoryListingTemplate(profileCategory, s.subcategory || matchedProfile?.subcategory, apiCategories);
+
     setEditingService(s);
     setServForm({
+      businessId: s.businessId || matchedProfile?._id || '',
       name: s.name || s.title || '',
-      category: s.category || 'Engineering & Architecture',
+      category: tpl.category || profileCategory || s.category || '',
       subcategory: s.subcategory || '',
       pricingType: s.pricingType || 'fixed',
       price: s.price ? String(s.price) : '',
       minPrice: s.minPrice ? String(s.minPrice) : '',
       maxPrice: s.maxPrice ? String(s.maxPrice) : '',
-      serviceArea: s.serviceArea || s.locations || '',
+      serviceArea: s.serviceArea || s.locations || matchedProfile?.operatingLocations || '',
       coveragePincodes: s.coveragePincodes || '',
       estimatedCompletionTime: s.estimatedCompletionTime || '3-5 business days',
       availability: s.availability || 'available',
@@ -254,7 +415,7 @@ export const BusinessProductsServicesModule = ({
         ? s.specifications.join(', ')
         : s.specifications || '',
       description: s.description || '',
-      image: s.images?.[0] || '',
+      image: s.images?.[0] || DEFAULT_SERVICE_IMAGE,
       additionalInfo: s.additionalInfo || '',
     });
     setServModalOpen(true);
@@ -270,7 +431,7 @@ export const BusinessProductsServicesModule = ({
     try {
       setActionLoading(true);
       const payload = {
-        businessId: business?._id,
+        businessId: servForm.businessId || selectedServProfile?._id || business?._id,
         name: servForm.name,
         title: servForm.name,
         category: servForm.category,
@@ -285,7 +446,7 @@ export const BusinessProductsServicesModule = ({
         estimatedCompletionTime: servForm.estimatedCompletionTime,
         availability: servForm.availability,
         specifications: servForm.specifications
-          ? servForm.specifications.split(',').map((s) => s.trim())
+          ? servForm.specifications.split(',').map((s) => s.trim()).filter(Boolean)
           : [],
         description: servForm.description,
         images: servForm.image ? [servForm.image] : [],
@@ -474,7 +635,9 @@ export const BusinessProductsServicesModule = ({
               <p className="text-sm font-bold text-slate-700">No products found.</p>
               <p className="text-xs text-slate-400">
                 {statusFilter === 'all'
-                  ? 'Click "Add Product" to create your first marketplace listing.'
+                  ? `Click "Add Product" to create your first ${
+                      business?.category && business.category !== 'General' ? `${business.category} ` : ''
+                    }marketplace listing.`
                   : `No products matching status "${statusFilter}".`}
               </p>
             </div>
@@ -487,10 +650,7 @@ export const BusinessProductsServicesModule = ({
                 >
                   <div className="relative">
                     <img
-                      src={
-                        p.images?.[0] ||
-                        'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600'
-                      }
+                      src={p.images?.[0] || DEFAULT_NEUTRAL_IMAGE}
                       alt={p.title}
                       className="w-full h-40 object-cover bg-slate-100"
                     />
@@ -498,11 +658,18 @@ export const BusinessProductsServicesModule = ({
                   </div>
 
                   <div className="p-4 space-y-2.5 flex-grow">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700">
-                        {p.category}
-                      </span>
-                      <span className="font-black text-navy-950 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700">
+                          {p.category}
+                        </span>
+                        {p.subcategory && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                            {p.subcategory}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-black text-navy-950 text-sm shrink-0">
                         {p.priceType === 'rfq'
                           ? 'RFQ Required'
                           : p.priceType === 'range'
@@ -516,7 +683,9 @@ export const BusinessProductsServicesModule = ({
                     <p className="text-xs text-slate-500 line-clamp-2">{p.description}</p>
 
                     <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
-                      <span>Stock: {p.stock} {p.unit || 'Units'}</span>
+                      <span>
+                        Stock: {p.stock} {p.unit || 'Units'}
+                      </span>
                       <span>MOQ: {p.minOrderQty || 1}</span>
                     </div>
                   </div>
@@ -569,7 +738,9 @@ export const BusinessProductsServicesModule = ({
               <p className="text-sm font-bold text-slate-700">No services found.</p>
               <p className="text-xs text-slate-400">
                 {statusFilter === 'all'
-                  ? 'Click "Add Service" to publish engineering, contracting, or professional offerings.'
+                  ? `Click "Add Service" to publish ${
+                      business?.category && business.category !== 'General' ? `${business.category} ` : ''
+                    }service offerings.`
                   : `No services matching status "${statusFilter}".`}
               </p>
             </div>
@@ -581,16 +752,23 @@ export const BusinessProductsServicesModule = ({
                   className="rounded-2xl border border-slate-200 p-5 bg-white shadow-sm flex flex-col justify-between space-y-3 hover:border-blue-300 transition-all"
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-purple-50 text-purple-700">
-                        {s.category}
-                      </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-purple-50 text-purple-700">
+                          {s.category}
+                        </span>
+                        {s.subcategory && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                            {s.subcategory}
+                          </span>
+                        )}
+                      </div>
                       {getStatusBadge(s.status)}
                     </div>
 
                     <div className="flex items-baseline justify-between">
                       <h4 className="font-bold text-navy-950 text-sm line-clamp-1">{s.name || s.title}</h4>
-                      <span className="font-black text-navy-950 text-sm">
+                      <span className="font-black text-navy-950 text-sm shrink-0">
                         {s.pricingType === 'rfq'
                           ? 'RFQ Required'
                           : s.pricingType === 'starting_from'
@@ -665,10 +843,21 @@ export const BusinessProductsServicesModule = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 space-y-4 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-navy-950 flex items-center gap-2">
-                <Store className="w-5 h-5 text-blue-600" />
-                <span>{editingProduct ? 'Edit Product Listing' : 'Publish Product Listing'}</span>
-              </h3>
+              <div>
+                <h3 className="text-base font-black text-navy-950 flex items-center gap-2">
+                  <Store className="w-5 h-5 text-blue-600" />
+                  <span>{editingProduct ? 'Edit Product Listing' : 'Publish Product Listing'}</span>
+                </h3>
+                {selectedProdProfile && (
+                  <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      Profile: <strong className="text-navy-950">{selectedProdProfile.businessName}</strong>
+                      {prodForm.category ? ` • ${prodForm.category}` : ''}
+                    </span>
+                  </p>
+                )}
+              </div>
               <button
                 onClick={() => setProdModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-navy-950"
@@ -678,6 +867,57 @@ export const BusinessProductsServicesModule = ({
             </div>
 
             <form onSubmit={handleSaveProduct} className="space-y-4">
+              {/* Approved Business Profile Selector (Shown when user has multiple approved business profiles) */}
+              {hasMultipleApprovedProfiles && !editingProduct && (
+                <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+                  <label className="block font-bold text-indigo-950 uppercase mb-1 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Select Approved Business Profile *</span>
+                  </label>
+                  <select
+                    value={prodForm.businessId}
+                    onChange={(e) => handleChangeProdProfile(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-indigo-200 bg-white font-semibold text-navy-950 focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    {approvedProfiles.map((prof) => (
+                      <option key={prof._id} value={prof._id}>
+                        {prof.businessName} ({prof.category || 'General'}
+                        {prof.roleType ? ` • ${prof.roleType}` : ''})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Category-driven guidance & quick-pick product examples */}
+              {prodForm.category && (
+                <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-blue-950 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Suggested Products for {prodForm.category}</span>
+                    </span>
+                    <span className="text-[10px] font-bold text-blue-700">Click to select subcategory</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {prodTemplate.productExamples.map((ex) => (
+                      <button
+                        key={ex}
+                        type="button"
+                        onClick={() => setProdForm((prev) => ({ ...prev, subcategory: ex }))}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                          prodForm.subcategory?.toLowerCase() === ex.toLowerCase()
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'bg-white text-blue-800 border border-blue-200 hover:bg-blue-100'
+                        }`}
+                      >
+                        {ex}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block font-bold text-slate-700 uppercase mb-1">Product Name *</label>
                 <input
@@ -685,39 +925,79 @@ export const BusinessProductsServicesModule = ({
                   required
                   value={prodForm.title}
                   onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })}
-                  placeholder="e.g. TMT Steel Rebar 12mm Fe 500D (IS 1786)"
+                  placeholder={prodTemplate.productPlaceholders?.title}
                   className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Category *</label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.category}
-                    onChange={(e) => setProdForm({ ...prodForm, category: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
+                  <label className="block font-bold text-slate-700 uppercase mb-1 flex items-center gap-1">
+                    <span>Category *</span>
+                    {prodProfileHasLockedCategory && <Lock className="w-3 h-3 text-slate-400" />}
+                  </label>
+                  {prodProfileHasLockedCategory ? (
+                    <input
+                      type="text"
+                      required
+                      readOnly
+                      value={prodForm.category}
+                      title="Automatically populated from your approved Business Profile"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-100 text-navy-950 font-bold outline-none cursor-not-allowed"
+                    />
+                  ) : (
+                    <select
+                      required
+                      value={prodForm.category}
+                      onChange={(e) => {
+                        const newCat = e.target.value;
+                        const tpl = getCategoryListingTemplate(newCat, '', apiCategories);
+                        setProdForm({
+                          ...prodForm,
+                          category: newCat,
+                          subcategory: tpl.productSubcategories[0] || '',
+                        });
+                      }}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                    >
+                      <option value="">Select Category</option>
+                      {ALL_BUSINESS_CATEGORIES.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
+
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Subcategory</label>
-                  <input
-                    type="text"
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Subcategory *</label>
+                  <select
+                    required
                     value={prodForm.subcategory}
                     onChange={(e) => setProdForm({ ...prodForm, subcategory: e.target.value })}
-                    placeholder="e.g. Rebars & Structural Steel"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                  >
+                    <option value="">Select Subcategory</option>
+                    {prodTemplate.productSubcategories.map((sub) => (
+                      <option key={sub} value={sub}>
+                        {sub}
+                      </option>
+                    ))}
+                    {prodForm.subcategory &&
+                      !prodTemplate.productSubcategories.some(
+                        (s) => s.toLowerCase() === prodForm.subcategory.toLowerCase()
+                      ) && <option value={prodForm.subcategory}>{prodForm.subcategory}</option>}
+                  </select>
                 </div>
+
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Brand (Optional)</label>
                   <input
                     type="text"
                     value={prodForm.brand}
                     onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })}
-                    placeholder="e.g. Tata Tiscon, JSW"
+                    placeholder={prodTemplate.productPlaceholders?.brand}
                     className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
@@ -747,7 +1027,7 @@ export const BusinessProductsServicesModule = ({
                       required
                       value={prodForm.price}
                       onChange={(e) => setProdForm({ ...prodForm, price: e.target.value })}
-                      placeholder="e.g. 58000"
+                      placeholder={`e.g. ${prodTemplate.productPlaceholders?.priceExample || '5000'}`}
                       className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
@@ -763,7 +1043,7 @@ export const BusinessProductsServicesModule = ({
                         required
                         value={prodForm.minPrice}
                         onChange={(e) => setProdForm({ ...prodForm, minPrice: e.target.value })}
-                        placeholder="e.g. 55000"
+                        placeholder={`e.g. ${prodTemplate.productPlaceholders?.priceExample || '5000'}`}
                         className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>
@@ -775,7 +1055,7 @@ export const BusinessProductsServicesModule = ({
                         required
                         value={prodForm.maxPrice}
                         onChange={(e) => setProdForm({ ...prodForm, maxPrice: e.target.value })}
-                        placeholder="e.g. 62000"
+                        placeholder="e.g. 95000"
                         className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>
@@ -799,13 +1079,15 @@ export const BusinessProductsServicesModule = ({
                     className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                   >
                     <option value="Units">Units (Pieces)</option>
+                    <option value="Packages">Packages / Licenses</option>
+                    <option value="Sets">Sets / Kits</option>
+                    <option value="Boxes">Boxes</option>
                     <option value="Tonnes">Tonnes (MT)</option>
                     <option value="Bags">Bags</option>
                     <option value="Kg">Kilograms (Kg)</option>
                     <option value="Litres">Litres</option>
                     <option value="Meters">Meters</option>
                     <option value="Sq. Ft">Sq. Feet</option>
-                    <option value="Boxes">Boxes</option>
                   </select>
                 </div>
                 <div>
@@ -842,7 +1124,7 @@ export const BusinessProductsServicesModule = ({
                     className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                   >
                     <option value="in_stock">In Stock (Immediate Dispatch)</option>
-                    <option value="made_to_order">Made to Order / Production on Demand</option>
+                    <option value="made_to_order">Made to Order / Custom Configuration</option>
                     <option value="out_of_stock">Out of Stock</option>
                   </select>
                 </div>
@@ -852,7 +1134,7 @@ export const BusinessProductsServicesModule = ({
                     type="text"
                     value={prodForm.deliveryLocations}
                     onChange={(e) => setProdForm({ ...prodForm, deliveryLocations: e.target.value })}
-                    placeholder="e.g. Pan India, Maharashtra & Gujarat"
+                    placeholder={prodTemplate.productPlaceholders?.deliveryLocations}
                     className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
@@ -879,7 +1161,7 @@ export const BusinessProductsServicesModule = ({
                   type="text"
                   value={prodForm.specifications}
                   onChange={(e) => setProdForm({ ...prodForm, specifications: e.target.value })}
-                  placeholder="e.g. Grade: Fe 500D, Length: 12m, BIS Certified: IS 1786"
+                  placeholder={prodTemplate.productPlaceholders?.specifications}
                   className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
@@ -891,7 +1173,7 @@ export const BusinessProductsServicesModule = ({
                   rows={3}
                   value={prodForm.description}
                   onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })}
-                  placeholder="Detailed material grade, packaging options, test certificates included..."
+                  placeholder={prodTemplate.productPlaceholders?.description}
                   className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
@@ -924,10 +1206,21 @@ export const BusinessProductsServicesModule = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 space-y-4 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-navy-950 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-blue-600" />
-                <span>{editingService ? 'Edit Service Offering' : 'Publish Service Offering'}</span>
-              </h3>
+              <div>
+                <h3 className="text-base font-black text-navy-950 flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-blue-600" />
+                  <span>{editingService ? 'Edit Service Offering' : 'Publish Service Offering'}</span>
+                </h3>
+                {selectedServProfile && (
+                  <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      Profile: <strong className="text-navy-950">{selectedServProfile.businessName}</strong>
+                      {servForm.category ? ` • ${servForm.category}` : ''}
+                    </span>
+                  </p>
+                )}
+              </div>
               <button
                 onClick={() => setServModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-navy-950"
@@ -937,6 +1230,57 @@ export const BusinessProductsServicesModule = ({
             </div>
 
             <form onSubmit={handleSaveService} className="space-y-4">
+              {/* Approved Business Profile Selector */}
+              {hasMultipleApprovedProfiles && !editingService && (
+                <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+                  <label className="block font-bold text-indigo-950 uppercase mb-1 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Select Approved Business Profile *</span>
+                  </label>
+                  <select
+                    value={servForm.businessId}
+                    onChange={(e) => handleChangeServProfile(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-indigo-200 bg-white font-semibold text-navy-950 focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    {approvedProfiles.map((prof) => (
+                      <option key={prof._id} value={prof._id}>
+                        {prof.businessName} ({prof.category || 'General'}
+                        {prof.roleType ? ` • ${prof.roleType}` : ''})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Category-driven guidance & quick-pick service examples */}
+              {servForm.category && (
+                <div className="p-3 rounded-2xl bg-purple-50/70 border border-purple-200/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-purple-950 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Suggested Services for {servForm.category}</span>
+                    </span>
+                    <span className="text-[10px] font-bold text-purple-700">Click to select subcategory</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {servTemplate.serviceExamples.map((ex) => (
+                      <button
+                        key={ex}
+                        type="button"
+                        onClick={() => setServForm((prev) => ({ ...prev, subcategory: ex }))}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                          servForm.subcategory?.toLowerCase() === ex.toLowerCase()
+                            ? 'bg-purple-600 text-white shadow-sm'
+                            : 'bg-white text-purple-800 border border-purple-200 hover:bg-purple-100'
+                        }`}
+                      >
+                        {ex}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block font-bold text-slate-700 uppercase mb-1">Service Name *</label>
                 <input
@@ -944,31 +1288,70 @@ export const BusinessProductsServicesModule = ({
                   required
                   value={servForm.name}
                   onChange={(e) => setServForm({ ...servForm, name: e.target.value })}
-                  placeholder="e.g. Geotechnical Soil Investigation & Site Survey"
+                  placeholder={servTemplate.servicePlaceholders?.name}
                   className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Category *</label>
-                  <input
-                    type="text"
-                    required
-                    value={servForm.category}
-                    onChange={(e) => setServForm({ ...servForm, category: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
+                  <label className="block font-bold text-slate-700 uppercase mb-1 flex items-center gap-1">
+                    <span>Category *</span>
+                    {servProfileHasLockedCategory && <Lock className="w-3 h-3 text-slate-400" />}
+                  </label>
+                  {servProfileHasLockedCategory ? (
+                    <input
+                      type="text"
+                      required
+                      readOnly
+                      value={servForm.category}
+                      title="Automatically populated from your approved Business Profile"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-100 text-navy-950 font-bold outline-none cursor-not-allowed"
+                    />
+                  ) : (
+                    <select
+                      required
+                      value={servForm.category}
+                      onChange={(e) => {
+                        const newCat = e.target.value;
+                        const tpl = getCategoryListingTemplate(newCat, '', apiCategories);
+                        setServForm({
+                          ...servForm,
+                          category: newCat,
+                          subcategory: tpl.serviceSubcategories[0] || '',
+                        });
+                      }}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                    >
+                      <option value="">Select Category</option>
+                      {ALL_BUSINESS_CATEGORIES.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
+
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Subcategory</label>
-                  <input
-                    type="text"
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Subcategory *</label>
+                  <select
+                    required
                     value={servForm.subcategory}
                     onChange={(e) => setServForm({ ...servForm, subcategory: e.target.value })}
-                    placeholder="e.g. Civil Engineering & Testing"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                  >
+                    <option value="">Select Subcategory</option>
+                    {servTemplate.serviceSubcategories.map((sub) => (
+                      <option key={sub} value={sub}>
+                        {sub}
+                      </option>
+                    ))}
+                    {servForm.subcategory &&
+                      !servTemplate.serviceSubcategories.some(
+                        (s) => s.toLowerCase() === servForm.subcategory.toLowerCase()
+                      ) && <option value={servForm.subcategory}>{servForm.subcategory}</option>}
+                  </select>
                 </div>
               </div>
 
@@ -998,7 +1381,7 @@ export const BusinessProductsServicesModule = ({
                       step="0.01"
                       value={servForm.price}
                       onChange={(e) => setServForm({ ...servForm, price: e.target.value })}
-                      placeholder="e.g. 25000"
+                      placeholder={`e.g. ${servTemplate.servicePlaceholders?.priceExample || '15000'}`}
                       className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
@@ -1013,7 +1396,7 @@ export const BusinessProductsServicesModule = ({
                         step="0.01"
                         value={servForm.minPrice}
                         onChange={(e) => setServForm({ ...servForm, minPrice: e.target.value })}
-                        placeholder="e.g. 15000"
+                        placeholder={`e.g. ${servTemplate.servicePlaceholders?.priceExample || '15000'}`}
                         className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>
@@ -1024,7 +1407,7 @@ export const BusinessProductsServicesModule = ({
                         step="0.01"
                         value={servForm.maxPrice}
                         onChange={(e) => setServForm({ ...servForm, maxPrice: e.target.value })}
-                        placeholder="e.g. 50000"
+                        placeholder="e.g. 95000"
                         className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>
@@ -1043,7 +1426,7 @@ export const BusinessProductsServicesModule = ({
                     required
                     value={servForm.serviceArea}
                     onChange={(e) => setServForm({ ...servForm, serviceArea: e.target.value })}
-                    placeholder="e.g. Mumbai, Navi Mumbai & Thane"
+                    placeholder={servTemplate.servicePlaceholders?.serviceArea}
                     className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
@@ -1055,7 +1438,7 @@ export const BusinessProductsServicesModule = ({
                     type="text"
                     value={servForm.coveragePincodes}
                     onChange={(e) => setServForm({ ...servForm, coveragePincodes: e.target.value })}
-                    placeholder="e.g. 400001, 400050, 400703"
+                    placeholder="e.g. 560001, 400001, Pan India"
                     className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
@@ -1071,7 +1454,7 @@ export const BusinessProductsServicesModule = ({
                     type="text"
                     value={servForm.estimatedCompletionTime}
                     onChange={(e) => setServForm({ ...servForm, estimatedCompletionTime: e.target.value })}
-                    placeholder="e.g. 3-5 business days"
+                    placeholder={servTemplate.servicePlaceholders?.completionTime}
                     className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
@@ -1110,7 +1493,7 @@ export const BusinessProductsServicesModule = ({
                   type="text"
                   value={servForm.specifications}
                   onChange={(e) => setServForm({ ...servForm, specifications: e.target.value })}
-                  placeholder="e.g. Standard Penetration Test (SPT), Core Drilling, NABL Lab Reports"
+                  placeholder={servTemplate.servicePlaceholders?.specifications}
                   className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
@@ -1122,7 +1505,7 @@ export const BusinessProductsServicesModule = ({
                   rows={3}
                   value={servForm.description}
                   onChange={(e) => setServForm({ ...servForm, description: e.target.value })}
-                  placeholder="Scope of work, equipment deployed, engineer credentials, safety protocols..."
+                  placeholder={servTemplate.servicePlaceholders?.description}
                   className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>

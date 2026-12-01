@@ -1,6 +1,10 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { dbStore } from '../services/storage';
+import {
+    evaluateUserSubscriptionAccess,
+    getEffectivePricingConfig,
+} from '../modules/subscriptions/subscriptions.controller';
 export const authenticateToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
@@ -47,21 +51,29 @@ export const requireApprovedBusiness = (req, res, next) => {
         return next();
     }
     const targetBizId = req.body?.businessId || req.query?.businessId;
+    const ownedBusinesses = dbStore.collection.businesses.filter((b) => b.ownerId === req.user._id);
     let business = null;
+
     if (targetBizId) {
-        business = dbStore.collection.businesses.find((b) => b._id === targetBizId && b.ownerId === req.user._id);
+        business = dbStore.collection.businesses.find((b) => b._id === targetBizId);
+        if (!business || business.ownerId !== req.user._id) {
+            return res.status(403).json({
+                success: false,
+                message: 'You are not authorized to access or publish under this business profile.',
+            });
+        }
+    } else {
+        if (ownedBusinesses.length === 0) {
+            return res.status(403).json({
+                success: false,
+                message: 'You have not registered a business yet. Please register your business first.',
+            });
+        }
+        business =
+            ownedBusinesses.find((b) => b.verificationStatus === 'approved') ||
+            ownedBusinesses[0];
     }
-    if (!business) {
-        // Find approved business first
-        business = dbStore.collection.businesses.find((b) => b.ownerId === req.user._id && b.verificationStatus === 'approved') ||
-                   dbStore.collection.businesses.find((b) => b.ownerId === req.user._id);
-    }
-    if (!business) {
-        return res.status(403).json({
-            success: false,
-            message: 'You have not registered a business yet. Please register your business first.',
-        });
-    }
+
     if (business.verificationStatus !== 'approved') {
         return res.status(403).json({
             success: false,
@@ -70,6 +82,7 @@ export const requireApprovedBusiness = (req, res, next) => {
         });
     }
     req.business = business;
+    req.approvedBusinesses = ownedBusinesses.filter((b) => b.verificationStatus === 'approved');
     next();
 };
 export const requireApprovedTeacher = (req, res, next) => {
@@ -93,4 +106,52 @@ export const requireApprovedTeacher = (req, res, next) => {
         success: false,
         message: 'Teacher authorization required to publish courses, schedule classes, or upload notes.',
     });
+};
+
+/**
+ * Enforce Admin-Controlled Subscription Policy on Student subscription-protected routes:
+ * - Admin accounts always remain unrestricted.
+ * - Instructors starting/joining their own live class as teacher host are allowed.
+ * - Students bypass payment checks ONLY when granted Free access (Individual Override > Global Student Policy).
+ * - Otherwise requires an active paid subscription (or valid grace period).
+ */
+export const requireStudentSubscriptionAccess = (req, res, next) => {
+    if (!req.user) {
+        return res.status(401).json({ success: false, message: 'Unauthorized. Authentication required.' });
+    }
+    if (Array.isArray(req.user.roles) && req.user.roles.includes('admin')) {
+        return next();
+    }
+
+    // Allow approved teachers when hosting their own live class
+    if (req.params?.id && Array.isArray(req.user.roles) && req.user.roles.includes('teacher')) {
+        const liveClass = (dbStore.collection.liveClasses || []).find((c) => c._id === req.params.id);
+        if (liveClass && (liveClass.instructorId === req.user._id || liveClass.teacherId === req.user._id)) {
+            return next();
+        }
+    }
+
+    if (Array.isArray(req.user.roles) && req.user.roles.includes('student')) {
+        const access = evaluateUserSubscriptionAccess(req.user);
+        req.subscriptionAccess = access;
+
+        if (access.hasAccess) {
+            return next();
+        }
+
+        const { currentConfig } = getEffectivePricingConfig();
+        const isTempExpired = Boolean(access.studentAccess?.isTemporaryExpired);
+        const introLabel = `₹${currentConfig.introductoryPrice} for first ${currentConfig.introductoryDurationMonths} months`;
+        return res.status(403).json({
+            success: false,
+            code: 'SUBSCRIPTION_REQUIRED',
+            message: isTempExpired
+                ? `Your Admin-granted temporary free student access has expired. Complete the ${introLabel} subscription to continue.`
+                : `An active Business Hub subscription (${introLabel}) is required to access this student feature.`,
+            redirectUrl: '/dashboard/subscription',
+            studentAccess: access.studentAccess,
+        });
+    }
+
+    return next();
 };

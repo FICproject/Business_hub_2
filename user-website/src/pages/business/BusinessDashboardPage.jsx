@@ -177,30 +177,6 @@ export const BusinessDashboardPage = () => {
     pitchDeckUrl: '',
   });
 
-  // Product Modal State
-  const [prodModalOpen, setProdModalOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [prodForm, setProdForm] = useState({
-    title: '',
-    category: 'Construction Materials',
-    price: '',
-    stock: '10',
-    description: '',
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80',
-  });
-
-  // Service Modal State
-  const [servModalOpen, setServModalOpen] = useState(false);
-  const [editingService, setEditingService] = useState(null);
-  const [servForm, setServForm] = useState({
-    name: '',
-    category: 'Engineering & Architecture',
-    pricingType: 'fixed',
-    price: '',
-    serviceArea: 'Regional / On-site',
-    description: '',
-  });
-
   // Settings State
   const [passForm, setPassForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [passMessage, setPassMessage] = useState(null);
@@ -218,8 +194,10 @@ export const BusinessDashboardPage = () => {
       // 1. Fetch business profiles
       const bizRes = await businessApi.getMyBusiness();
       let activeBiz = null;
+      let loadedProfiles = [];
       if (bizRes.data.success) {
-        setBusinessProfiles(bizRes.data.businesses || []);
+        loadedProfiles = bizRes.data.businesses || [];
+        setBusinessProfiles(loadedProfiles);
         activeBiz = bizRes.data.business;
         setBusiness(activeBiz);
         if (activeBiz) {
@@ -284,15 +262,16 @@ export const BusinessDashboardPage = () => {
       }
 
       // 4. Fetch Products & Services
+      const catalogQuery = loadedProfiles.length > 1 ? undefined : { businessId: bizId };
       try {
-        const prodRes = await marketplaceApi.getBusinessProducts({ businessId: bizId });
+        const prodRes = await marketplaceApi.getBusinessProducts(catalogQuery);
         setProducts(prodRes.data.data || []);
       } catch (err) {
         console.error('Error fetching products:', err.message);
       }
 
       try {
-        const servRes = await marketplaceApi.getBusinessServices({ businessId: bizId });
+        const servRes = await marketplaceApi.getBusinessServices(catalogQuery);
         setServices(servRes.data.data || servRes.data.services || []);
       } catch (err) {
         console.error('Error fetching services:', err.message);
@@ -439,114 +418,6 @@ export const BusinessDashboardPage = () => {
       alert(err.response?.data?.message || 'Failed to save business profile.');
     } finally {
       setActionLoading(false);
-    }
-  };
-
-  // Product Management
-  const handleSaveProduct = async (e) => {
-    e.preventDefault();
-    if (!isApproved) {
-      alert('Only verified & approved businesses can publish products.');
-      return;
-    }
-    try {
-      setActionLoading(true);
-      const payload = {
-        businessId: business?._id,
-        title: prodForm.title,
-        category: prodForm.category,
-        price: parseFloat(prodForm.price),
-        stock: parseInt(prodForm.stock, 10),
-        description: prodForm.description,
-        images: [prodForm.image],
-      };
-
-      if (editingProduct) {
-        await marketplaceApi.updateProduct(editingProduct._id, payload);
-        alert('Product updated successfully!');
-      } else {
-        await marketplaceApi.createProduct(payload);
-        alert('Product published to marketplace!');
-      }
-      setProdModalOpen(false);
-      setEditingProduct(null);
-      setProdForm({
-        title: '',
-        category: 'Construction Materials',
-        price: '',
-        stock: '10',
-        description: '',
-        image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80',
-      });
-      loadDashboardData(currentRoleType);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save product.');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleDeleteProduct = async (prodId) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
-    try {
-      await marketplaceApi.deleteProduct(prodId);
-      loadDashboardData(currentRoleType);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete product.');
-    }
-  };
-
-  // Service Management
-  const handleSaveService = async (e) => {
-    e.preventDefault();
-    if (!isApproved) {
-      alert('Only verified & approved businesses can publish services.');
-      return;
-    }
-    try {
-      setActionLoading(true);
-      const payload = {
-        businessId: business?._id,
-        name: servForm.name,
-        category: servForm.category,
-        pricingType: servForm.pricingType,
-        price: servForm.price ? parseFloat(servForm.price) : undefined,
-        serviceArea: servForm.serviceArea,
-        description: servForm.description,
-      };
-
-      if (editingService) {
-        await marketplaceApi.updateService(editingService._id, payload);
-        alert('Service updated successfully!');
-      } else {
-        await marketplaceApi.createService(payload);
-        alert('Service published successfully!');
-      }
-      setServModalOpen(false);
-      setEditingService(null);
-      setServForm({
-        name: '',
-        category: 'Engineering & Architecture',
-        pricingType: 'fixed',
-        price: '',
-        serviceArea: 'Regional / On-site',
-        description: '',
-      });
-      loadDashboardData(currentRoleType);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save service.');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleDeleteService = async (servId) => {
-    if (!window.confirm('Are you sure you want to delete this service?')) return;
-    try {
-      await marketplaceApi.deleteService(servId);
-      loadDashboardData(currentRoleType);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete service.');
     }
   };
 
@@ -840,6 +711,7 @@ export const BusinessDashboardPage = () => {
           services={services}
           isApproved={isApproved}
           business={business}
+          businessProfiles={businessProfiles}
           onRefresh={() => loadDashboardData(currentRoleType)}
         />
       )}
@@ -1423,204 +1295,6 @@ export const BusinessDashboardPage = () => {
         </div>
       )}
 
-      {/* Add / Edit Product Modal */}
-      {prodModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-4 shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black text-navy-950 flex items-center gap-2">
-                <Store className="w-5 h-5 text-blue-600" />
-                {editingProduct ? 'Edit Product' : 'Add New Product'}
-              </h3>
-              <button onClick={() => setProdModalOpen(false)} className="p-1 text-slate-400 hover:text-navy-950">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProduct} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Product Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={prodForm.title}
-                  onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })}
-                  placeholder="e.g. UltraTech Super Cement 50kg Bag"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Category *</label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.category}
-                    onChange={(e) => setProdForm({ ...prodForm, category: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Price (₹) *</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={prodForm.price}
-                    onChange={(e) => setProdForm({ ...prodForm, price: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Available Stock *</label>
-                  <input
-                    type="number"
-                    required
-                    value={prodForm.stock}
-                    onChange={(e) => setProdForm({ ...prodForm, stock: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Image URL</label>
-                  <input
-                    type="url"
-                    value={prodForm.image}
-                    onChange={(e) => setProdForm({ ...prodForm, image: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Description</label>
-                <textarea
-                  rows={3}
-                  value={prodForm.description}
-                  onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })}
-                  placeholder="Specifications, grades, delivery details..."
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setProdModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md shadow-blue-500/20 disabled:opacity-50"
-                >
-                  {actionLoading ? 'Saving...' : editingProduct ? 'Update Product' : 'Publish Product'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Add / Edit Service Modal */}
-      {servModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-4 shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black text-navy-950 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-blue-600" />
-                {editingService ? 'Edit Service' : 'Add New Service'}
-              </h3>
-              <button onClick={() => setServModalOpen(false)} className="p-1 text-slate-400 hover:text-navy-950">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveService} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Service Title / Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={servForm.name}
-                  onChange={(e) => setServForm({ ...servForm, name: e.target.value })}
-                  placeholder="e.g. Civil Engineering Site Consultation"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Category *</label>
-                  <input
-                    type="text"
-                    required
-                    value={servForm.category}
-                    onChange={(e) => setServForm({ ...servForm, category: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Pricing (₹ or hourly)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={servForm.price}
-                    onChange={(e) => setServForm({ ...servForm, price: e.target.value })}
-                    placeholder="e.g. 5000"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Service Area / Coverage</label>
-                <input
-                  type="text"
-                  value={servForm.serviceArea}
-                  onChange={(e) => setServForm({ ...servForm, serviceArea: e.target.value })}
-                  placeholder="e.g. Mumbai Metropolitan Region, On-site"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Service Description</label>
-                <textarea
-                  rows={3}
-                  value={servForm.description}
-                  onChange={(e) => setServForm({ ...servForm, description: e.target.value })}
-                  placeholder="Scope of work, deliverables, timeline..."
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setServModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md shadow-blue-500/20 disabled:opacity-50"
-                >
-                  {actionLoading ? 'Saving...' : editingService ? 'Update Service' : 'Publish Service'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

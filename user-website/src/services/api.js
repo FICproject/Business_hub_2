@@ -34,7 +34,7 @@ export const marketplaceApi = {
     getBusinessProducts: (params) => api.get('/marketplace/business/products', { params }),
     updateProduct: (id, data) => api.put(`/marketplace/products/${id}`, data),
     deleteProduct: (id) => api.delete(`/marketplace/products/${id}`),
-    getServices: () => api.get('/marketplace/services'),
+    getServices: (params) => api.get('/marketplace/services', { params }),
     getBusinessServices: (params) => api.get('/marketplace/business/services', { params }),
     createService: (data) => api.post('/marketplace/services', data),
     updateService: (id, data) => api.put(`/marketplace/services/${id}`, data),
@@ -195,6 +195,8 @@ export const subscriptionsApi = {
     cancel: (data) => api.post('/subscriptions/cancel', data),
     initiateReactivation: (data) => api.post('/subscriptions/reactivate', data),
     verifyReactivation: (data) => api.post('/subscriptions/reactivate/verify', data),
+    initiatePriceConsent: (data) => api.post('/subscriptions/consent-price-update', data),
+    verifyPriceConsent: (data) => api.post('/subscriptions/consent-price-update/verify', data),
 };
 
 export const uploadApi = {
