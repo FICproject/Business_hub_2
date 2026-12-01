@@ -28,7 +28,7 @@ export const AdminOrdersPage = () => {
     };
     return (<div className="space-y-6 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Platform Orders & Fulfillment</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A255C]">Platform Orders & Fulfillment</h1>
         <p className="text-xs text-slate-400 mt-1">
           Monitor transactions, track customer delivery stages, and handle fulfillment overrides.
         </p>

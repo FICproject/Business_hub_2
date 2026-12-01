@@ -48,7 +48,7 @@ export const AdminSettingsPage = () => {
         </div>)}
 
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Platform Settings & Control</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A255C]">Platform Settings & Control</h1>
         <p className="text-xs text-slate-400 mt-1">
           Global SaaS configuration toggles, maintenance states, and operational parameters.
         </p>

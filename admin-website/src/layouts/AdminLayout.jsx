@@ -257,12 +257,7 @@ export const AdminLayout = () => {
       {/* Main Right Area */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top Navbar */}
-        <header className="h-[58px] bg-[#F4F6FC] px-6 sm:px-8 flex items-center justify-between shrink-0">
-          {/* Rounded Search Bar */}
-          <div className="relative w-full max-w-[340px]">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/>
-            <input type="text" placeholder="Search anything... (Ctrl + K)" className="w-full pl-9 pr-4 py-2 bg-white text-[12px] font-medium rounded-full border border-slate-200/70 shadow-sm focus:outline-none focus:border-indigo-400 placeholder:text-slate-400 text-slate-700"/>
-          </div>
+        <header className="h-[58px] bg-[#F4F6FC] px-6 sm:px-8 flex items-center justify-end shrink-0">
 
           {/* Top Right: Notification Bell & Admin Profile */}
           <div className="flex items-center gap-5">

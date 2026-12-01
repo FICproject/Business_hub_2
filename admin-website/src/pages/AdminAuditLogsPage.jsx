@@ -21,7 +21,7 @@ export const AdminAuditLogsPage = () => {
         l.entityType.toLowerCase().includes(search.toLowerCase()));
     return (<div className="space-y-6 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Security & Audit Logs</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A255C]">Security & Audit Logs</h1>
         <p className="text-xs text-slate-400 mt-1">
           Immutable chronological ledger recording all critical administrative and authentication operations.
         </p>

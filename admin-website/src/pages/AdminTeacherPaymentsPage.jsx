@@ -104,7 +104,7 @@ export const AdminTeacherPaymentsPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Teacher Compensation & Stipends</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A255C]">Teacher Compensation & Stipends</h1>
           <p className="text-xs text-slate-400 mt-1">
             Free live classes for students are funded by platform administrator compensation. Admin evaluates each class individually (no automated fixed rate).
           </p>

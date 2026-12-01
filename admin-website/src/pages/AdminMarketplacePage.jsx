@@ -32,7 +32,7 @@ export const AdminMarketplacePage = () => {
     };
     return (<div className="space-y-6 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Marketplace Moderation</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A255C]">Marketplace Moderation</h1>
         <p className="text-xs text-slate-400 mt-1">
           Monitor approved listings, enforce quality guidelines, and remove non-compliant items.
         </p>
