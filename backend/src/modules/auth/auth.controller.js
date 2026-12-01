@@ -353,6 +353,8 @@ export const register = async (req, res) => {
                 ideaSummary: eProfile.ideaSummary || eProfile.description || '',
                 targetLaunchTimeline: eProfile.targetLaunchTimeline || '',
                 description: eProfile.description || 'Emerging startup concept awaiting admin verification.',
+                productsServices: eProfile.productsServices || '',
+                operatingLocations: eProfile.operatingLocations || '',
                 problemStatement: eProfile.problemStatement || '',
                 solutionDescription: eProfile.solutionDescription || '',
                 targetMarket: eProfile.targetMarket || '',

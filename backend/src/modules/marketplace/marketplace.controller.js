@@ -286,7 +286,7 @@ export const getBusinessServices = async (req, res) => {
         if (status && status !== 'all') {
             services = services.filter((s) => s.status === status);
         }
-        return res.json({ success: true, data: services });
+        return res.json({ success: true, data: services, services });
     }
     catch (error) {
         return res.status(500).json({ success: false, message: error.message });

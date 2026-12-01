@@ -1,6 +1,8 @@
 import assert from 'assert';
 import { buildApplicantVerificationSummary } from '../src/modules/documents/documents.controller';
 import { getLiveClasses, joinLiveClass, endLiveClass } from '../src/modules/education/education.controller';
+import { getMyBusiness } from '../src/modules/business/business.controller';
+import { getBusinessServices } from '../src/modules/marketplace/marketplace.controller';
 import { dbStore } from '../src/services/storage';
 
 /**
@@ -446,7 +448,81 @@ console.log('\n▶ Test 11: Unified Business Document Requirements (No Duplicate
   assert.strictEqual(returnedClass.meetingUrl, null, 'meetingUrl must be null for completed classes');
   console.log('  ✓ Verified getLiveClasses scrubs meeting links and strips host URLs for ended sessions');
 
-  console.log('\n✅ All 12 Core Integration Tests Passed Successfully!\n');
+  // 13. Business Profile Category & Services Provided Hydration
+  console.log('\n▶ Test 13: Business Profile Category & Services Provided Hydration');
+  {
+    const bizOwnerId = 'biz-profile-test-001';
+    const bizId = 'biz-entity-test-001';
+    const ownerUser = {
+      _id: bizOwnerId,
+      fullName: 'Vikram Builders',
+      roles: ['businessman'],
+      applicationContext: {
+        businessmanProfile: {
+          category: 'Engineering & Architecture',
+          subcategory: 'Structural Engineers',
+          productsServices: 'Structural Audits, Civil Design, Turnkey Consultancy',
+          operatingLocations: 'Bengaluru, Chennai',
+        },
+      },
+    };
+
+    if (!dbStore.collection.businesses) dbStore.collection.businesses = [];
+    if (!dbStore.collection.services) dbStore.collection.services = [];
+
+    dbStore.collection.businesses = dbStore.collection.businesses.filter((b: any) => b._id !== bizId);
+    dbStore.collection.businesses.push({
+      _id: bizId,
+      ownerId: bizOwnerId,
+      roleType: 'businessman',
+      businessName: 'Vikram Engineering Associates',
+      category: '',
+      subcategory: '',
+      productsServices: '',
+      businessType: 'Registered Consultancy',
+    });
+
+    const testServiceId = 'srv-profile-test-001';
+    dbStore.collection.services = dbStore.collection.services.filter((s: any) => s._id !== testServiceId);
+    dbStore.collection.services.push({
+      _id: testServiceId,
+      businessId: bizId,
+      title: 'Structural Load Certification',
+      name: 'Structural Load Certification',
+      category: 'Engineering & Architecture',
+      subcategory: 'Structural Engineers',
+      pricingType: 'fixed',
+      price: 15000,
+      serviceArea: 'Bengaluru Metro',
+      status: 'approved',
+    });
+
+    const reqBiz: any = { query: {}, user: ownerUser };
+    const resBiz = mockRes();
+    await getMyBusiness(reqBiz, resBiz);
+
+    assert.strictEqual(resBiz.statusCode, 200);
+    assert.strictEqual(resBiz.body?.business?.category, 'Engineering & Architecture');
+    assert.strictEqual(resBiz.body?.business?.subcategory, 'Structural Engineers');
+    assert.strictEqual(
+      resBiz.body?.business?.productsServices,
+      'Structural Audits, Civil Design, Turnkey Consultancy'
+    );
+    assert.strictEqual(resBiz.body?.services?.length, 1);
+    assert.strictEqual(resBiz.body?.services?.[0]?.title, 'Structural Load Certification');
+
+    const reqSrv: any = { query: { businessId: bizId }, user: ownerUser };
+    const resSrv = mockRes();
+    await getBusinessServices(reqSrv, resSrv);
+
+    assert.strictEqual(resSrv.statusCode, 200);
+    assert.strictEqual(resSrv.body?.data?.length, 1);
+    assert.strictEqual(resSrv.body?.services?.length, 1);
+    console.log('  ✓ Verified getMyBusiness returns business category, declared offerings, and catalog services');
+    console.log('  ✓ Verified getBusinessServices returns both data and services fields consistently');
+  }
+
+  console.log('\n✅ All 13 Core Integration Tests Passed Successfully!\n');
 })().catch((err) => {
   console.error('❌ Integration test failed:', err);
   process.exit(1);

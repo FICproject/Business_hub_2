@@ -293,7 +293,7 @@ export const BusinessDashboardPage = () => {
 
       try {
         const servRes = await marketplaceApi.getBusinessServices({ businessId: bizId });
-        setServices(servRes.data.services || []);
+        setServices(servRes.data.data || servRes.data.services || []);
       } catch (err) {
         console.error('Error fetching services:', err.message);
       }
@@ -750,9 +750,12 @@ export const BusinessDashboardPage = () => {
         <ProfileModule
           business={business}
           user={user}
+          services={services}
+          products={products}
           isApproved={isApproved}
           docChecklist={docChecklist}
           onEditOpen={() => setEditProfileOpen(true)}
+          onNavigateTab={handleTabChange}
           onRefresh={() => loadDashboardData()}
         />
       )}
@@ -1959,12 +1962,44 @@ const OverviewModule = ({ metrics, requests, connections, business, currentRoleT
 /* -------------------------------------------------------------------------- */
 /* MODULE B: BUSINESS PROFILE                                                 */
 /* -------------------------------------------------------------------------- */
-const ProfileModule = ({ business, user, isApproved, docChecklist, onEditOpen, onRefresh }) => {
+const ProfileModule = ({
+  business,
+  user,
+  services = [],
+  products = [],
+  isApproved,
+  docChecklist,
+  onEditOpen,
+  onNavigateTab,
+  onRefresh,
+}) => {
   const isEntrepreneur =
     business?.roleType === 'entrepreneur' ||
     business?.businessType === 'unregistered_startup' ||
     Boolean(business?.stage || business?.businessModel);
   const addr = business?.address || {};
+
+  const declaredOfferings = (
+    Array.isArray(business?.productsServices)
+      ? business.productsServices
+      : (business?.productsServices || '').split(',')
+  )
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const formatServicePrice = (s) => {
+    if (s.pricingType === 'rfq') return 'Request Quote (RFQ)';
+    if (s.pricingType === 'range' && (s.minPrice || s.maxPrice)) {
+      return `₹${Number(s.minPrice || 0).toLocaleString('en-IN')} - ₹${Number(s.maxPrice || 0).toLocaleString('en-IN')}`;
+    }
+    if (s.pricingType === 'starting_from' && s.price) {
+      return `Starting ₹${Number(s.price).toLocaleString('en-IN')}`;
+    }
+    if (s.price) {
+      return `₹${Number(s.price).toLocaleString('en-IN')}`;
+    }
+    return 'Custom Quote';
+  };
 
   return (
     <div className="space-y-6">
@@ -1972,11 +2007,11 @@ const ProfileModule = ({ business, user, isApproved, docChecklist, onEditOpen, o
       <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-black text-xl shadow-md">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-black text-xl shadow-md shrink-0">
               {business?.businessName?.charAt(0) || 'B'}
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-xl font-black text-navy-950">
                   {business?.businessName || 'My Business'}
                 </h2>
@@ -1988,9 +2023,22 @@ const ProfileModule = ({ business, user, isApproved, docChecklist, onEditOpen, o
                   {business?.verificationStatus || 'Draft'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {business?.category || 'General'} • {business?.subcategory || 'Specialist'}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-100 text-[11px] font-bold">
+                  <Tag className="w-3 h-3 text-blue-600" />
+                  Category: {business?.category || 'General'}
+                </span>
+                {business?.subcategory && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                    {business.subcategory}
+                  </span>
+                )}
+                {business?.businessType && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-100 text-[11px] font-bold">
+                    {business.businessType}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -2005,27 +2053,31 @@ const ProfileModule = ({ business, user, isApproved, docChecklist, onEditOpen, o
 
         {/* Dynamic Fields Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 text-xs">
-          {/* 1. Entity & Category info */}
-          <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
-            <h4 className="font-extrabold uppercase text-slate-400 text-[10px] flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-blue-600" />
-              Entity Classification
+          {/* 1. Business Category & Entity Classification */}
+          <div className="p-4 rounded-2xl bg-blue-50/40 border border-blue-100/80 space-y-3">
+            <h4 className="font-extrabold uppercase text-blue-900 text-[10px] flex items-center gap-1.5">
+              <Tag className="w-3.5 h-3.5 text-blue-600" />
+              Business Category &amp; Classification
             </h4>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div>
-                <span className="text-slate-400 block text-[10px]">
-                  Business / Entity Type
+                <span className="text-slate-400 block text-[10px]">Primary Business Category</span>
+                <span className="font-extrabold text-navy-950 text-sm block">
+                  {business?.category || 'Not Specified'}
                 </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px]">Subcategory / Specialization</span>
+                <span className="font-bold text-slate-800">
+                  {business?.subcategory || 'General'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px]">Business / Entity Type</span>
                 <span className="font-bold text-navy-950">{business?.businessType || 'Standard Registered'}</span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px]">Category & Subcategory</span>
-                <span className="font-bold text-navy-950">
-                  {business?.category || 'N/A'} • {business?.subcategory || 'N/A'}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-[10px]">Operating Since / Created</span>
+                <span className="text-slate-400 block text-[10px]">Registered On</span>
                 <span className="font-bold text-navy-950">
                   {business?.createdAt ? new Date(business.createdAt).toLocaleDateString() : 'N/A'}
                 </span>
@@ -2033,70 +2085,64 @@ const ProfileModule = ({ business, user, isApproved, docChecklist, onEditOpen, o
             </div>
           </div>
 
-          {/* 2. Operations & Innovation */}
-          {isEntrepreneur ? (
-            <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-3">
-              <h4 className="font-extrabold uppercase text-indigo-900 text-[10px] flex items-center gap-1.5">
-                <Rocket className="w-3.5 h-3.5 text-indigo-600" />
-                Startup Innovation Metrics
-              </h4>
-              <div className="space-y-1.5">
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Startup Stage</span>
-                  <span className="font-bold text-navy-950">{business?.stage || 'Ideation / Concept'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Business Model</span>
-                  <span className="font-bold text-navy-950">{business?.businessModel || 'B2B / SaaS'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Target Market</span>
-                  <span className="font-bold text-navy-950">{business?.targetMarket || 'Pan-India Enterprise'}</span>
-                </div>
+          {/* 2. Operations, Trade & Startup Metrics */}
+          <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
+            <h4 className="font-extrabold uppercase text-slate-500 text-[10px] flex items-center gap-1.5">
+              <Briefcase className="w-3.5 h-3.5 text-blue-600" />
+              Operations &amp; Service Coverage
+            </h4>
+            <div className="space-y-2">
+              <div>
+                <span className="text-slate-400 block text-[10px]">Operating Locations</span>
+                <span className="font-bold text-navy-950">
+                  {Array.isArray(business?.operatingLocations)
+                    ? business.operatingLocations.join(', ')
+                    : business?.operatingLocations || 'Regional / Pan-India'}
+                </span>
               </div>
-            </div>
-          ) : (
-            <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
-              <h4 className="font-extrabold uppercase text-slate-400 text-[10px] flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5 text-blue-600" />
-                Trade & Operations
-              </h4>
-              <div className="space-y-1.5">
+              {isEntrepreneur ? (
+                <>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Startup Stage &amp; Model</span>
+                    <span className="font-bold text-navy-950">
+                      {business?.stage || 'Concept'} • {business?.businessModel || 'B2B / B2C'}
+                    </span>
+                  </div>
+                  {business?.targetMarket && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Target Market</span>
+                      <span className="font-bold text-navy-950">{business.targetMarket}</span>
+                    </div>
+                  )}
+                </>
+              ) : (
                 <div>
                   <span className="text-slate-400 block text-[10px]">GST / Tax Identification</span>
                   <span className="font-bold text-navy-950">{business?.taxId || 'Submitted on Verification'}</span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Operating Locations</span>
-                  <span className="font-bold text-navy-950">
-                    {Array.isArray(business?.operatingLocations)
-                      ? business.operatingLocations.join(', ')
-                      : business?.operatingLocations || 'Regional Hub'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Website / Online Presence</span>
-                  <span className="font-bold text-blue-600 truncate block">
-                    {business?.website ? (
-                      <a href={business.website} target="_blank" rel="noreferrer" className="hover:underline">
-                        {business.website}
-                      </a>
-                    ) : (
-                      'N/A'
-                    )}
-                  </span>
-                </div>
+              )}
+              <div>
+                <span className="text-slate-400 block text-[10px]">Website / Online Presence</span>
+                <span className="font-bold text-blue-600 truncate block">
+                  {business?.website ? (
+                    <a href={business.website} target="_blank" rel="noreferrer" className="hover:underline">
+                      {business.website}
+                    </a>
+                  ) : (
+                    'N/A'
+                  )}
+                </span>
               </div>
             </div>
-          )}
+          </div>
 
           {/* 3. Official Contact & Address */}
           <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
-            <h4 className="font-extrabold uppercase text-slate-400 text-[10px] flex items-center gap-1.5">
+            <h4 className="font-extrabold uppercase text-slate-500 text-[10px] flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-blue-600" />
-              Headquarters & Contact
+              Headquarters &amp; Contact
             </h4>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div>
                 <span className="text-slate-400 block text-[10px]">Official Address</span>
                 <span className="font-bold text-navy-950">
@@ -2107,7 +2153,7 @@ const ProfileModule = ({ business, user, isApproved, docChecklist, onEditOpen, o
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px]">Official Phone & Email</span>
+                <span className="text-slate-400 block text-[10px]">Official Phone &amp; Email</span>
                 <span className="font-bold text-navy-950 block">{business?.phone || 'N/A'}</span>
                 <span className="text-slate-500 block truncate">{business?.email || 'N/A'}</span>
               </div>
@@ -2118,42 +2164,170 @@ const ProfileModule = ({ business, user, isApproved, docChecklist, onEditOpen, o
         {/* Overview Description */}
         <div className="space-y-2">
           <h4 className="font-extrabold uppercase text-slate-400 text-[10px]">
-            Business Description & Overview
+            Business Description &amp; Overview
           </h4>
           <p className="text-xs text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-100 leading-relaxed whitespace-pre-line">
             {business?.description || 'No description entered yet. Click "Edit Profile Details" to add your company story.'}
           </p>
         </div>
 
-        {/* Products and Services Tags */}
+        {/* Core Services & Offerings Summary Tags */}
         <div className="space-y-2">
-          <h4 className="font-extrabold uppercase text-slate-400 text-[10px]">Products & Services Handled</h4>
+          <div className="flex items-center justify-between">
+            <h4 className="font-extrabold uppercase text-slate-400 text-[10px]">
+              Core Services &amp; Capabilities Declared
+            </h4>
+            <button
+              type="button"
+              onClick={onEditOpen}
+              className="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1"
+            >
+              <Edit3 className="w-3 h-3" /> Update Offerings
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
-            {(Array.isArray(business?.productsServices)
-              ? business.productsServices
-              : (business?.productsServices || '').split(',')
-            )
-              .map((p) => p.trim())
-              .filter(Boolean).length === 0 ? (
-              <span className="text-xs text-slate-400 italic">No products or services listed.</span>
+            {declaredOfferings.length === 0 ? (
+              <span className="text-xs text-slate-400 italic">
+                No summary services/offerings entered yet. Click &quot;Update Offerings&quot; to list your core services.
+              </span>
             ) : (
-              (Array.isArray(business?.productsServices)
-                ? business.productsServices
-                : (business?.productsServices || '').split(',')
-              )
-                .map((p) => p.trim())
-                .filter(Boolean)
-                .map((tag, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 text-xs font-bold"
-                  >
-                    {tag}
-                  </span>
-                ))
+              declaredOfferings.map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 text-xs font-bold"
+                >
+                  {tag}
+                </span>
+              ))
             )}
           </div>
         </div>
+      </div>
+
+      {/* Services Provided Catalog Card */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-black text-navy-950 uppercase tracking-wider flex items-center gap-2">
+              <Layers className="w-4 h-4 text-blue-600" />
+              Services Provided ({services.length})
+            </h3>
+            <p className="text-xs text-slate-500">
+              Detailed service offerings, categories, pricing, and coverage areas listed by your business
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {products.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab && onNavigateTab('products')}
+                className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
+              >
+                Products ({products.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigateTab && onNavigateTab('products')}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 font-extrabold text-xs shadow-sm transition-colors"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>Manage / Add Services</span>
+            </button>
+          </div>
+        </div>
+
+        {services.length === 0 ? (
+          <div className="py-8 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-2.5">
+            <Store className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-xs font-bold text-navy-950">No detailed service packages published yet</p>
+            <p className="text-[11px] text-slate-500 max-w-md mx-auto">
+              Add detailed service listings with rates, service area, and estimated turnaround time so customers and admins can discover everything your business provides.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigateTab && onNavigateTab('products')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              Go to Products &amp; Services
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {services.map((srv) => (
+              <div
+                key={srv._id}
+                className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70 hover:border-blue-200 transition-colors space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-800">
+                        {srv.category || business?.category || 'Service'}
+                      </span>
+                      {srv.subcategory && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                          {srv.subcategory}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="font-extrabold text-sm text-navy-950">{srv.title || srv.name}</h4>
+                  </div>
+
+                  <span
+                    className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full shrink-0 ${
+                      srv.status === 'approved'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : srv.status === 'inactive'
+                        ? 'bg-slate-200 text-slate-600'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {srv.availability || srv.status || 'Active'}
+                  </span>
+                </div>
+
+                {srv.description && (
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">{srv.description}</p>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/60 text-[11px]">
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Pricing</span>
+                    <span className="font-extrabold text-emerald-700">{formatServicePrice(srv)}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Service Area</span>
+                    <span className="font-bold text-navy-950 truncate block">
+                      {srv.serviceArea || srv.locations || 'Regional'}
+                    </span>
+                  </div>
+                  {srv.estimatedCompletionTime && (
+                    <div className="col-span-2">
+                      <span className="text-slate-400 text-[10px]">Turnaround: </span>
+                      <span className="font-semibold text-slate-700">{srv.estimatedCompletionTime}</span>
+                    </div>
+                  )}
+                </div>
+
+                {Array.isArray(srv.specifications) && srv.specifications.filter(Boolean).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {srv.specifications.filter(Boolean).slice(0, 4).map((spec, i) => (
+                      <span
+                        key={i}
+                        className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-semibold text-slate-600"
+                      >
+                        {spec}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Verification Documents Panel */}

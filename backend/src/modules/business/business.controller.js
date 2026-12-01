@@ -16,7 +16,29 @@ export const getMyBusiness = async (req, res) => {
         if (!business) {
             business = allMyBusinesses[0];
         }
-        return res.json({ success: true, business, businesses: allMyBusinesses });
+
+        // Hydrate any missing category / services details from user's applicationContext if not yet populated
+        const ctxProfile = req.user.applicationContext?.businessmanProfile || req.user.applicationContext?.entrepreneurProfile || {};
+        const hydratedBusiness = {
+            ...business,
+            category: business.category || ctxProfile.category || 'General',
+            subcategory: business.subcategory || ctxProfile.subcategory || 'General',
+            productsServices:
+                (Array.isArray(business.productsServices) ? business.productsServices.length > 0 : Boolean(business.productsServices))
+                    ? business.productsServices
+                    : (ctxProfile.productsServices || ''),
+            operatingLocations: business.operatingLocations || ctxProfile.operatingLocations || '',
+        };
+
+        const myBizIds = allMyBusinesses.map((b) => b._id);
+        const myServices = (dbStore.collection.services || []).filter((s) => myBizIds.includes(s.businessId));
+
+        return res.json({
+            success: true,
+            business: hydratedBusiness,
+            businesses: allMyBusinesses,
+            services: myServices,
+        });
     }
     catch (error) {
         return res.status(500).json({ success: false, message: error.message });

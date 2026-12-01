@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Mail, Phone, Lock, ShieldCheck, CheckCircle2, AlertCircle, Save, Eye, EyeOff, } from 'lucide-react';
+import { Mail, Phone, Lock, ShieldCheck, CheckCircle2, AlertCircle, Save, Eye, EyeOff, Building2, Tag, Layers, ArrowRight } from 'lucide-react';
 import { updateUser } from '../../store';
-import { usersApi } from '../../services/api';
+import { usersApi, businessApi, marketplaceApi } from '../../services/api';
 import { ProfileCompletion } from '../../components/dashboard/ProfileCompletion';
 export const ProfilePage = () => {
     const { user } = useSelector((state) => state.auth);
@@ -41,6 +41,28 @@ export const ProfilePage = () => {
     const [passwordSuccess, setPasswordSuccess] = useState(null);
     const [passwordError, setPasswordError] = useState(null);
     const [passwordLoading, setPasswordLoading] = useState(false);
+
+    const isBusinessUser = user?.roles?.some((r) => ['businessman', 'entrepreneur', 'business'].includes(r));
+    const [businessInfo, setBusinessInfo] = useState(null);
+    const [businessServices, setBusinessServices] = useState([]);
+
+    useEffect(() => {
+        if (!isBusinessUser) return;
+        businessApi.getMyBusiness()
+            .then((res) => {
+                if (res.data?.success && res.data.business) {
+                    setBusinessInfo(res.data.business);
+                    if (Array.isArray(res.data.services)) {
+                        setBusinessServices(res.data.services);
+                    } else {
+                        marketplaceApi.getBusinessServices({ businessId: res.data.business._id })
+                            .then((srvRes) => setBusinessServices(srvRes.data?.data || srvRes.data?.services || []))
+                            .catch(() => {});
+                    }
+                }
+            })
+            .catch(() => {});
+    }, [isBusinessUser]);
     const handleUpdateProfile = async (e) => {
         e.preventDefault();
         setProfileError(null);
@@ -183,6 +205,112 @@ export const ProfilePage = () => {
 
         {/* Right Column: Profile Edit Form & Password Change */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Business Category & Services Summary (Visible for Business Accounts) */}
+          {isBusinessUser && businessInfo && (
+            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h3 className="text-lg font-extrabold text-navy-950 flex items-center gap-2">
+                    <Building2 className="w-5 h-5 text-blue-600" />
+                    {businessInfo.businessName || 'Business Profile'}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Business Category &amp; Services Provided
+                  </p>
+                </div>
+                <Link
+                  to="/dashboard/business?tab=profile"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm"
+                >
+                  <span>Full Business Profile</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-100">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                    <Tag className="w-3 h-3 text-blue-600" /> Category
+                  </span>
+                  <p className="font-extrabold text-navy-950 mt-1">{businessInfo.category || 'General'}</p>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Subcategory</span>
+                  <p className="font-bold text-navy-950 mt-1">{businessInfo.subcategory || 'General'}</p>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Entity Type</span>
+                  <p className="font-bold text-navy-950 mt-1">{businessInfo.businessType || 'Registered Enterprise'}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Declared Services &amp; Offerings
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(Array.isArray(businessInfo.productsServices)
+                    ? businessInfo.productsServices
+                    : (businessInfo.productsServices || '').split(',')
+                  )
+                    .map((s) => s.trim())
+                    .filter(Boolean).length === 0 ? (
+                    <span className="text-xs text-slate-400 italic">No summary offerings listed.</span>
+                  ) : (
+                    (Array.isArray(businessInfo.productsServices)
+                      ? businessInfo.productsServices
+                      : (businessInfo.productsServices || '').split(',')
+                    )
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                      .map((tag, i) => (
+                        <span
+                          key={i}
+                          className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 text-xs font-bold"
+                        >
+                          {tag}
+                        </span>
+                      ))
+                  )}
+                </div>
+              </div>
+
+              {businessServices.length > 0 && (
+                <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-blue-600" />
+                    Published Services Catalog ({businessServices.length})
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {businessServices.map((srv) => (
+                      <div key={srv._id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-extrabold text-navy-950 truncate">{srv.title || srv.name}</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 shrink-0">
+                            {srv.category || businessInfo.category}
+                          </span>
+                        </div>
+                        {srv.description && (
+                          <p className="text-[11px] text-slate-500 line-clamp-2">{srv.description}</p>
+                        )}
+                        <div className="flex items-center justify-between pt-1 text-[11px]">
+                          <span className="font-extrabold text-emerald-700">
+                            {srv.pricingType === 'rfq'
+                              ? 'Request Quote'
+                              : srv.price
+                              ? `₹${Number(srv.price).toLocaleString('en-IN')}`
+                              : 'Custom Quote'}
+                          </span>
+                          <span className="text-slate-400">{srv.serviceArea || srv.locations || 'Regional'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Main Edit Form */}
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
             <div className="border-b border-slate-100 pb-4">
