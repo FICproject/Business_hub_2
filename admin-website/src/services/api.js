@@ -95,5 +95,9 @@ export const adminApi = {
     deleteDocumentRequirement: (id) => api.delete(`/documents/requirements/${id}`),
     // Direct login
     login: (data) => api.post('/auth/login', data),
+    // Subscription Management & Pricing
+    getSubscriptionsOverview: () => api.get('/subscriptions/admin/overview'),
+    updateSubscriptionPricing: (data) => api.put('/subscriptions/admin/pricing', data),
+    runSubscriptionLifecycleSweep: () => api.post('/subscriptions/admin/run-lifecycle-check'),
 };
 export default api;

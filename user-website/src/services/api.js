@@ -187,6 +187,16 @@ export const paymentsApi = {
     getMyPayments: () => api.get('/payments/my'),
 };
 
+export const subscriptionsApi = {
+    getPricing: () => api.get('/subscriptions/pricing'),
+    getMySubscription: () => api.get('/subscriptions/me'),
+    initiate: (data) => api.post('/subscriptions/initiate', data),
+    verify: (data) => api.post('/subscriptions/verify', data),
+    cancel: (data) => api.post('/subscriptions/cancel', data),
+    initiateReactivation: (data) => api.post('/subscriptions/reactivate', data),
+    verifyReactivation: (data) => api.post('/subscriptions/reactivate/verify', data),
+};
+
 export const uploadApi = {
     uploadFile: (file, folder = 'media') => {
         const formData = new FormData();

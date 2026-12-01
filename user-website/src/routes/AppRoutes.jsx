@@ -33,6 +33,7 @@ import { TeacherDashboardPage } from '../pages/teacher/TeacherDashboardPage';
 import { BusinessDashboardPage } from '../pages/business/BusinessDashboardPage';
 import { NormalUserDashboardPage } from '../pages/user/NormalUserDashboardPage';
 import { ProfilePage } from '../pages/profile/ProfilePage';
+import { SubscriptionPage } from '../pages/subscription/SubscriptionPage';
 import { SavedItemsView } from '../components/dashboard/SavedItemsView';
 export const AppRoutes = () => {
     return (<Routes>
@@ -75,6 +76,7 @@ export const AppRoutes = () => {
         <Route path="business/*" element={<BusinessDashboardPage />}/>
         <Route path="user/*" element={<NormalUserDashboardPage />}/>
         <Route path="profile" element={<ProfilePage />}/>
+        <Route path="subscription" element={<SubscriptionPage />}/>
         <Route path="saved" element={<SavedItemsView />}/>
         <Route path="admin" element={<Navigate to="http://localhost:3001" replace/>}/>
       </Route>

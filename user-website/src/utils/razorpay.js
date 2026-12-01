@@ -127,3 +127,79 @@ export const startRazorpayPayment = async ({
     if (onFailure) onFailure(error);
   }
 };
+
+/**
+ * Open Razorpay Recurring Subscription & Mandate Authorization Checkout
+ * Uses subscription_id (NOT order_id) so Razorpay collects upfront ₹99 AND registers recurring mandate.
+ */
+export const startRazorpaySubscriptionCheckout = async ({
+  checkout,
+  user = {},
+  description = 'Business Hub Membership (₹99 First 12 Months, then ₹99/month)',
+  onAuthorize,
+  onFailure,
+}) => {
+  try {
+    if (!checkout?.subscriptionId) {
+      throw new Error('Missing Razorpay subscription ID for authorization.');
+    }
+
+    // Mock / local test fallback when Razorpay test/live keys are not active
+    if (checkout.isMock) {
+      await onAuthorize({
+        razorpaySubscriptionId: checkout.subscriptionId,
+        razorpayPaymentId: `pay_mock_sub_${Date.now()}`,
+        razorpaySignature: `sig_mock_sub_${Date.now()}`,
+        paymentMethod: 'upi_autopay_mock',
+        mandateReference: `mandate_${checkout.subscriptionId}`,
+      });
+      return;
+    }
+
+    const isLoaded = await loadRazorpayScript();
+    if (!isLoaded) {
+      throw new Error('Could not load Razorpay SDK. Please check your internet connection.');
+    }
+
+    const options = {
+      key: checkout.keyId,
+      subscription_id: checkout.subscriptionId,
+      name: 'Business Hub',
+      description,
+      image: '/favicon.ico',
+      prefill: {
+        name: user?.fullName || '',
+        email: user?.email || '',
+        contact: user?.mobile || '',
+      },
+      theme: {
+        color: '#0d5c4d',
+      },
+      handler: async (response) => {
+        try {
+          await onAuthorize({
+            razorpaySubscriptionId: response.razorpay_subscription_id || checkout.subscriptionId,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+        } catch (err) {
+          if (onFailure) onFailure(err);
+        }
+      },
+      modal: {
+        ondismiss: () => {
+          if (onFailure) onFailure(new Error('Subscription authorization window was closed.'));
+        },
+      },
+    };
+
+    const rzp = new window.Razorpay(options);
+    rzp.on('payment.failed', (response) => {
+      if (onFailure) onFailure(new Error(response.error?.description || 'Subscription payment failed.'));
+    });
+    rzp.open();
+  } catch (error) {
+    console.error('[Razorpay Subscription Checkout Error]:', error);
+    if (onFailure) onFailure(error);
+  }
+};

@@ -271,6 +271,51 @@ export const EducationCategory = mongoose.models.EducationCategory || mongoose.m
   isActive: { type: Boolean, default: true, index: true },
 }));
 
+// 35. Payment Model
+export const Payment = mongoose.models.Payment || mongoose.model('Payment', createSchema({
+  userId: { type: String, index: true },
+  razorpayOrderId: { type: String, index: true },
+  razorpayPaymentId: { type: String, index: true },
+  status: { type: String, default: 'paid', index: true },
+}));
+
+// 36. Subscription Pricing Config Model
+export const SubscriptionConfig = mongoose.models.SubscriptionConfig || mongoose.model('SubscriptionConfig', createSchema({
+  isActive: { type: Boolean, default: true, index: true },
+  version: { type: Number, default: 1 },
+  effectiveDate: { type: String },
+}));
+
+// 37. Subscription Pricing History Model
+export const SubscriptionPricingHistory = mongoose.models.SubscriptionPricingHistory || mongoose.model('SubscriptionPricingHistory', createSchema({
+  configId: { type: String, index: true },
+  version: { type: Number },
+  changedAt: { type: String },
+}));
+
+// 38. User Subscription Model (Unified per user across all roles)
+export const Subscription = mongoose.models.Subscription || mongoose.model('Subscription', createSchema({
+  userId: { type: String, required: true, index: true },
+  status: { type: String, default: 'Pending', index: true },
+  billingPhase: { type: String, default: 'introductory', index: true },
+  autoRenewEnabled: { type: Boolean, default: false },
+  'razorpay.subscriptionId': { type: String, index: true },
+}));
+
+// 39. Subscription Billing Transactions Model
+export const SubscriptionTransaction = mongoose.models.SubscriptionTransaction || mongoose.model('SubscriptionTransaction', createSchema({
+  subscriptionId: { type: String, required: true, index: true },
+  userId: { type: String, required: true, index: true },
+  razorpayPaymentId: { type: String, index: true },
+  status: { type: String, default: 'paid', index: true },
+}));
+
+// 40. Processed Webhook Events (Idempotency) Model
+export const ProcessedWebhookEvent = mongoose.models.ProcessedWebhookEvent || mongoose.model('ProcessedWebhookEvent', createSchema({
+  eventKey: { type: String, required: true, unique: true, index: true },
+  event: { type: String, index: true },
+}));
+
 // Model Registry Dictionary
 export const modelsMap = {
   users: User,
@@ -284,6 +329,12 @@ export const modelsMap = {
   services: Service,
   orders: Order,
   carts: Cart,
+  payments: Payment,
+  subscriptionConfigs: SubscriptionConfig,
+  subscriptionPricingHistory: SubscriptionPricingHistory,
+  subscriptions: Subscription,
+  subscriptionTransactions: SubscriptionTransaction,
+  processedWebhookEvents: ProcessedWebhookEvent,
   courses: Course,
   enrollments: Enrollment,
   liveClasses: LiveClass,

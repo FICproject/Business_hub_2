@@ -3,6 +3,7 @@ import { config } from './config';
 import { connectDB } from './config/db';
 import { seedData } from './utils/seed';
 import { dbStore } from './services/storage';
+import { runSubscriptionLifecycleSweep } from './modules/subscriptions/subscriptions.controller';
 const startServer = async () => {
     // Connect directly to MongoDB Atlas
     await connectDB();
@@ -13,6 +14,15 @@ const startServer = async () => {
     if (!adminExists) {
         await seedData();
     }
+    // Initial subscription lifecycle check & periodic sweep (every 6 hours)
+    runSubscriptionLifecycleSweep();
+    setInterval(() => {
+        try {
+            runSubscriptionLifecycleSweep();
+        } catch (err) {
+            console.error('[Subscription Sweep Error]:', err.message);
+        }
+    }, 6 * 60 * 60 * 1000);
     app.listen(config.port, () => {
         console.log(`====================================================`);
         console.log(`   BUSINESS HUB UNIFIED API SERVER`);

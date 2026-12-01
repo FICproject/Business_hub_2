@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Home, Users, Building2, ShoppingCart, ShoppingBag, GraduationCap, BookOpen, Video, FileText, FolderTree, AlertTriangle, UserCheck, Briefcase, Share2, DollarSign, FileBarChart, Settings, Headphones, Search, Bell, ChevronDown, ChevronRight, Menu, X, LogOut, Rocket, User, Clock, Ban, ShieldCheck, Handshake, Layers, } from 'lucide-react';
+import { Home, Users, Building2, ShoppingCart, ShoppingBag, GraduationCap, BookOpen, Video, FileText, FolderTree, AlertTriangle, UserCheck, Briefcase, Share2, DollarSign, FileBarChart, Settings, Headphones, Search, Bell, ChevronDown, ChevronRight, Menu, X, LogOut, Rocket, User, Clock, Ban, ShieldCheck, Handshake, Layers, CreditCard, } from 'lucide-react';
 import { adminLogout } from '../store';
 export const AdminLayout = () => {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -68,6 +68,7 @@ export const AdminLayout = () => {
         { label: 'Orders', path: '/orders', icon: ShoppingBag },
     ];
     const secondaryNavItems = [
+        { label: 'Subscriptions', path: '/subscriptions', icon: CreditCard },
         { label: 'Teachers & Payments', path: '/teacher-payments', icon: UserCheck },
         { label: 'Jobs', path: '/jobs', icon: Briefcase },
         { label: 'Referrals', path: '/referrals', icon: Share2 },

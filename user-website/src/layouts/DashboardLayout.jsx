@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Store, LayoutDashboard, GraduationCap, Video, FileText, Briefcase, ShoppingBag, Share2, Bell, User, Settings, LogOut, PlusCircle, Clock, DollarSign, ShieldCheck, CheckCircle, Menu, X, Search, Bookmark, Calendar, Users as UsersIcon, Award, Layers, } from 'lucide-react';
+import { Store, LayoutDashboard, GraduationCap, Video, FileText, Briefcase, ShoppingBag, Share2, Bell, User, Settings, LogOut, PlusCircle, Clock, DollarSign, ShieldCheck, CheckCircle, Menu, X, Search, Bookmark, Calendar, Users as UsersIcon, Award, Layers, CreditCard, } from 'lucide-react';
 import { logout, setActiveRole, setNotifications, updateUser } from '../store';
 import { notificationsApi, authApi } from '../services/api';
 import { ConfirmationModal } from '../components/dashboard/ConfirmationModal';
@@ -70,6 +70,7 @@ export const DashboardLayout = () => {
         { label: 'Events', tab: 'events', icon: Calendar },
         { label: 'Saved Items', tab: 'saved', icon: Bookmark },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
+        { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
         { label: 'My Profile', path: '/dashboard/profile', icon: User },
         { label: 'Settings', path: '/dashboard/profile?tab=settings', icon: Settings },
     ];
@@ -86,6 +87,7 @@ export const DashboardLayout = () => {
         { label: 'Notifications', tab: 'notifications', icon: Bell },
         { label: 'Community', tab: 'community', icon: UsersIcon },
         { label: 'Events', tab: 'events', icon: Calendar },
+        { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
         { label: 'My Profile', path: '/dashboard/profile', icon: User },
         { label: 'Settings', path: '/dashboard/profile?tab=settings', icon: Settings },
     ];
@@ -98,6 +100,7 @@ export const DashboardLayout = () => {
         { label: 'Business Connections', tab: 'connections', icon: UsersIcon },
         { label: 'Products & Services', tab: 'products', icon: Store },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
+        { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
         { label: 'Settings', tab: 'settings', icon: Settings },
     ];
     // 4. GENERAL USER NAVIGATION
@@ -114,6 +117,7 @@ export const DashboardLayout = () => {
         { label: 'Shared Links', tab: 'sharing', icon: Share2 },
         { label: 'Community', tab: 'community', icon: UsersIcon },
         { label: 'Events', tab: 'events', icon: Calendar },
+        { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
         { label: 'Settings', path: '/dashboard/profile?tab=settings', icon: Settings },
     ];
     let currentNav = studentNav;
@@ -169,7 +173,11 @@ export const DashboardLayout = () => {
         ? isTeacherApproved
         : true;
 
-    const isApprovalGated = isVerifiableRole && !isRoleApproved;
+    const isApprovalGated =
+        isVerifiableRole &&
+        !isRoleApproved &&
+        location.pathname !== '/dashboard/subscription' &&
+        location.pathname !== '/dashboard/profile';
 
     // Distinct portal tabs: combine businessman & entrepreneur into a single 'business' portal
     const availablePortals = React.useMemo(() => {
@@ -444,6 +452,10 @@ export const DashboardLayout = () => {
                   <Link to="/dashboard/profile" onClick={() => setProfileDropdownOpen(false)} className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
                     <User className="w-4 h-4 text-slate-400"/>
                     My Profile
+                  </Link>
+                  <Link to="/dashboard/subscription" onClick={() => setProfileDropdownOpen(false)} className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
+                    <CreditCard className="w-4 h-4 text-teal-600"/>
+                    Subscription &amp; Billing
                   </Link>
                   <Link to="/dashboard/saved" onClick={() => setProfileDropdownOpen(false)} className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
                     <Bookmark className="w-4 h-4 text-slate-400"/>

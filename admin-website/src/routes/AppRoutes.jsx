@@ -21,6 +21,7 @@ import { AdminConnectionsPage } from '../pages/AdminConnectionsPage';
 import { AdminCategoriesPage } from '../pages/AdminCategoriesPage';
 import { AdminQuotationsPage } from '../pages/AdminQuotationsPage';
 import { AdminQuotationDetailsPage } from '../pages/AdminQuotationDetailsPage';
+import { AdminSubscriptionsPage } from '../pages/AdminSubscriptionsPage';
 const ProtectedAdminRoute = ({ children }) => {
     const { isAuthenticated } = useSelector((state) => state.adminAuth);
     if (!isAuthenticated) {
@@ -95,6 +96,7 @@ export const AppRoutes = () => {
         <Route path="reports/referrals" element={<AdminReportsPage initialTab="referrals"/>}/>
 
         <Route path="teacher-payments" element={<AdminTeacherPaymentsPage />}/>
+        <Route path="subscriptions" element={<AdminSubscriptionsPage />}/>
         <Route path="jobs" element={<AdminJobsPage />}/>
         <Route path="referrals" element={<AdminReferralsPage />}/>
         <Route path="audit-logs" element={<AdminAuditLogsPage />}/>

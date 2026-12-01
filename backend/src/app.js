@@ -17,6 +17,7 @@ import documentsRoutes from './modules/documents/documents.routes';
 import quotationsRoutes from './modules/quotations/quotations.routes';
 import uploadRoutes from './modules/upload/upload.routes';
 import paymentsRoutes from './modules/payments/payments.routes';
+import subscriptionsRoutes from './modules/subscriptions/subscriptions.routes';
 import { seedData } from './utils/seed';
 import { dbStore } from './services/storage';
 const app = express();
@@ -24,9 +25,14 @@ const app = express();
 app.use(cors({
     origin: '*', // Allow frontend development ports (3000, 3001, 5173, etc.)
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Razorpay-Signature', 'X-Razorpay-Event-Id'],
 }));
-app.use(express.json({ limit: '20mb' }));
+app.use(express.json({
+    limit: '20mb',
+    verify: (req, res, buf) => {
+        req.rawBody = buf.toString('utf8');
+    },
+}));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 // Static uploads directory
 app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
@@ -73,6 +79,7 @@ app.use('/api/categories', categoriesRoutes);
 app.use('/api/documents', documentsRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/payments', paymentsRoutes);
+app.use('/api/subscriptions', subscriptionsRoutes);
 app.use('/api/search', (req, res, next) => {
     req.url = `/search${req.url === '/' ? '' : req.url}`;
     usersRoutes(req, res, next);
