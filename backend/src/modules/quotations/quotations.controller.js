@@ -219,6 +219,7 @@ export const getMyQuotationRequests = async (req, res) => {
       success: true,
       count: requests.length,
       data: requests,
+      requests,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -647,8 +648,16 @@ export const getBusinessInvitations = async (req, res) => {
     }
 
     let invitations = (dbStore.collection.quotationInvitations || []).filter((inv) =>
-      myBizIds.includes(inv.businessId)
+      myBizIds.includes(inv.businessId) || inv.ownerId === req.user._id
     );
+
+    // Deduplicate invitations per requestId for the same business owner (e.g. unified businessman+entrepreneur profiles)
+    const seenRequestIds = new Set();
+    invitations = invitations.filter((inv) => {
+      if (seenRequestIds.has(inv.requestId)) return false;
+      seenRequestIds.add(inv.requestId);
+      return true;
+    });
 
     if (status && status !== 'all') {
       invitations = invitations.filter((inv) => inv.status === status);
@@ -1114,13 +1123,16 @@ export const inviteCompaniesToRequest = async (req, res) => {
     }
 
     businessIds.forEach((bizId) => {
-      // Prevent duplicate invitations
+      const biz = (dbStore.collection.businesses || []).find((b) => b._id === bizId);
+      if (!biz) return;
+
+      // Prevent duplicate invitations for the same business or same owner
       const exists = dbStore.collection.quotationInvitations.some(
-        (inv) => inv.requestId === id && inv.businessId === bizId
+        (inv) =>
+          inv.requestId === id &&
+          (inv.businessId === bizId || (biz.ownerId && inv.ownerId === biz.ownerId))
       );
       if (!exists) {
-        const biz = (dbStore.collection.businesses || []).find((b) => b._id === bizId);
-        if (biz) {
           const invId = generateInvitationId();
           const inv = {
             _id: invId,
@@ -1149,7 +1161,6 @@ export const inviteCompaniesToRequest = async (req, res) => {
             'info',
             `/dashboard/business?tab=quotations`
           );
-        }
       }
     });
 

@@ -47,7 +47,7 @@ export const RequesterQuotationsModule = () => {
       setLoading(true);
       const res = await quotationsApi.getMyRequests();
       if (res.data?.success) {
-        setRequests(res.data.requests || []);
+        setRequests(res.data.data || res.data.requests || []);
       }
     } catch (err) {
       console.error('Error loading my quotation requests:', err);

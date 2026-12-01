@@ -530,7 +530,7 @@ export const BusinessQuotationsModule = ({ business, isApproved }) => {
                 </button>
 
                 <div className="flex items-center gap-2">
-                  {inv.status === 'pending' && (
+                  {(inv.status === 'pending' || inv.status === 'sent' || inv.status === 'accepted') && (
                     <>
                       <button
                         type="button"
