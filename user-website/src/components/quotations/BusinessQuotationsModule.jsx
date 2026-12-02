@@ -98,7 +98,8 @@ export const BusinessQuotationsModule = ({ business, isApproved }) => {
       if (activeSubTab === 'received') matchesTab = true;
       else if (activeSubTab === 'pending') matchesTab = inv.status === 'pending' || inv.status === 'sent';
       else if (activeSubTab === 'submitted') matchesTab = inv.status === 'submitted' || inv.status === 'accepted';
-      else if (activeSubTab === 'accepted') matchesTab = inv.status === 'selected' || inv.status === 'accepted';
+      else if (activeSubTab === 'accepted')
+        matchesTab = inv.status === 'selected' || inv.status === 'accepted' || inv.quotation?.status === 'selected';
       else if (activeSubTab === 'rejected') matchesTab = inv.status === 'rejected';
       else if (activeSubTab === 'expired') matchesTab = inv.status === 'expired';
 
@@ -352,7 +353,7 @@ export const BusinessQuotationsModule = ({ business, isApproved }) => {
           {
             key: 'accepted',
             label: 'Accepted / Awarded',
-            count: invitations.filter((i) => i.status === 'selected' || i.status === 'accepted').length,
+            count: invitations.filter((i) => i.status === 'selected' || i.status === 'accepted' || i.quotation?.status === 'selected').length,
           },
           {
             key: 'rejected',

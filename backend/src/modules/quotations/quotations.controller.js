@@ -381,6 +381,7 @@ export const getRequesterVisibleQuotations = async (req, res) => {
       selectionMode: request.selectionMode,
       selectedQuotationId: request.selectedQuotationId,
       data: visibleQuotations,
+      quotations: visibleQuotations,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -670,8 +671,15 @@ export const getBusinessInvitations = async (req, res) => {
         (q) => q.invitationId === inv._id
       );
 
+      const effectiveStatus =
+        submittedQuote?.status === 'selected' ||
+        (reqDoc?.selectedQuotationId && submittedQuote && reqDoc.selectedQuotationId === submittedQuote._id)
+          ? 'selected'
+          : inv.status;
+
       return {
         ...inv,
+        status: effectiveStatus,
         request: reqDoc
           ? {
               _id: reqDoc._id,
@@ -1370,6 +1378,15 @@ export const adminConfirmSelection = async (req, res) => {
     // 1. Mark selected quotation as 'selected'
     selectedQuotation.status = 'selected';
     selectedQuotation.updatedAt = now;
+
+    // Also mark the winning business invitation as 'selected'
+    const winningInvitation = (dbStore.collection.quotationInvitations || []).find(
+      (inv) => inv._id === selectedQuotation.invitationId || (inv.requestId === id && inv.businessId === selectedQuotation.businessId)
+    );
+    if (winningInvitation) {
+      winningInvitation.status = 'selected';
+      winningInvitation.updatedAt = now;
+    }
 
     // 2. Mark other submitted quotations for this request as 'not_selected'
     (dbStore.collection.quotations || []).forEach((q) => {

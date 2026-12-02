@@ -169,7 +169,7 @@ export const AdminDashboardPage = () => {
             <div>
               <p className="text-[13px] text-slate-400 font-semibold tracking-wide">Total Users</p>
               <h3 className="text-[25px] font-black text-slate-900 leading-tight mt-0.5">
-                {liveMetrics?.totalUsers?.toLocaleString() || '125,430'}
+                {(liveMetrics?.totalUsers ?? 0).toLocaleString()}
               </h3>
               <p className="text-[12px] font-bold text-emerald-500 flex items-center gap-1 mt-1">
                 <span>↑ 12.5%</span>
@@ -193,7 +193,7 @@ export const AdminDashboardPage = () => {
             <div>
               <p className="text-[13px] text-slate-400 font-semibold tracking-wide">Approved Businesses</p>
               <h3 className="text-[25px] font-black text-slate-900 leading-tight mt-0.5">
-                {liveMetrics?.approvedBusinesses?.toLocaleString() || liveMetrics?.totalBusinesses?.toLocaleString() || '24,870'}
+                {(liveMetrics?.approvedBusinesses ?? liveMetrics?.totalBusinesses ?? 0).toLocaleString()}
               </h3>
               <p className="text-[12px] font-bold text-amber-500 flex items-center gap-1 mt-1">
                 <span>{liveMetrics?.pendingApprovals || 0} pending review</span>

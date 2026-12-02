@@ -5,7 +5,7 @@ import {
   Layers,
   Send,
   Building2,
-  DollarSign,
+  IndianRupee,
   CheckCircle2,
   AlertCircle,
   Clock,
@@ -548,7 +548,7 @@ export const AdminQuotationDetailsPage = () => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-emerald-600" />
+              <IndianRupee className="w-5 h-5 text-emerald-600" />
               <h2 className="text-base font-extrabold text-slate-900">
                 Submitted Quotations Comparison Matrix
               </h2>
@@ -564,7 +564,7 @@ export const AdminQuotationDetailsPage = () => {
 
         {quotations.length === 0 ? (
           <div className="py-12 text-center space-y-2 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-            <DollarSign className="w-8 h-8 text-slate-300 mx-auto" />
+            <IndianRupee className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-bold text-slate-700">No quotations received yet</p>
             <p className="text-xs text-slate-400">
               Select matching verified companies below and send quotation requests to receive competitive bids.

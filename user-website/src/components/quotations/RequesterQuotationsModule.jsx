@@ -7,7 +7,7 @@ import {
   AlertCircle,
   Send,
   Eye,
-  DollarSign,
+  IndianRupee,
   Calendar,
   MapPin,
   Package,
@@ -99,7 +99,7 @@ export const RequesterQuotationsModule = () => {
       setLoadingQuotations(true);
       const res = await quotationsApi.getVisibleQuotations(req._id);
       if (res.data?.success) {
-        setVisibleQuotations(res.data.quotations || []);
+        setVisibleQuotations(res.data.data || res.data.quotations || []);
       }
     } catch (err) {
       console.error('Error loading visible quotations:', err);
@@ -461,9 +461,9 @@ export const RequesterQuotationsModule = () => {
 
                     {req.budget && (
                       <span className="flex items-center gap-1 text-slate-500">
-                        <DollarSign className="w-3.5 h-3.5 text-teal-600" />
+                        <IndianRupee className="w-3.5 h-3.5 text-teal-600" />
                         <span>Budget: </span>
-                        <strong className="text-navy-950">{req.budget}</strong>
+                        <strong className="text-navy-950">₹{req.budget}</strong>
                       </span>
                     )}
                   </div>
@@ -529,7 +529,8 @@ export const RequesterQuotationsModule = () => {
       ========================================================================= */}
       {selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto text-xs">
+          <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden text-xs">
+            <div className="overflow-y-auto flex-1 p-6 sm:p-8 space-y-6">
             {/* Top Modal Bar */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
@@ -610,7 +611,7 @@ export const RequesterQuotationsModule = () => {
               <div>
                 <span className="text-[10px] text-slate-400 uppercase font-bold block">Budget</span>
                 <span className="font-extrabold text-navy-950">
-                  {selectedRequest.budget || 'Not specified'}
+                  {selectedRequest.budget ? `₹${selectedRequest.budget}` : 'Not specified'}
                 </span>
               </div>
             </div>
@@ -633,7 +634,7 @@ export const RequesterQuotationsModule = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-black text-navy-950 flex items-center gap-2">
-                    <DollarSign className="w-5 h-5 text-emerald-600" />
+                    <IndianRupee className="w-5 h-5 text-emerald-600" />
                     <span>Commercial Quotations &amp; Proposals</span>
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -846,6 +847,7 @@ export const RequesterQuotationsModule = () => {
               >
                 Close Details
               </button>
+            </div>
             </div>
           </div>
         </div>

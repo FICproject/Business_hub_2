@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DollarSign, Clock, CheckCircle, Award, Users, AlertCircle, X } from 'lucide-react';
+import { IndianRupee, Clock, CheckCircle, Award, Users, AlertCircle, X } from 'lucide-react';
 import { adminApi } from '../services/api';
 
 export const AdminTeacherPaymentsPage = () => {
@@ -114,7 +114,7 @@ export const AdminTeacherPaymentsPage = () => {
           onClick={() => setModalOpen(true)}
           className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-colors flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap"
         >
-          <DollarSign className="w-4 h-4" /> Issue Class Stipend
+          <IndianRupee className="w-4 h-4" /> Issue Class Stipend
         </button>
       </div>
 

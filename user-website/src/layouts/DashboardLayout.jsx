@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Store, LayoutDashboard, GraduationCap, Video, FileText, Briefcase, ShoppingBag, Share2, Bell, User, Settings, LogOut, PlusCircle, Clock, DollarSign, ShieldCheck, CheckCircle, Menu, X, Search, Bookmark, Calendar, Users as UsersIcon, Award, Layers, CreditCard, } from 'lucide-react';
+import { Store, LayoutDashboard, GraduationCap, Video, FileText, Briefcase, ShoppingBag, Share2, Bell, User, Settings, LogOut, PlusCircle, Clock, IndianRupee, ShieldCheck, CheckCircle, Menu, X, Search, Bookmark, Calendar, Users as UsersIcon, Award, Layers, CreditCard, } from 'lucide-react';
 import { logout, setActiveRole, setNotifications, updateUser } from '../store';
 import { notificationsApi, authApi } from '../services/api';
 import { ConfirmationModal } from '../components/dashboard/ConfirmationModal';
@@ -110,7 +110,7 @@ export const DashboardLayout = () => {
         { label: 'Live Classes', tab: 'live-classes', icon: Video },
         { label: 'My Students', tab: 'students', icon: UsersIcon },
         { label: 'Attendance', tab: 'attendance', icon: CheckCircle },
-        { label: 'Teacher Payments', tab: 'payments', icon: DollarSign },
+        { label: 'Teacher Payments', tab: 'payments', icon: IndianRupee },
         { label: 'Verification Docs', tab: 'verification', icon: ShieldCheck },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
         { label: 'Community', tab: 'community', icon: UsersIcon },

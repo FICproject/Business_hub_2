@@ -17,7 +17,7 @@ import {
   RefreshCw,
   Eye,
   FileCheck2,
-  DollarSign,
+  IndianRupee,
   ShieldCheck,
   Send,
   Sliders,
@@ -110,7 +110,7 @@ export const AdminQuotationsPage = () => {
       case 'quotations_received':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-            <DollarSign className="w-3 h-3" />
+            <IndianRupee className="w-3 h-3" />
             Quotations Received
           </span>
         );
@@ -311,7 +311,7 @@ export const AdminQuotationsPage = () => {
                         Qty: {req.quantity} {req.unit || 'Units'}
                       </p>
                       {req.budget && (
-                        <p className="text-[10px] text-emerald-600 font-bold">Budget: {req.budget}</p>
+                        <p className="text-[10px] text-emerald-600 font-bold">Budget: ₹{req.budget}</p>
                       )}
                     </td>
 
@@ -336,7 +336,7 @@ export const AdminQuotationsPage = () => {
                           {req.invitationsCount || 0} Invited
                         </span>
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 block w-max">
-                          <DollarSign className="w-3 h-3 text-emerald-600" />
+                          <IndianRupee className="w-3 h-3 text-emerald-600" />
                           {req.quotationsCount || 0} Quotes In
                         </span>
                       </div>

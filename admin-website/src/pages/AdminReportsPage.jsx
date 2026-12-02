@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FileBarChart, Users, Building2, Store, ShoppingBag, DollarSign, GraduationCap, UserCheck, Briefcase, Share2, Download, } from 'lucide-react';
+import { FileBarChart, Users, Building2, Store, ShoppingBag, IndianRupee, GraduationCap, UserCheck, Briefcase, Share2, Download, } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, } from 'recharts';
 import { adminApi } from '../services/api';
 
@@ -44,7 +44,7 @@ export const AdminReportsPage = ({ initialTab = 'overview' }) => {
         { key: 'businesses', label: 'Business Reports', icon: Building2 },
         { key: 'marketplace', label: 'Marketplace Reports', icon: Store },
         { key: 'orders-sales', label: 'Orders & Sales', icon: ShoppingBag },
-        { key: 'revenue', label: 'Revenue Reports', icon: DollarSign },
+        { key: 'revenue', label: 'Revenue Reports', icon: IndianRupee },
         { key: 'education', label: 'Education Reports', icon: GraduationCap },
         { key: 'teachers', label: 'Teacher Reports', icon: UserCheck },
         { key: 'jobs', label: 'Jobs Reports', icon: Briefcase },

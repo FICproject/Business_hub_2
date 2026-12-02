@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Home, Users, Building2, ShoppingCart, ShoppingBag, GraduationCap, BookOpen, Video, FileText, FolderTree, AlertTriangle, UserCheck, Briefcase, Share2, DollarSign, FileBarChart, Settings, Headphones, Search, Bell, ChevronDown, ChevronRight, Menu, X, LogOut, Rocket, User, Clock, Ban, ShieldCheck, Handshake, Layers, CreditCard, } from 'lucide-react';
+import { Home, Users, Building2, ShoppingCart, ShoppingBag, GraduationCap, BookOpen, Video, FileText, FolderTree, AlertTriangle, UserCheck, Briefcase, Share2, IndianRupee, FileBarChart, Settings, Headphones, Search, Bell, ChevronDown, ChevronRight, Menu, X, LogOut, Rocket, User, Clock, Ban, ShieldCheck, Handshake, Layers, CreditCard, } from 'lucide-react';
 import { adminLogout } from '../store';
 export const AdminLayout = () => {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -92,7 +92,7 @@ export const AdminLayout = () => {
         { label: 'Business Reports', path: '/reports/businesses', icon: Building2 },
         { label: 'Marketplace Reports', path: '/reports/marketplace', icon: ShoppingCart },
         { label: 'Orders & Sales', path: '/reports/orders-sales', icon: ShoppingBag },
-        { label: 'Revenue Reports', path: '/reports/revenue', icon: DollarSign },
+        { label: 'Revenue Reports', path: '/reports/revenue', icon: IndianRupee },
         { label: 'Education Reports', path: '/reports/education', icon: GraduationCap },
         { label: 'Teacher Reports', path: '/reports/teachers', icon: UserCheck },
         { label: 'Jobs Reports', path: '/reports/jobs', icon: Briefcase },
