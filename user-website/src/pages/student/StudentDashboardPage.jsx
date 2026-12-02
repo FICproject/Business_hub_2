@@ -37,6 +37,8 @@ import { educationApi, jobsApi, marketplaceApi, usersApi } from '../../services/
 import { StatCard } from '../../components/dashboard/StatCard';
 import { ProfileCompletion } from '../../components/dashboard/ProfileCompletion';
 import { SavedItemsView } from '../../components/dashboard/SavedItemsView';
+import { EventsView } from '../../components/dashboard/EventsView';
+import { NotificationsView } from '../../components/dashboard/NotificationsView';
 import { JobApplicationsView } from '../../components/dashboard/JobApplicationsView';
 import { StudentJobApplicationModal } from '../../components/jobs/StudentJobApplicationModal';
 import { SubscriptionPage } from '../subscription/SubscriptionPage';
@@ -1207,6 +1209,12 @@ export const StudentDashboardPage = () => {
           </div>
         </div>
       )}
+
+      {/* Events */}
+      {activeTab === 'events' && <EventsView role="student" />}
+
+      {/* Notifications */}
+      {activeTab === 'notifications' && <NotificationsView />}
 
       {/* Saved items */}
       {activeTab === 'saved' && <SavedItemsView />}

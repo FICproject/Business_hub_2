@@ -77,20 +77,6 @@ export const AdminReportsPage = ({ initialTab = 'overview' }) => {
         </div>
       </div>
 
-      {/* Report Categories Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200 scrollbar-none">
-        {reportTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-            return (<button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${isActive
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                    : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-slate-100'}`}>
-              <Icon className="w-3.5 h-3.5"/>
-              <span>{tab.label}</span>
-            </button>);
-        })}
-      </div>
-
       {/* Active Tab Content Card */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">

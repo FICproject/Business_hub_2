@@ -75,11 +75,13 @@ export const AppRoutes = () => {
         <Route path="orders" element={<AdminOrdersPage />}/>
         
         {/* Education Routes */}
-        <Route path="education" element={<Navigate to="/education/courses" replace/>}/>
+        <Route path="education" element={<Navigate to="/education/overview" replace/>}/>
+        <Route path="education/overview" element={<AdminEducationPage initialTab="overview"/>}/>
         <Route path="education/courses" element={<AdminEducationPage initialTab="courses"/>}/>
         <Route path="education/live-classes" element={<AdminEducationPage initialTab="live-classes"/>}/>
         <Route path="education/study-materials" element={<AdminEducationPage initialTab="study-materials"/>}/>
         <Route path="education/categories" element={<AdminEducationPage initialTab="categories"/>}/>
+        <Route path="education/teachers" element={<AdminEducationPage initialTab="teachers"/>}/>
         <Route path="education/content-reports" element={<AdminEducationPage initialTab="content-reports"/>}/>
 
         {/* Reports Routes */}

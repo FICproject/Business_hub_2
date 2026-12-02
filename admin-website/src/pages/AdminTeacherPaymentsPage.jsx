@@ -104,15 +104,15 @@ export const AdminTeacherPaymentsPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A255C]">Teacher Compensation & Stipends</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A255C]">Teacher Compensation &amp; Stipends</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Free live classes for students are funded by platform administrator compensation. Admin evaluates each class individually (no automated fixed rate).
           </p>
         </div>
 
         <button
           onClick={() => setModalOpen(true)}
-          className="px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs shadow-md transition-colors flex items-center gap-1.5 self-start sm:self-auto"
+          className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-colors flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap"
         >
           <DollarSign className="w-4 h-4" /> Issue Class Stipend
         </button>
@@ -120,32 +120,32 @@ export const AdminTeacherPaymentsPage = () => {
 
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-3xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
-          <p className="text-xs font-bold text-slate-400 uppercase">Settled Stipends (Paid)</p>
-          <p className="text-2xl font-black text-emerald-400">₹{totalPaid.toFixed(2)}</p>
-          <p className="text-[11px] text-slate-500">Disbursed to faculty accounts</p>
+        <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-1">
+          <p className="text-xs font-bold text-slate-500 uppercase">Settled Stipends (Paid)</p>
+          <p className="text-2xl font-black text-emerald-600">₹{totalPaid.toFixed(2)}</p>
+          <p className="text-[11px] text-slate-400">Disbursed to faculty accounts</p>
         </div>
 
-        <div className="p-5 rounded-3xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
-          <p className="text-xs font-bold text-slate-400 uppercase">Approved / Pending Payout</p>
-          <p className="text-2xl font-black text-amber-400">₹{pendingStipends.toFixed(2)}</p>
-          <p className="text-[11px] text-slate-500">Audit approved by Admin</p>
+        <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-1">
+          <p className="text-xs font-bold text-slate-500 uppercase">Approved / Pending Payout</p>
+          <p className="text-2xl font-black text-amber-600">₹{pendingStipends.toFixed(2)}</p>
+          <p className="text-[11px] text-slate-400">Audit approved by Admin</p>
         </div>
 
-        <div className="p-5 rounded-3xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
-          <p className="text-xs font-bold text-slate-400 uppercase">Total Completed Classes</p>
-          <p className="text-2xl font-black text-teal-400">
+        <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-1">
+          <p className="text-xs font-bold text-slate-500 uppercase">Total Completed Classes</p>
+          <p className="text-2xl font-black text-indigo-600">
             {liveClasses.filter((l) => l.status === 'completed').length}
           </p>
-          <p className="text-[11px] text-slate-500">Eligible for stipend evaluation</p>
+          <p className="text-[11px] text-slate-400">Eligible for stipend evaluation</p>
         </div>
       </div>
 
       {/* Payments Table */}
-      <div className="bg-slate-950 rounded-3xl border border-slate-800 overflow-hidden shadow-xl">
+      <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-900/80 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+            <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
               <tr>
                 <th className="py-3.5 px-5">Teacher</th>
                 <th className="py-3.5 px-4">Live Class</th>
@@ -156,46 +156,46 @@ export const AdminTeacherPaymentsPage = () => {
                 <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 text-slate-300">
+            <tbody className="divide-y divide-slate-100 text-slate-700">
               {payments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500">
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
                     No teacher compensation records issued yet. Click "Issue Class Stipend" to reward completed classes.
                   </td>
                 </tr>
               ) : (
                 payments.map((p) => (
-                  <tr key={p._id} className="hover:bg-slate-900/50 transition-colors">
+                  <tr key={p._id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-4 px-5">
-                      <p className="font-bold text-white text-xs">{p.teacherName}</p>
-                      <p className="text-[10px] text-slate-500 font-mono">ID: {p.teacherId}</p>
+                      <p className="font-bold text-slate-900 text-xs">{p.teacherName}</p>
+                      <p className="text-[10px] text-slate-400 font-mono">ID: {p.teacherId}</p>
                     </td>
-                    <td className="py-4 px-4 font-semibold text-slate-200">{p.classTitle}</td>
-                    <td className="py-4 px-4 font-medium text-teal-400">{p.studentAttendanceCount || 0} students</td>
-                    <td className="py-4 px-4 font-extrabold text-white text-sm">₹{(p.amount || 0).toFixed(2)}</td>
+                    <td className="py-4 px-4 font-semibold text-slate-800">{p.classTitle}</td>
+                    <td className="py-4 px-4 font-medium text-indigo-600">{p.studentAttendanceCount || 0} students</td>
+                    <td className="py-4 px-4 font-extrabold text-slate-900 text-sm">₹{(p.amount || 0).toFixed(2)}</td>
                     <td className="py-4 px-4">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                         p.status === 'paid'
-                          ? 'bg-emerald-500/20 text-emerald-400'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : p.status === 'approved'
-                          ? 'bg-blue-500/20 text-blue-400'
-                          : 'bg-amber-500/20 text-amber-400'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
                       }`}>
                         {p.status}
                       </span>
                     </td>
-                    <td className="py-4 px-4 text-slate-400 text-[11px]">{p.adminNotes || p.notes || 'Admin approved'}</td>
+                    <td className="py-4 px-4 text-slate-500 text-[11px]">{p.adminNotes || p.notes || 'Admin approved'}</td>
                     <td className="py-4 px-5 text-right">
                       {p.status === 'approved' && (
                         <button
                           onClick={() => handleMarkPaid(p._id)}
-                          className="px-3.5 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-[11px] shadow-sm transition-colors"
+                          className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shadow-sm transition-colors"
                         >
                           Execute Payout
                         </button>
                       )}
                       {p.status === 'paid' && (
-                        <span className="text-[11px] text-slate-400 font-mono">Ref: {p.transactionReference || p.transactionRef}</span>
+                        <span className="text-[11px] text-slate-500 font-mono">Ref: {p.transactionReference || p.transactionRef}</span>
                       )}
                     </td>
                   </tr>
@@ -208,27 +208,27 @@ export const AdminTeacherPaymentsPage = () => {
 
       {/* Issue Stipend Modal (PRD Section 10) */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-lg font-extrabold text-white">Evaluate & Issue Class Stipend</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="text-lg font-extrabold text-slate-900">Evaluate &amp; Issue Class Stipend</h3>
+                <p className="text-xs text-slate-500">
                   Admin decides payment amount individually per live class (no fixed automated rate).
                 </p>
               </div>
-              <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleApproveStipend} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-400 uppercase">Select Live Class *</label>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase">Select Live Class *</label>
                 <select
                   value={selectedClassId}
                   onChange={(e) => handleClassSelectionChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                 >
                   {liveClasses.map((lc) => (
                     <option key={lc._id} value={lc._id}>
@@ -239,35 +239,35 @@ export const AdminTeacherPaymentsPage = () => {
               </div>
 
               {selectedClassObj && (
-                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-slate-300 space-y-1">
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Instructor:</span>
-                    <span className="font-bold text-white">{selectedClassObj.teacherName || selectedClassObj.instructorName}</span>
+                    <span className="text-slate-500">Instructor:</span>
+                    <span className="font-bold text-slate-900">{selectedClassObj.teacherName || selectedClassObj.instructorName}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Verified Attendance:</span>
-                    <span className="font-bold text-teal-400">{selectedClassObj.actualAttendanceCount || 0} students</span>
+                    <span className="text-slate-500">Verified Attendance:</span>
+                    <span className="font-bold text-indigo-600">{selectedClassObj.actualAttendanceCount || 0} students</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Class Status:</span>
-                    <span className="font-bold uppercase text-amber-400">{selectedClassObj.status}</span>
+                    <span className="text-slate-500">Class Status:</span>
+                    <span className="font-bold uppercase text-amber-600">{selectedClassObj.status}</span>
                   </div>
                 </div>
               )}
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-400 uppercase">Teacher ID *</label>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase">Teacher ID *</label>
                 <input
                   type="text"
                   required
                   value={selectedTeacherId}
                   onChange={(e) => setSelectedTeacherId(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-mono"
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-mono focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-400 uppercase">
+                <label className="block text-[11px] font-bold text-slate-600 uppercase">
                   Admin Evaluated Stipend Amount (₹) *
                 </label>
                 <input
@@ -276,7 +276,7 @@ export const AdminTeacherPaymentsPage = () => {
                   required
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-bold"
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-indigo-500"
                 />
                 <p className="text-[10px] text-slate-500">
                   Custom compensation determined by Admin based on class duration, topic complexity, and student attendance.
@@ -284,26 +284,26 @@ export const AdminTeacherPaymentsPage = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-400 uppercase">Admin Audit Notes</label>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase">Admin Audit Notes</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs shadow-md"
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm"
                 >
                   Approve Stipend
                 </button>

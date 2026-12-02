@@ -385,35 +385,35 @@ export const AdminSubscriptionsPage = () => {
       )}
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-[#121226] via-[#1a1a36] to-[#25254d] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30">
-            <CreditCard className="w-3.5 h-3.5 text-indigo-400" />
+      <div className="bg-white text-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-200/80">
+            <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
             SaaS Subscription &amp; Recurring Billing Management
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             Subscription Monitoring &amp; Pricing Rules
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+          <p className="text-xs sm:text-sm text-slate-500 max-w-2xl">
             Monitor Razorpay automatic recurring mandates, introductory 12-month memberships (₹99), monthly renewals (₹99/mo), failed retries, and future pricing settings.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
           <button
             onClick={handleRunSweep}
             disabled={saving}
-            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200 flex items-center gap-2 whitespace-nowrap transition-colors"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${saving ? 'animate-spin' : ''}`} />
-            Run Lifecycle Sweep
+            <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${saving ? 'animate-spin' : ''}`} />
+            <span>Run Lifecycle Sweep</span>
           </button>
-          <div className="flex items-center p-1 rounded-xl bg-white/10 border border-white/15">
+          <div className="flex flex-wrap sm:flex-nowrap items-center p-1.5 rounded-xl bg-slate-100 border border-slate-200/80 gap-1">
             <button
               type="button"
               onClick={() => setActiveTab('monitoring')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                activeTab === 'monitoring' ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                activeTab === 'monitoring' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Monitoring &amp; Revenue
@@ -421,8 +421,8 @@ export const AdminSubscriptionsPage = () => {
             <button
               type="button"
               onClick={() => setActiveTab('pricing')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                activeTab === 'pricing' ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                activeTab === 'pricing' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Pricing Config
@@ -430,8 +430,8 @@ export const AdminSubscriptionsPage = () => {
             <button
               type="button"
               onClick={() => setActiveTab('students')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                activeTab === 'students' ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                activeTab === 'students' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Student Settings

@@ -23,6 +23,8 @@ const adminAuthSlice = createSlice({
             state.isAuthenticated = false;
             localStorage.removeItem('business_hub_admin_token');
             localStorage.removeItem('business_hub_admin_user');
+            localStorage.removeItem('business_hub_token');
+            localStorage.removeItem('business_hub_user');
         },
     },
 });

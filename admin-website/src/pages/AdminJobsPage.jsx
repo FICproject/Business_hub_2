@@ -251,60 +251,60 @@ export const AdminJobsPage = () => {
   const viewedCount = applications.filter((a) => a.status === 'Viewed').length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl mx-auto pb-8">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-[#0A255C] tracking-tight flex items-center gap-2.5">
-            <Briefcase className="w-6 h-6 text-teal-400" />
-            Jobs & Career Management
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0A255C] tracking-tight flex items-center gap-2.5">
+            <Briefcase className="w-6 h-6 text-indigo-600 shrink-0" />
+            <span>Jobs &amp; Career Management</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Maintain student job applications, examine candidate dossiers, and oversee platform employment opportunities.
           </p>
         </div>
 
         {/* Global Summary Metric Cards */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs shadow-sm">
-            <span className="text-slate-400">Total Applications: </span>
-            <span className="font-extrabold text-white ml-1">{totalAppsCount}</span>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs shadow-sm whitespace-nowrap">
+            <span className="text-slate-500">Total Applications: </span>
+            <span className="font-extrabold text-slate-900 ml-1">{totalAppsCount}</span>
           </div>
-          <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs shadow-sm">
-            <span className="text-amber-400">Submitted (Unread): </span>
-            <span className="font-extrabold text-amber-300 ml-1">{submittedUnreadCount}</span>
+          <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs shadow-sm whitespace-nowrap">
+            <span className="text-amber-700">Submitted (Unread): </span>
+            <span className="font-extrabold text-amber-800 ml-1">{submittedUnreadCount}</span>
           </div>
-          <div className="px-3 py-2 rounded-xl bg-teal-500/10 border border-teal-500/20 text-xs shadow-sm">
-            <span className="text-teal-400">Viewed: </span>
-            <span className="font-extrabold text-teal-300 ml-1">{viewedCount}</span>
+          <div className="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs shadow-sm whitespace-nowrap">
+            <span className="text-indigo-700">Viewed: </span>
+            <span className="font-extrabold text-indigo-800 ml-1">{viewedCount}</span>
           </div>
         </div>
       </div>
 
       {feedback && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl text-xs font-semibold flex items-center justify-between">
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold flex items-center justify-between">
           <span>{feedback}</span>
-          <button onClick={() => setFeedback(null)} className="text-emerald-300 hover:text-white">
+          <button onClick={() => setFeedback(null)} className="text-emerald-600 hover:text-emerald-900">
             ✕
           </button>
         </div>
       )}
 
       {/* Tabs Header Switcher */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
         <button
           onClick={() => setActiveTab('applications')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'applications'
-              ? 'bg-teal-500 text-slate-950 shadow-md font-extrabold'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-extrabold'
+              : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-slate-200/80'
           }`}
         >
           <FileText className="w-4 h-4" />
           <span>Student Job Applications</span>
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              activeTab === 'applications' ? 'bg-slate-950 text-teal-400' : 'bg-slate-800 text-slate-300'
+              activeTab === 'applications' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
             }`}
           >
             {totalAppsCount}
@@ -313,17 +313,17 @@ export const AdminJobsPage = () => {
 
         <button
           onClick={() => setActiveTab('listings')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'listings'
-              ? 'bg-teal-500 text-slate-950 shadow-md font-extrabold'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-extrabold'
+              : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-slate-200/80'
           }`}
         >
           <Building className="w-4 h-4" />
-          <span>Job Listings & Moderation</span>
+          <span>Job Listings &amp; Moderation</span>
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              activeTab === 'listings' ? 'bg-slate-950 text-teal-400' : 'bg-slate-800 text-slate-300'
+              activeTab === 'listings' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
             }`}
           >
             {jobs.length}
@@ -335,15 +335,15 @@ export const AdminJobsPage = () => {
       {activeTab === 'applications' && (
         <div className="space-y-4">
           {/* Controls Bar: Search, Filters, CSV Export, Print */}
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
             <div className="relative flex-1 min-w-[240px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search by student name, application ID, email, or job title..."
                 value={appsSearch}
                 onChange={(e) => setAppsSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
               />
             </div>
 
@@ -352,7 +352,7 @@ export const AdminJobsPage = () => {
               <select
                 value={filterJob}
                 onChange={(e) => setFilterJob(e.target.value)}
-                className="bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-500"
+                className="bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-indigo-500"
               >
                 <option value="all">All Jobs</option>
                 {uniqueJobTitles.map((title) => (
@@ -366,7 +366,7 @@ export const AdminJobsPage = () => {
               <select
                 value={filterQualification}
                 onChange={(e) => setFilterQualification(e.target.value)}
-                className="bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-500"
+                className="bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-indigo-500"
               >
                 <option value="all">All Qualifications</option>
                 {uniqueQualifications.map((qual) => (
@@ -380,7 +380,7 @@ export const AdminJobsPage = () => {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-500"
+                className="bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-indigo-500"
               >
                 <option value="all">All Statuses</option>
                 <option value="Submitted">Submitted (Unread)</option>
@@ -390,34 +390,34 @@ export const AdminJobsPage = () => {
               {/* Export to CSV */}
               <button
                 onClick={handleExportCSV}
-                className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-all border border-slate-700 shadow-sm"
+                className="flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 shadow-xs whitespace-nowrap"
                 title="Export applications to CSV"
               >
-                <Download className="w-3.5 h-3.5 text-teal-400" />
+                <Download className="w-3.5 h-3.5 text-indigo-600" />
                 <span>Export CSV</span>
               </button>
 
               {/* Print Report */}
               <button
                 onClick={handlePrintReport}
-                className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-all border border-slate-700 shadow-sm"
+                className="flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 shadow-xs whitespace-nowrap"
                 title="Print Applications Report"
               >
-                <Printer className="w-3.5 h-3.5 text-slate-300" />
+                <Printer className="w-3.5 h-3.5 text-slate-600" />
                 <span>Print</span>
               </button>
             </div>
           </div>
 
           {/* Applications Table */}
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
             {appsLoading ? (
               <div className="p-12 text-center text-xs text-slate-500">Loading submitted applications...</div>
             ) : filteredApplications.length === 0 ? (
               <div className="p-12 text-center space-y-2">
-                <FileText className="w-8 h-8 text-slate-600 mx-auto" />
-                <p className="text-sm font-bold text-slate-400">No student job applications found</p>
-                <p className="text-xs text-slate-500">
+                <FileText className="w-8 h-8 text-slate-300 mx-auto" />
+                <p className="text-sm font-bold text-slate-600">No student job applications found</p>
+                <p className="text-xs text-slate-400">
                   {applications.length === 0
                     ? 'No students have applied for jobs yet.'
                     : 'No applications match your active search filters.'}
@@ -427,7 +427,7 @@ export const AdminJobsPage = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400 bg-slate-900/50 uppercase font-bold text-[10px] tracking-wider">
+                    <tr className="border-b border-slate-200 text-slate-500 bg-slate-50 uppercase font-bold text-[10px] tracking-wider">
                       <th className="p-4">Application ID</th>
                       <th className="p-4">Student Profile</th>
                       <th className="p-4">Target Position</th>
@@ -437,43 +437,43 @@ export const AdminJobsPage = () => {
                       <th className="p-4 text-right">Dossier Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-slate-100">
                     {filteredApplications.map((app) => {
                       const isUnread = app.status === 'Submitted';
                       return (
                         <tr
                           key={app._id}
-                          className={`hover:bg-slate-900/40 transition-colors ${isUnread ? 'bg-amber-500/[0.02]' : ''}`}
+                          className={`hover:bg-slate-50/80 transition-colors ${isUnread ? 'bg-amber-50/30' : ''}`}
                         >
-                          <td className="p-4 font-mono font-bold text-teal-400">
+                          <td className="p-4 font-mono font-bold text-indigo-600">
                             {app.applicationId || app._id}
                           </td>
                           <td className="p-4">
-                            <div className="font-bold text-white text-sm">
+                            <div className="font-bold text-slate-900 text-sm">
                               {app.personalInfo?.fullName || app.studentName || 'Student Applicant'}
                             </div>
-                            <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
+                            <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-0.5">
                               <span className="flex items-center gap-1">
-                                <Mail className="w-3 h-3 text-slate-500" />
+                                <Mail className="w-3 h-3 text-slate-400" />
                                 {app.personalInfo?.email || app.studentEmail}
                               </span>
                               {app.personalInfo?.mobile && (
                                 <span className="flex items-center gap-1">
-                                  <Phone className="w-3 h-3 text-slate-500" />
+                                  <Phone className="w-3 h-3 text-slate-400" />
                                   {app.personalInfo?.mobile}
                                 </span>
                               )}
                             </div>
                           </td>
                           <td className="p-4">
-                            <p className="font-bold text-slate-200">{app.jobTitle || 'Career Opening'}</p>
-                            <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-                              <Building className="w-3 h-3 text-slate-500" />
+                            <p className="font-bold text-slate-800">{app.jobTitle || 'Career Opening'}</p>
+                            <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                              <Building className="w-3 h-3 text-slate-400" />
                               {app.jobSnapshot?.businessName || app.businessName || 'Business Hub Partner'}
                             </p>
                           </td>
                           <td className="p-4">
-                            <div className="text-slate-300 font-medium">
+                            <div className="text-slate-800 font-medium">
                               {app.educationalDetails?.highestQualification || 'Not specified'}
                             </div>
                             <div className="text-[11px] text-slate-500">
@@ -481,21 +481,21 @@ export const AdminJobsPage = () => {
                               {app.educationalDetails?.specialization ? ` (${app.educationalDetails.specialization})` : ''}
                             </div>
                           </td>
-                          <td className="p-4 text-slate-400 whitespace-nowrap">
+                          <td className="p-4 text-slate-500 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                              <Calendar className="w-3.5 h-3.5 text-slate-400" />
                               <span>{app.createdAt ? new Date(app.createdAt).toLocaleDateString() : 'N/A'}</span>
                             </div>
                           </td>
                           <td className="p-4">
                             {isUnread ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
                                 <Clock className="w-3 h-3" />
                                 SUBMITTED
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-800 text-slate-300 border border-slate-700">
-                                <Eye className="w-3 h-3 text-teal-400" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-700 border border-slate-200">
+                                <Eye className="w-3 h-3 text-indigo-600" />
                                 VIEWED
                               </span>
                             )}
@@ -503,7 +503,7 @@ export const AdminJobsPage = () => {
                           <td className="p-4 text-right">
                             <button
                               onClick={() => handleOpenDossier(app)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 border border-teal-500/30 text-xs font-bold transition-all shadow-sm"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-all shadow-xs"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>Inspect Dossier</span>
@@ -524,22 +524,22 @@ export const AdminJobsPage = () => {
       {activeTab === 'listings' && (
         <div className="space-y-4">
           {/* Filter and Search Bar */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search by job title, employer, or location..."
                 value={listingsSearch}
                 onChange={(e) => setListingsSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
               />
             </div>
 
             <select
               value={listingsStatusFilter}
               onChange={(e) => setListingsStatusFilter(e.target.value)}
-              className="bg-slate-900 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-500"
+              className="bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500"
             >
               <option value="all">All Statuses</option>
               <option value="active">Active Only</option>
@@ -548,50 +548,50 @@ export const AdminJobsPage = () => {
           </div>
 
           {/* Jobs Table */}
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
             {listingsLoading ? (
               <div className="p-12 text-center text-xs text-slate-500">Loading job postings...</div>
             ) : filteredJobs.length === 0 ? (
-              <div className="p-8 text-center text-slate-500">No job listings found.</div>
+              <div className="p-10 text-center text-slate-400">No job listings found.</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400 bg-slate-900/50 uppercase font-bold text-[10px] tracking-wider">
+                    <tr className="border-b border-slate-200 text-slate-500 bg-slate-50 uppercase font-bold text-[10px] tracking-wider">
                       <th className="p-4">Position</th>
                       <th className="p-4">Publisher / Business</th>
-                      <th className="p-4">Location & Work Mode</th>
+                      <th className="p-4">Location &amp; Work Mode</th>
                       <th className="p-4">Salary Range</th>
                       <th className="p-4">Applications Received</th>
                       <th className="p-4">Listing Status</th>
                       <th className="p-4 text-right">Moderation Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-slate-100">
                     {filteredJobs.map((j) => (
-                      <tr key={j._id} className="hover:bg-slate-900/40 transition-colors">
+                      <tr key={j._id} className="hover:bg-slate-50/80 transition-colors">
                         <td className="p-4">
-                          <p className="font-bold text-white text-sm leading-snug">{j.title}</p>
-                          <p className="text-[11px] text-teal-400 capitalize">{j.employmentType || 'Full-time'}</p>
+                          <p className="font-bold text-slate-900 text-sm leading-snug">{j.title}</p>
+                          <p className="text-[11px] text-indigo-600 font-semibold capitalize">{j.employmentType || 'Full-time'}</p>
                         </td>
                         <td className="p-4">
-                          <div className="flex items-center gap-1.5 text-slate-300">
-                            <Building className="w-3.5 h-3.5 text-slate-500" />
+                          <div className="flex items-center gap-1.5 text-slate-700">
+                            <Building className="w-3.5 h-3.5 text-slate-400" />
                             <span className="font-medium">{j.businessName || 'Business Partner'}</span>
                           </div>
                         </td>
                         <td className="p-4">
-                          <div className="flex items-center gap-1 text-slate-400">
-                            <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                          <div className="flex items-center gap-1 text-slate-600">
+                            <MapPin className="w-3.5 h-3.5 text-slate-400" />
                             <span>{j.location || 'Remote'}</span>
-                            <span className="capitalize text-slate-500">({j.workMode || 'Remote'})</span>
+                            <span className="capitalize text-slate-400">({j.workMode || 'Remote'})</span>
                           </div>
                         </td>
-                        <td className="p-4 text-slate-300 font-semibold">
+                        <td className="p-4 text-slate-800 font-semibold">
                           ₹{j.salaryMin?.toLocaleString()} - ₹{j.salaryMax?.toLocaleString()}
                         </td>
                         <td className="p-4">
-                          <span className="inline-flex items-center gap-1 text-teal-400 font-bold bg-teal-500/10 px-2 py-0.5 rounded-md border border-teal-500/20">
+                          <span className="inline-flex items-center gap-1 text-indigo-700 font-bold bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-200">
                             <Users className="w-3.5 h-3.5" />
                             {j.applicantsCount || 0} applications
                           </span>
@@ -600,8 +600,8 @@ export const AdminJobsPage = () => {
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                               j.status === 'active'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                : 'bg-slate-800 text-slate-400 border border-slate-700'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-slate-100 text-slate-600 border border-slate-200'
                             }`}
                           >
                             {j.status?.toUpperCase()}
@@ -611,18 +611,18 @@ export const AdminJobsPage = () => {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleToggleJobStatus(j._id, j.status)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
                               title={j.status === 'active' ? 'Close Job' : 'Reactivate Job'}
                             >
                               {j.status === 'active' ? (
-                                <XCircle className="w-4 h-4 text-amber-400" />
+                                <XCircle className="w-4 h-4 text-amber-600" />
                               ) : (
-                                <CheckCircle className="w-4 h-4 text-emerald-400" />
+                                <CheckCircle className="w-4 h-4 text-emerald-600" />
                               )}
                             </button>
                             <button
                               onClick={() => handleDeleteJob(j._id, j.title)}
-                              className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
+                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors"
                               title="Delete Job"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -641,23 +641,23 @@ export const AdminJobsPage = () => {
 
       {/* APPLICATION DOSSIER MODAL */}
       {selectedApplication && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-4xl w-full p-6 text-white max-h-[90vh] overflow-y-auto shadow-2xl space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-3xl max-w-4xl w-full p-6 text-slate-900 max-h-[90vh] overflow-y-auto shadow-2xl space-y-6">
             {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <span className="px-2.5 py-0.5 rounded font-mono text-xs font-black bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                  <span className="px-2.5 py-0.5 rounded font-mono text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200">
                     {selectedApplication.applicationId || selectedApplication._id}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-800 text-slate-300 border border-slate-700">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-700 border border-slate-200">
                     Status: {selectedApplication.status || 'Viewed'}
                   </span>
                 </div>
-                <h2 className="text-xl font-black text-white mt-2">
+                <h2 className="text-xl font-black text-slate-900 mt-2">
                   Application for {selectedApplication.jobTitle || 'Career Opportunity'}
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Submitted on{' '}
                   {selectedApplication.createdAt
                     ? new Date(selectedApplication.createdAt).toLocaleDateString()
@@ -669,7 +669,7 @@ export const AdminJobsPage = () => {
 
               <button
                 onClick={() => setSelectedApplication(null)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors"
               >
                 ✕
               </button>
@@ -678,45 +678,45 @@ export const AdminJobsPage = () => {
             {/* Structured Dossier Sections */}
             <div className="space-y-6 text-xs">
               {/* SECTION 1: Personal Information */}
-              <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 space-y-3">
-                <h3 className="font-extrabold text-sm text-teal-400 flex items-center gap-2">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                <h3 className="font-extrabold text-sm text-indigo-600 flex items-center gap-2">
                   <Users className="w-4 h-4" />
                   1. Personal Information
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <span className="text-slate-500 block">Full Name</span>
-                    <span className="font-bold text-white text-sm">
+                    <span className="font-bold text-slate-900 text-sm">
                       {selectedApplication.personalInfo?.fullName || selectedApplication.studentName || 'N/A'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Email Address</span>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-slate-900">
                       {selectedApplication.personalInfo?.email || selectedApplication.studentEmail || 'N/A'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Mobile Number</span>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-slate-900">
                       {selectedApplication.personalInfo?.mobile || selectedApplication.studentMobile || 'N/A'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Date of Birth</span>
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-slate-800">
                       {selectedApplication.personalInfo?.dob || 'N/A'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Gender</span>
-                    <span className="font-semibold text-slate-200 capitalize">
+                    <span className="font-semibold text-slate-800 capitalize">
                       {selectedApplication.personalInfo?.gender || 'Not specified'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Residential Location</span>
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-slate-800">
                       {selectedApplication.personalInfo?.city || ''},{' '}
                       {selectedApplication.personalInfo?.state || ''} -{' '}
                       {selectedApplication.personalInfo?.pincode || ''}
@@ -724,7 +724,7 @@ export const AdminJobsPage = () => {
                   </div>
                   <div className="md:col-span-3">
                     <span className="text-slate-500 block">Address</span>
-                    <span className="font-semibold text-slate-300">
+                    <span className="font-semibold text-slate-700">
                       {selectedApplication.personalInfo?.address || 'N/A'}
                     </span>
                   </div>
@@ -732,39 +732,39 @@ export const AdminJobsPage = () => {
               </div>
 
               {/* SECTION 2: Educational Details */}
-              <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 space-y-3">
-                <h3 className="font-extrabold text-sm text-teal-400 flex items-center gap-2">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                <h3 className="font-extrabold text-sm text-indigo-600 flex items-center gap-2">
                   <GraduationCap className="w-4 h-4" />
                   2. Educational Details
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <span className="text-slate-500 block">Highest Qualification</span>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-slate-900">
                       {selectedApplication.educationalDetails?.highestQualification || 'N/A'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Course / Degree</span>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-slate-900">
                       {selectedApplication.educationalDetails?.courseDegree || 'N/A'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Specialization</span>
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-slate-800">
                       {selectedApplication.educationalDetails?.specialization || 'N/A'}
                     </span>
                   </div>
                   <div className="md:col-span-2">
                     <span className="text-slate-500 block">College / University</span>
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-slate-800">
                       {selectedApplication.educationalDetails?.collegeUniversity || 'N/A'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Graduation Year & Score</span>
-                    <span className="font-semibold text-teal-400">
+                    <span className="text-slate-500 block">Graduation Year &amp; Score</span>
+                    <span className="font-semibold text-indigo-600">
                       {selectedApplication.educationalDetails?.graduationYear || 'N/A'} •{' '}
                       {selectedApplication.educationalDetails?.percentageCgpa || 'N/A'}
                     </span>
@@ -772,7 +772,7 @@ export const AdminJobsPage = () => {
                   {selectedApplication.educationalDetails?.additionalQualifications && (
                     <div className="md:col-span-3">
                       <span className="text-slate-500 block">Additional Qualifications</span>
-                      <span className="font-semibold text-slate-300">
+                      <span className="font-semibold text-slate-700">
                         {selectedApplication.educationalDetails.additionalQualifications}
                       </span>
                     </div>
@@ -781,15 +781,15 @@ export const AdminJobsPage = () => {
               </div>
 
               {/* SECTION 3: Professional Details */}
-              <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 space-y-3">
-                <h3 className="font-extrabold text-sm text-teal-400 flex items-center gap-2">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                <h3 className="font-extrabold text-sm text-indigo-600 flex items-center gap-2">
                   <Briefcase className="w-4 h-4" />
                   3. Professional Details
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <span className="text-slate-500 block">Experience Type</span>
-                    <span className="font-bold text-white capitalize">
+                    <span className="font-bold text-slate-900 capitalize">
                       {selectedApplication.professionalDetails?.isFresher ? 'Fresher' : 'Experienced'}
                     </span>
                   </div>
@@ -797,13 +797,13 @@ export const AdminJobsPage = () => {
                     <>
                       <div>
                         <span className="text-slate-500 block">Total Experience</span>
-                        <span className="font-bold text-white">
+                        <span className="font-bold text-slate-900">
                           {selectedApplication.professionalDetails?.totalExperience || 0} years
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block">Previous Company & Role</span>
-                        <span className="font-semibold text-slate-200">
+                        <span className="text-slate-500 block">Previous Company &amp; Role</span>
+                        <span className="font-semibold text-slate-800">
                           {selectedApplication.professionalDetails?.previousCompany || 'N/A'} (
                           {selectedApplication.professionalDetails?.previousJobRole || 'N/A'})
                         </span>
@@ -819,11 +819,11 @@ export const AdminJobsPage = () => {
                     {selectedApplication.professionalDetails?.technicalSkills?.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="px-2.5 py-1 rounded-lg bg-teal-500/10 text-teal-300 border border-teal-500/20 font-semibold"
+                        className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold"
                       >
                         {skill}
                       </span>
-                    )) || <span className="text-slate-500">None specified</span>}
+                    )) || <span className="text-slate-400">None specified</span>}
                   </div>
                 </div>
 
@@ -835,7 +835,7 @@ export const AdminJobsPage = () => {
                       {selectedApplication.professionalDetails.softSkills.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700"
+                          className="px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200"
                         >
                           {skill}
                         </span>
@@ -847,11 +847,11 @@ export const AdminJobsPage = () => {
                 {/* Certifications & Internships */}
                 {(selectedApplication.professionalDetails?.certifications ||
                   selectedApplication.professionalDetails?.internshipDetails) && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-800/60">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
                     {selectedApplication.professionalDetails?.certifications && (
                       <div>
                         <span className="text-slate-500 block">Certifications</span>
-                        <span className="text-slate-300">
+                        <span className="text-slate-700">
                           {selectedApplication.professionalDetails.certifications}
                         </span>
                       </div>
@@ -859,7 +859,7 @@ export const AdminJobsPage = () => {
                     {selectedApplication.professionalDetails?.internshipDetails && (
                       <div>
                         <span className="text-slate-500 block">Internship Details</span>
-                        <span className="text-slate-300">
+                        <span className="text-slate-700">
                           {selectedApplication.professionalDetails.internshipDetails}
                         </span>
                       </div>
@@ -869,37 +869,37 @@ export const AdminJobsPage = () => {
               </div>
 
               {/* SECTION 4: Uploaded Documents */}
-              <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 space-y-3">
-                <h3 className="font-extrabold text-sm text-teal-400 flex items-center gap-2">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                <h3 className="font-extrabold text-sm text-indigo-600 flex items-center gap-2">
                   <FileCheck className="w-4 h-4" />
                   4. Uploaded Documents
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Resume / CV (Mandatory) */}
-                  <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-white block">Resume / CV</span>
-                      <span className="text-[10px] text-teal-400 font-bold uppercase">Mandatory Document</span>
+                      <span className="font-bold text-slate-900 block">Resume / CV</span>
+                      <span className="text-[10px] text-indigo-600 font-bold uppercase">Mandatory Document</span>
                     </div>
                     {selectedApplication.documents?.resumeUrl ? (
                       <a
                         href={selectedApplication.documents.resumeUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-500 text-slate-950 font-extrabold hover:bg-teal-400 transition-colors"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Preview / Download</span>
                       </a>
                     ) : (
-                      <span className="text-slate-500">Not provided</span>
+                      <span className="text-slate-400">Not provided</span>
                     )}
                   </div>
 
                   {/* Educational Certificates */}
-                  <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-white block">Educational Certificate</span>
+                      <span className="font-bold text-slate-900 block">Educational Certificate</span>
                       <span className="text-[10px] text-slate-500">Degree / Marksheet</span>
                     </div>
                     {selectedApplication.documents?.educationalCertificateUrl ? (
@@ -907,20 +907,20 @@ export const AdminJobsPage = () => {
                         href={selectedApplication.documents.educationalCertificateUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>View</span>
                       </a>
                     ) : (
-                      <span className="text-slate-500">Not uploaded</span>
+                      <span className="text-slate-400">Not uploaded</span>
                     )}
                   </div>
 
                   {/* Experience Certificate */}
-                  <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-white block">Experience Certificate</span>
+                      <span className="font-bold text-slate-900 block">Experience Certificate</span>
                       <span className="text-[10px] text-slate-500">Service letter / Relieving</span>
                     </div>
                     {selectedApplication.documents?.experienceCertificateUrl ? (
@@ -928,20 +928,20 @@ export const AdminJobsPage = () => {
                         href={selectedApplication.documents.experienceCertificateUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>View</span>
                       </a>
                     ) : (
-                      <span className="text-slate-500">Not uploaded</span>
+                      <span className="text-slate-400">Not uploaded</span>
                     )}
                   </div>
 
                   {/* Portfolio Document */}
-                  <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-white block">Portfolio Document</span>
+                      <span className="font-bold text-slate-900 block">Portfolio Document</span>
                       <span className="text-[10px] text-slate-500">Work sample / Case study</span>
                     </div>
                     {selectedApplication.documents?.portfolioUrl ? (
@@ -949,23 +949,23 @@ export const AdminJobsPage = () => {
                         href={selectedApplication.documents.portfolioUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>View</span>
                       </a>
                     ) : (
-                      <span className="text-slate-500">Not uploaded</span>
+                      <span className="text-slate-400">Not uploaded</span>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* SECTION 5: Additional Information */}
-              <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 space-y-3">
-                <h3 className="font-extrabold text-sm text-teal-400 flex items-center gap-2">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                <h3 className="font-extrabold text-sm text-indigo-600 flex items-center gap-2">
                   <Globe className="w-4 h-4" />
-                  5. Additional Information & Profiles
+                  5. Additional Information &amp; Profiles
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
@@ -975,13 +975,13 @@ export const AdminJobsPage = () => {
                         href={selectedApplication.additionalInfo.linkedinUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-teal-400 hover:underline flex items-center gap-1"
+                        className="text-indigo-600 hover:underline flex items-center gap-1"
                       >
                         <span>Visit Profile</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     ) : (
-                      <span className="text-slate-500">Not provided</span>
+                      <span className="text-slate-400">Not provided</span>
                     )}
                   </div>
 
@@ -992,13 +992,13 @@ export const AdminJobsPage = () => {
                         href={selectedApplication.additionalInfo.githubUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-teal-400 hover:underline flex items-center gap-1"
+                        className="text-indigo-600 hover:underline flex items-center gap-1"
                       >
                         <span>Visit GitHub</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     ) : (
-                      <span className="text-slate-500">Not provided</span>
+                      <span className="text-slate-400">Not provided</span>
                     )}
                   </div>
 
@@ -1009,26 +1009,26 @@ export const AdminJobsPage = () => {
                         href={selectedApplication.additionalInfo.portfolioUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-teal-400 hover:underline flex items-center gap-1"
+                        className="text-indigo-600 hover:underline flex items-center gap-1"
                       >
                         <span>Visit Website</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     ) : (
-                      <span className="text-slate-500">Not provided</span>
+                      <span className="text-slate-400">Not provided</span>
                     )}
                   </div>
 
                   <div>
                     <span className="text-slate-500 block">Notice Period / Availability</span>
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-slate-800">
                       {selectedApplication.additionalInfo?.noticePeriod || 'Immediate'}
                     </span>
                   </div>
 
                   <div>
                     <span className="text-slate-500 block">Expected Compensation</span>
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-slate-800">
                       {selectedApplication.additionalInfo?.expectedSalary
                         ? `₹${selectedApplication.additionalInfo.expectedSalary.toLocaleString()}`
                         : 'Negotiable / Standard'}
@@ -1038,9 +1038,9 @@ export const AdminJobsPage = () => {
 
                 {/* Cover Letter */}
                 {selectedApplication.additionalInfo?.coverLetter && (
-                  <div className="pt-2 border-t border-slate-800/60">
+                  <div className="pt-2 border-t border-slate-200">
                     <span className="text-slate-500 block mb-1">Cover Letter</span>
-                    <div className="p-3 bg-slate-900 rounded-xl text-slate-300 whitespace-pre-line leading-relaxed">
+                    <div className="p-3 bg-white border border-slate-200 rounded-xl text-slate-700 whitespace-pre-line leading-relaxed">
                       {selectedApplication.additionalInfo.coverLetter}
                     </div>
                   </div>
@@ -1048,8 +1048,8 @@ export const AdminJobsPage = () => {
               </div>
 
               {/* Administrative Policy Notice */}
-              <div className="p-3 bg-slate-800/40 rounded-xl border border-slate-800 text-[11px] text-slate-400 flex items-center gap-2">
-                <FileCheck className="w-4 h-4 text-teal-400 flex-shrink-0" />
+              <div className="p-3 bg-indigo-50/70 rounded-xl border border-indigo-100 text-[11px] text-slate-600 flex items-center gap-2">
+                <FileCheck className="w-4 h-4 text-indigo-600 flex-shrink-0" />
                 <span>
                   Business Hub Admin collects, views, and maintains verified student application dossiers. In
                   accordance with platform rules, candidate recruitment and interview scheduling decisions are
@@ -1059,10 +1059,10 @@ export const AdminJobsPage = () => {
             </div>
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
+            <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
               <button
                 onClick={() => setSelectedApplication(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
               >
                 Close Dossier
               </button>

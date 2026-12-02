@@ -1,15 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Users,
-  Search,
   Ban,
   CheckCircle,
-  GraduationCap,
-  Briefcase,
-  Rocket,
-  User,
   Clock,
-  UserCheck,
   FileCheck2,
   Settings2,
   ShieldCheck,
@@ -21,10 +16,11 @@ import { AdminDocumentReviewModal } from '../components/verification/AdminDocume
 import { AdminDocRequirementsModal } from '../components/verification/AdminDocRequirementsModal';
 
 export const AdminUsersPage = ({ initialCategory = 'all' }) => {
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('search') || '';
   const [users, setUsers] = useState([]);
   const [pendingSummaries, setPendingSummaries] = useState([]);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
-  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [reviewUserId, setReviewUserId] = useState(null);
   const [showConfigModal, setShowConfigModal] = useState(false);
@@ -73,7 +69,7 @@ export const AdminUsersPage = ({ initialCategory = 'all' }) => {
 
   useEffect(() => {
     loadUsers();
-  }, [activeCategory]);
+  }, [activeCategory, search]);
 
   const handleStatusChange = async (userId, newStatus) => {
     const reason = prompt(`Reason for setting status to ${newStatus}:`, 'Administrative policy compliance');
@@ -85,17 +81,6 @@ export const AdminUsersPage = ({ initialCategory = 'all' }) => {
       alert(err.response?.data?.message || 'Error updating status');
     }
   };
-
-  const userTabs = [
-    { key: 'all', label: 'All Users', icon: Users },
-    { key: 'students', label: 'Students', icon: GraduationCap },
-    { key: 'teachers', label: 'Teachers', icon: UserCheck },
-    { key: 'businessmen', label: 'Businessmen', icon: Briefcase },
-    { key: 'entrepreneurs', label: 'Entrepreneurs', icon: Rocket },
-    { key: 'normal-users', label: 'General Users', icon: User },
-    { key: 'pending', label: 'Pending Verifications', icon: Clock },
-    { key: 'blocked-suspended', label: 'Blocked / Suspended', icon: Ban },
-  ];
 
   const pendingMap = {};
   for (const item of pendingSummaries) {
@@ -116,19 +101,8 @@ export const AdminUsersPage = ({ initialCategory = 'all' }) => {
           </p>
         </div>
 
-        {/* Search & Document Requirements Config */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && loadUsers()}
-              placeholder="Search user, email, phone..."
-              className="pl-9 pr-4 py-2 bg-white text-xs rounded-xl border border-slate-200 shadow-sm focus:outline-none focus:border-indigo-500 w-60"
-            />
-          </div>
+        {/* Document Requirements Config & Refresh */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowConfigModal(true)}
@@ -146,37 +120,6 @@ export const AdminUsersPage = ({ initialCategory = 'all' }) => {
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-600' : ''}`} />
           </button>
         </div>
-      </div>
-
-      {/* Categories Tabs Row */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200 scrollbar-none">
-        {userTabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeCategory === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveCategory(tab.key)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                  : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-slate-100'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-              {tab.key === 'pending' && pendingSummaries.length > 0 && (
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    isActive ? 'bg-white text-indigo-700' : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {pendingSummaries.length}
-                </span>
-              )}
-            </button>
-          );
-        })}
       </div>
 
       {/* Dedicated Pending Documents Verification Spotlight Section inside Pending Verifications */}

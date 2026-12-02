@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Outlet, Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { Home, Users, Building2, ShoppingCart, ShoppingBag, GraduationCap, BookOpen, Video, FileText, FolderTree, AlertTriangle, UserCheck, Briefcase, Share2, DollarSign, FileBarChart, Settings, Headphones, Search, Bell, ChevronDown, ChevronRight, Menu, X, LogOut, Rocket, User, Clock, Ban, ShieldCheck, Handshake, Layers, CreditCard, } from 'lucide-react';
 import { adminLogout } from '../store';
@@ -9,10 +9,49 @@ export const AdminLayout = () => {
     const [usersExpanded, setUsersExpanded] = useState(false);
     const [educationExpanded, setEducationExpanded] = useState(false);
     const [reportsExpanded, setReportsExpanded] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [topSearch, setTopSearch] = useState(searchParams.get('search') || '');
     const { user } = useSelector((state) => state.adminAuth);
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
+
+    useEffect(() => {
+        setTopSearch(searchParams.get('search') || '');
+    }, [searchParams]);
+
+    useEffect(() => {
+        const handleAuthExpired = () => {
+            dispatch(adminLogout());
+            navigate('/login', { replace: true, state: { sessionExpired: true } });
+        };
+        window.addEventListener('admin:auth-expired', handleAuthExpired);
+        return () => window.removeEventListener('admin:auth-expired', handleAuthExpired);
+    }, [dispatch, navigate]);
+
+    const handleTopSearchSubmit = (e) => {
+        e.preventDefault();
+        const trimmed = topSearch.trim();
+        if (!location.pathname.startsWith('/users')) {
+            navigate(trimmed ? `/users?search=${encodeURIComponent(trimmed)}` : '/users');
+            return;
+        }
+        const next = new URLSearchParams(searchParams);
+        if (trimmed) next.set('search', trimmed);
+        else next.delete('search');
+        setSearchParams(next);
+    };
+
+    const handleClearTopSearch = () => {
+        setTopSearch('');
+        setSearchOpen(false);
+        if (searchParams.has('search')) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('search');
+            setSearchParams(next);
+        }
+    };
     const handleLogout = () => {
         dispatch(adminLogout());
         navigate('/login');
@@ -38,10 +77,12 @@ export const AdminLayout = () => {
     ];
     // Education Submenu Items
     const educationSubItems = [
+        { label: 'Education Overview', path: '/education/overview', icon: Layers },
         { label: 'Courses', path: '/education/courses', icon: BookOpen },
         { label: 'Live Classes', path: '/education/live-classes', icon: Video },
         { label: 'Study Materials / Notes', path: '/education/study-materials', icon: FileText },
         { label: 'Categories', path: '/education/categories', icon: FolderTree },
+        { label: 'Teachers', path: '/education/teachers', icon: Users },
         { label: 'Content Reports', path: '/education/content-reports', icon: AlertTriangle },
     ];
     // Reports Submenu Items
@@ -60,7 +101,12 @@ export const AdminLayout = () => {
     const mainNavItems = [
         { label: 'Dashboard', path: '/', icon: Home, isActiveMatch: (p) => p === '/' },
         { label: 'Quotation Management', path: '/quotations', icon: Layers },
-        { label: 'Service Requests', path: '/requests', icon: FileText },
+        {
+            label: 'Service Requests',
+            path: '/requests',
+            icon: FileText,
+            isActiveMatch: (p) => p === '/requests' || (p.startsWith('/requests/') && !p.startsWith('/requests/connections')),
+        },
         { label: 'Connections', path: '/requests/connections', icon: Handshake },
         { label: 'Business Management', path: '/businesses', icon: Building2 },
         { label: 'Categories', path: '/categories', icon: FolderTree },
@@ -155,7 +201,9 @@ export const AdminLayout = () => {
 
             {/* Other Direct Nav Items */}
             {mainNavItems.slice(1).map((item) => {
-            const active = location.pathname.startsWith(item.path);
+            const active = item.isActiveMatch
+                ? item.isActiveMatch(location.pathname)
+                : (location.pathname === item.path || location.pathname.startsWith(`${item.path}/`));
             const Icon = item.icon;
             return (<Link key={item.label} to={item.path} onClick={() => setSidebarOpen(false)} className={`flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold transition-all group ${active
                     ? 'bg-[#4F46E5] text-white shadow-sm shadow-indigo-600/40 font-bold'
@@ -259,8 +307,42 @@ export const AdminLayout = () => {
         {/* Top Navbar */}
         <header className="h-[58px] bg-[#F4F6FC] px-6 sm:px-8 flex items-center justify-end shrink-0">
 
-          {/* Top Right: Notification Bell & Admin Profile */}
-          <div className="flex items-center gap-5">
+          {/* Top Right: Search Symbol, Notification Bell & Admin Profile */}
+          <div className="flex items-center gap-4">
+            {/* Search Icon / Expandable Bar */}
+            {searchOpen ? (
+              <form onSubmit={handleTopSearchSubmit} className="relative flex items-center">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"/>
+                <input
+                  type="text"
+                  autoFocus
+                  value={topSearch}
+                  onChange={(e) => setTopSearch(e.target.value)}
+                  placeholder="Search user, email, phone..."
+                  className="pl-8 pr-8 py-1.5 w-56 sm:w-64 bg-white text-xs text-slate-800 rounded-xl border border-slate-200 shadow-sm focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleClearTopSearch}
+                  title="Close search"
+                  aria-label="Close search"
+                  className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5"/>
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                title="Search users"
+                aria-label="Search users"
+                className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <Search className="w-4.5 h-4.5"/>
+              </button>
+            )}
+
             {/* Bell Icon with red badge */}
             <div className="relative cursor-pointer hover:opacity-80">
               <Bell className="w-4.5 h-4.5 text-slate-700"/>

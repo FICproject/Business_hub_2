@@ -38,6 +38,7 @@ import { StatCard } from '../../components/dashboard/StatCard';
 import { ProfileCompletion } from '../../components/dashboard/ProfileCompletion';
 import { CommunityView } from '../../components/dashboard/CommunityView';
 import { EventsView } from '../../components/dashboard/EventsView';
+import { NotificationsView } from '../../components/dashboard/NotificationsView';
 import { DocumentVerificationPanel } from '../../components/verification/DocumentVerificationPanel';
 
 export const TeacherDashboardPage = () => {
@@ -1302,6 +1303,7 @@ export const TeacherDashboardPage = () => {
       ========================================================================= */}
       {activeTab === 'community' && <CommunityView role="teacher" />}
       {activeTab === 'events' && <EventsView role="teacher" onSchedule={() => setScheduleClassOpen(true)} />}
+      {activeTab === 'notifications' && <NotificationsView />}
 
       {/* =========================================================================
           MODULE 9: VERIFICATION DOCUMENTS

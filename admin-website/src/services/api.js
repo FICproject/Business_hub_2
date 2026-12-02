@@ -13,6 +13,20 @@ api.interceptors.request.use((config) => {
     }
     return config;
 });
+api.interceptors.response.use((response) => response, (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    if (status === 401 && !requestUrl.includes('/auth/login')) {
+        localStorage.removeItem('business_hub_admin_token');
+        localStorage.removeItem('business_hub_admin_user');
+        localStorage.removeItem('business_hub_token');
+        localStorage.removeItem('business_hub_user');
+        window.dispatchEvent(new CustomEvent('admin:auth-expired', {
+            detail: { message: error.response?.data?.message || 'Session expired. Please sign in again.' },
+        }));
+    }
+    return Promise.reject(error);
+});
 export const adminApi = {
     // Metrics & Reports
     getMetrics: () => api.get('/admin/metrics'),

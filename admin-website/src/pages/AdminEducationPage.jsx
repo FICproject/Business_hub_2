@@ -166,17 +166,6 @@ export const AdminEducationPage = ({ initialTab = 'overview' }) => {
   const completedClasses = liveClasses.filter((l) => l.status === 'completed').length;
   const totalAttendance = liveClasses.reduce((acc, l) => acc + (l.actualAttendanceCount || l.attendeesCount || 0), 0);
 
-  // Tabs matching PRD Section 9
-  const tabs = [
-    { key: 'overview', label: 'Education Overview', icon: Layers, count: null },
-    { key: 'courses', label: 'Courses', icon: GraduationCap, count: courses.length },
-    { key: 'live-classes', label: 'Live Classes', icon: Video, count: liveClasses.length },
-    { key: 'study-materials', label: 'Study Materials / Notes', icon: FileText, count: materials.length },
-    { key: 'categories', label: 'Categories', icon: FolderTree, count: categories.length },
-    { key: 'teachers', label: 'Teachers', icon: Users, count: teachers.length },
-    { key: 'content-reports', label: 'Content Reports', icon: AlertTriangle, count: reports.length },
-  ];
-
   return (
     <div className="space-y-6 max-w-[1550px] mx-auto pb-12">
       {/* Header */}
@@ -203,33 +192,6 @@ export const AdminEducationPage = ({ initialTab = 'overview' }) => {
             />
           </div>
         </div>
-      </div>
-
-      {/* Tabs Row */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                  : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-slate-100'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-              {tab.count !== null && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
       </div>
 
       {/* =========================================================================

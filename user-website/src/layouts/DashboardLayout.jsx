@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { Store, LayoutDashboard, GraduationCap, Video, FileText, Briefcase, ShoppingBag, Share2, Bell, User, Settings, LogOut, PlusCircle, Clock, DollarSign, ShieldCheck, CheckCircle, Menu, X, Search, Bookmark, Calendar, Users as UsersIcon, Award, Layers, CreditCard, } from 'lucide-react';
@@ -13,6 +13,8 @@ export const DashboardLayout = () => {
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [logoutModalOpen, setLogoutModalOpen] = useState(false);
     const [searchModalOpen, setSearchModalOpen] = useState(false);
+    const notifRef = useRef(null);
+    const profileRef = useRef(null);
     const { user, isAuthenticated, activeRole } = useSelector((state) => state.auth);
     const { notifications, unreadCount } = useSelector((state) => state.notifications);
     const dispatch = useDispatch();
@@ -20,7 +22,33 @@ export const DashboardLayout = () => {
     const location = useLocation();
     useEffect(() => {
         window.scrollTo(0, 0);
+        setNotifDropdownOpen(false);
+        setProfileDropdownOpen(false);
     }, [location.pathname, location.search]);
+    useEffect(() => {
+        const handleOutsideClick = (event) => {
+            if (notifRef.current && !notifRef.current.contains(event.target)) {
+                setNotifDropdownOpen(false);
+            }
+            if (profileRef.current && !profileRef.current.contains(event.target)) {
+                setProfileDropdownOpen(false);
+            }
+        };
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                setNotifDropdownOpen(false);
+                setProfileDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('touchstart', handleOutsideClick);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('touchstart', handleOutsideClick);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, []);
     useEffect(() => {
         if (!isAuthenticated) {
             navigate('/login');
@@ -405,8 +433,11 @@ export const DashboardLayout = () => {
             </button>
 
             {/* Smart Notification Trigger */}
-            <div className="relative">
-              <button onClick={() => setNotifDropdownOpen(!notifDropdownOpen)} className="relative p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" title="Notifications">
+            <div ref={notifRef} className="relative">
+              <button onClick={() => {
+                setNotifDropdownOpen((prev) => !prev);
+                setProfileDropdownOpen(false);
+              }} className="relative p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" title="Notifications">
                 <Bell className="w-5 h-5"/>
                 {unreadCount > 0 && (<span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-amber-500 text-navy-950 text-[10px] font-extrabold flex items-center justify-center shadow-sm">
                     {unreadCount}
@@ -438,8 +469,11 @@ export const DashboardLayout = () => {
             </div>
 
             {/* Profile Avatar & Dropdown */}
-            <div className="relative">
-              <button onClick={() => setProfileDropdownOpen(!profileDropdownOpen)} className="flex items-center gap-2.5 p-1.5 rounded-2xl hover:bg-slate-100 transition-colors">
+            <div ref={profileRef} className="relative">
+              <button onClick={() => {
+                setProfileDropdownOpen((prev) => !prev);
+                setNotifDropdownOpen(false);
+              }} className="flex items-center gap-2.5 p-1.5 rounded-2xl hover:bg-slate-100 transition-colors">
                 <img src={user?.avatarUrl ||
             `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user?.fullName || 'User')}`} alt={user?.fullName} className="w-9 h-9 rounded-xl object-cover bg-slate-200 border border-slate-200"/>
                 <div className="text-left hidden lg:block">
