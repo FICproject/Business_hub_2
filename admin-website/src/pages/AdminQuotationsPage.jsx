@@ -167,16 +167,16 @@ export const AdminQuotationsPage = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner Header */}
-      <div className="bg-gradient-to-r from-[#121226] via-[#1a1a36] to-[#25254d] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white text-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30 mb-2">
-            <Layers className="w-3.5 h-3.5 text-indigo-400" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-200/80 mb-2">
+            <Layers className="w-3.5 h-3.5 text-indigo-600" />
             Centralized Quotation Management System
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             Quotation Requests &amp; Multi-Vendor Routing
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 max-w-2xl mt-1">
             Review buyer RFQs, match and invite verified suppliers, compare submitted price proposals, and configure quotation selection visibility.
           </p>
         </div>
@@ -184,10 +184,10 @@ export const AdminQuotationsPage = () => {
         <button
           onClick={fetchRequests}
           disabled={loading}
-          className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl border border-white/10 transition-all self-end sm:self-auto shrink-0 shadow-sm"
+          className="p-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-2xl border border-slate-200 transition-all self-end sm:self-auto shrink-0 shadow-xs"
           title="Refresh Quotations"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 text-indigo-600 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 

@@ -126,12 +126,16 @@ export const AdminBusinessesPage = () => {
           onClick={() => setRoleFilter('')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
             roleFilter === ''
-              ? 'bg-slate-900 text-white shadow-xs'
+              ? 'bg-indigo-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
           <span>All Entities</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800 text-slate-200">
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              roleFilter === '' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+            }`}
+          >
             {businesses.length}
           </span>
         </button>
