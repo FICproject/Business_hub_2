@@ -76,6 +76,12 @@ export const TeacherDashboardPage = () => {
 
   // Course Builder Modal State
   const [courseModalOpen, setCourseModalOpen] = useState(false);
+  const [selectedCourseId, setSelectedCourseId] = useState(null);
+  const [courseWorkspaceTab, setCourseWorkspaceTab] = useState('notes'); // 'notes' | 'recordings' | 'curriculum'
+  const [recTitle, setRecTitle] = useState('');
+  const [recUrl, setRecUrl] = useState('');
+  const [recDuration, setRecDuration] = useState('45 mins');
+  const [uploadingCourseFile, setUploadingCourseFile] = useState(false);
   const [editingCourseId, setEditingCourseId] = useState(null);
   const [cTitle, setCTitle] = useState('');
   const [cDesc, setCDesc] = useState('');
@@ -483,6 +489,64 @@ export const TeacherDashboardPage = () => {
     }
   };
 
+  const selectedCourse = courses.find((c) => c._id === selectedCourseId) || null;
+
+  const handleCourseFileUpload = async (file, onUrl) => {
+    if (!file) return;
+    try {
+      setUploadingCourseFile(true);
+      const res = await uploadApi.uploadFile(file, 'course-assets');
+      const url = res.data?.fileUrl || res.data?.url || res.data?.data?.url;
+      if (url) onUrl(url);
+    } catch (err) {
+      alert(err.response?.data?.message || 'File upload failed.');
+    } finally {
+      setUploadingCourseFile(false);
+    }
+  };
+
+  const handleAddRecordingToCourse = async (e) => {
+    e.preventDefault();
+    if (!selectedCourse || !recTitle.trim() || !recUrl.trim()) {
+      alert('Recording title and video URL/file are required.');
+      return;
+    }
+    try {
+      const existingChapters = Array.isArray(selectedCourse.chapters) && selectedCourse.chapters.length > 0
+        ? [...selectedCourse.chapters]
+        : [{ title: 'Live Recordings & Sessions', lessons: [] }];
+
+      const targetIdx = existingChapters.findIndex((ch) =>
+        (ch.title || '').toLowerCase().includes('recording')
+      );
+      const idx = targetIdx >= 0 ? targetIdx : 0;
+      const updatedChapter = {
+        ...existingChapters[idx],
+        lessons: [
+          ...(existingChapters[idx].lessons || []),
+          {
+            title: recTitle.trim(),
+            type: 'recording',
+            youtubeUrl: recUrl.trim(),
+            videoUrl: recUrl.trim(),
+            duration: recDuration || '45 mins',
+            addedAt: new Date().toISOString(),
+          },
+        ],
+      };
+      existingChapters[idx] = updatedChapter;
+
+      await educationApi.updateCourse(selectedCourse._id, { chapters: existingChapters });
+      setRecTitle('');
+      setRecUrl('');
+      setRecDuration('45 mins');
+      loadData();
+      alert('Live recording added to course!');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to add recording.');
+    }
+  };
+
   // Filtered lists
   const filteredCourses = courses.filter((c) => {
     if (courseFilter === 'all') return true;
@@ -766,13 +830,13 @@ export const TeacherDashboardPage = () => {
       {/* =========================================================================
           MODULE 2: MY COURSES & CURRICULUM MANAGEMENT (PRD Section 3)
       ========================================================================= */}
-      {activeTab === 'courses' && (
+      {activeTab === 'courses' && !selectedCourse && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-extrabold text-xl text-navy-950">Course Management & Curriculum</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Organize multi-chapter courses, embed YouTube videos, attach study materials. 100% Free for students.
+                Click any course tile to open it and upload notes, study materials, and live recordings.
               </p>
             </div>
             <div className="flex items-center gap-2.5">
@@ -810,60 +874,246 @@ export const TeacherDashboardPage = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredCourses.map((c) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredCourses.map((c, idx) => {
                 const totalLessons = c.chapters?.reduce((acc, ch) => acc + (ch.lessons?.length || 0), 0) || 0;
+                const courseNotesCount = materials.filter((m) => m.courseId === c._id).length;
+                const tileColors = [
+                  'bg-indigo-500/90 text-white',
+                  'bg-emerald-500/85 text-white',
+                  'bg-amber-400/90 text-amber-950',
+                  'bg-sky-500/90 text-white',
+                  'bg-purple-500/90 text-white',
+                ];
                 return (
-                  <div key={c._id} className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-4 flex flex-col justify-between hover:shadow-md transition-shadow">
-                    <div className="space-y-3">
-                      <div className="relative">
-                        <img src={c.thumbnailUrl} alt={c.title} className="w-full h-40 rounded-2xl object-cover bg-slate-100" />
-                        <span className={`absolute top-3 right-3 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shadow-xs ${
+                  <div
+                    key={c._id}
+                    onClick={() => {
+                      setSelectedCourseId(c._id);
+                      setCourseWorkspaceTab('notes');
+                    }}
+                    className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex flex-col justify-between space-y-5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-xs ${tileColors[idx % tileColors.length]}`}>
+                        <BookOpen className="w-6 h-6" />
+                      </div>
+                      <span
+                        className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md border ${
                           c.status === 'published'
-                            ? 'bg-emerald-500 text-white'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : c.status === 'pending_approval'
-                            ? 'bg-amber-500 text-white'
-                            : 'bg-slate-700 text-white'
-                        }`}>
-                          {c.status?.replace('_', ' ')}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
-                          {c.category} • {c.level}
-                        </span>
-                        <h4 className="font-extrabold text-sm text-navy-950 line-clamp-2 mt-1">{c.title}</h4>
-                        <p className="text-xs text-slate-500 line-clamp-2">{c.description}</p>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
-                        <div className="p-2 rounded-xl bg-slate-50">
-                          <p className="text-[10px] text-slate-400 font-bold uppercase">Chapters</p>
-                          <p className="font-extrabold text-navy-950 mt-0.5">{c.chapters?.length || 1}</p>
-                        </div>
-                        <div className="p-2 rounded-xl bg-slate-50">
-                          <p className="text-[10px] text-slate-400 font-bold uppercase">Lessons</p>
-                          <p className="font-extrabold text-navy-950 mt-0.5">{totalLessons}</p>
-                        </div>
-                        <div className="p-2 rounded-xl bg-slate-50">
-                          <p className="text-[10px] text-slate-400 font-bold uppercase">Students</p>
-                          <p className="font-extrabold text-teal-600 mt-0.5">{c.enrolledStudentsCount || 0}</p>
-                        </div>
-                      </div>
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        {c.status?.replace('_', ' ')}
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                      <button
-                        onClick={() => openCreateCourseModal(c)}
-                        className="flex-1 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" /> Edit Curriculum
-                      </button>
+                    <div className="space-y-1.5">
+                      <h4 className="font-extrabold text-sm text-navy-950 line-clamp-2">{c.title}</h4>
+                      <p className="text-[11px] text-slate-400 font-semibold">
+                        {c.category} • {totalLessons} Lessons • {courseNotesCount} Notes
+                      </p>
                     </div>
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* INSIDE COURSE WORKSPACE (Upload Notes, Live Recordings, Curriculum) */}
+      {activeTab === 'courses' && selectedCourse && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => setSelectedCourseId(null)}
+                className="text-xs font-bold text-indigo-600 hover:underline"
+              >
+                ← Back to All Courses
+              </button>
+              <h3 className="font-black text-xl text-navy-950">{selectedCourse.title}</h3>
+              <p className="text-xs text-slate-500">
+                {selectedCourse.category} • {selectedCourse.level} • {selectedCourse.status?.replace('_', ' ')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openCreateCourseModal(selectedCourse)}
+              className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-navy-950 flex items-center gap-1.5"
+            >
+              <Edit3 className="w-3.5 h-3.5" /> Edit Course Info
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { key: 'notes', label: `Notes & Study Materials (${materials.filter((m) => m.courseId === selectedCourse._id).length})` },
+              {
+                key: 'recordings',
+                label: `Live Recordings & Videos (${
+                  selectedCourse.chapters?.reduce((acc, ch) => acc + (ch.lessons?.length || 0), 0) || 0
+                })`,
+              },
+              { key: 'curriculum', label: `Chapters (${selectedCourse.chapters?.length || 1})` },
+            ].map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setCourseWorkspaceTab(t.key)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  courseWorkspaceTab === t.key
+                    ? 'bg-navy-950 text-white shadow-sm'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {courseWorkspaceTab === 'notes' && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h4 className="font-extrabold text-sm text-navy-950">Course Notes &amp; Study Materials</h4>
+                  <p className="text-xs text-slate-500">Upload PDFs, lecture slides, or documents directly into this course.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMCourseId(selectedCourse._id);
+                    setMCategory(selectedCourse.category || mCategory);
+                    setMaterialModalOpen(true);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5" /> Upload Notes
+                </button>
+              </div>
+
+              {materials.filter((m) => m.courseId === selectedCourse._id).length === 0 ? (
+                <p className="text-xs text-slate-400 py-8 text-center">No notes uploaded for this course yet.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {materials
+                    .filter((m) => m.courseId === selectedCourse._id)
+                    .map((mat) => (
+                      <div key={mat._id} className="p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
+                        <div>
+                          <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700">
+                            {mat.materialType || 'pdf'}
+                          </span>
+                          <p className="font-bold text-sm text-navy-950 mt-1">{mat.title}</p>
+                          <p className="text-xs text-slate-500 line-clamp-1">{mat.description}</p>
+                        </div>
+                        {(mat.fileUrl || mat.youtubeUrl) && (
+                          <a
+                            href={mat.fileUrl || mat.youtubeUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-navy-950 shrink-0"
+                          >
+                            Open
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {courseWorkspaceTab === 'recordings' && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+              <form onSubmit={handleAddRecordingToCourse} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <p className="font-extrabold text-navy-950 uppercase text-[11px]">Upload / Add Live Recording to Course</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={recTitle}
+                    onChange={(e) => setRecTitle(e.target.value)}
+                    placeholder="Recording Title (e.g. Week 1 Live Session)"
+                    className="p-2.5 rounded-xl border border-slate-200 bg-white"
+                  />
+                  <input
+                    type="text"
+                    value={recDuration}
+                    onChange={(e) => setRecDuration(e.target.value)}
+                    placeholder="Duration (e.g. 45 mins)"
+                    className="p-2.5 rounded-xl border border-slate-200 bg-white"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={recUrl}
+                      onChange={(e) => setRecUrl(e.target.value)}
+                      placeholder="Recording / YouTube URL or Upload"
+                      className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-white"
+                    />
+                    <label className="px-3 py-2 rounded-xl bg-navy-950 text-white font-bold cursor-pointer flex items-center gap-1 shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingCourseFile ? '...' : 'File'}</span>
+                      <input
+                        type="file"
+                        accept="video/*,.mp4,.webm,.mov"
+                        onChange={(e) => handleCourseFileUpload(e.target.files?.[0], setRecUrl)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button type="submit" className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold">
+                    Add Recording
+                  </button>
+                </div>
+              </form>
+
+              <div className="space-y-3">
+                {(selectedCourse.chapters || []).flatMap((ch, chIdx) =>
+                  (ch.lessons || []).map((l, lIdx) => (
+                    <div key={`${chIdx}-${lIdx}`} className="p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-50 text-purple-700">
+                          {ch.title || `Chapter ${chIdx + 1}`} • {l.duration || 'Video'}
+                        </span>
+                        <p className="font-bold text-sm text-navy-950 mt-1">{l.title}</p>
+                      </div>
+                      {(l.videoUrl || l.youtubeUrl) && (
+                        <a
+                          href={l.videoUrl || l.youtubeUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold"
+                        >
+                          Watch
+                        </a>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {courseWorkspaceTab === 'curriculum' && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+              {(selectedCourse.chapters || []).map((ch, idx) => (
+                <div key={idx} className="p-4 rounded-2xl border border-slate-200 space-y-2">
+                  <p className="font-extrabold text-sm text-navy-950">
+                    Chapter {idx + 1}: {ch.title}
+                  </p>
+                  <p className="text-xs text-slate-500">{ch.lessons?.length || 0} lessons / recordings</p>
+                </div>
+              ))}
             </div>
           )}
         </div>

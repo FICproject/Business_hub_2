@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Home, Users, Building2, ShoppingCart, ShoppingBag, GraduationCap, BookOpen, Video, FileText, FolderTree, AlertTriangle, UserCheck, Briefcase, Share2, IndianRupee, FileBarChart, Settings, Headphones, Search, Bell, ChevronDown, ChevronRight, Menu, X, LogOut, Rocket, User, Clock, Ban, ShieldCheck, Handshake, Layers, CreditCard, } from 'lucide-react';
+import { Home, Users, Building2, ShoppingCart, ShoppingBag, GraduationCap, BookOpen, Video, FileText, FolderTree, AlertTriangle, UserCheck, Briefcase, Share2, IndianRupee, FileBarChart, Settings, Headphones, Search, Bell, ChevronDown, ChevronRight, Menu, X, LogOut, Rocket, User, Clock, Ban, ShieldCheck, Handshake, Layers, CreditCard, Truck, } from 'lucide-react';
 import { adminLogout } from '../store';
 export const AdminLayout = () => {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -112,6 +112,7 @@ export const AdminLayout = () => {
         { label: 'Categories', path: '/categories', icon: FolderTree },
         { label: 'Marketplace', path: '/marketplace', icon: ShoppingCart },
         { label: 'Orders', path: '/orders', icon: ShoppingBag },
+        { label: 'Delivery Management', path: '/deliveries', icon: Truck },
     ];
     const secondaryNavItems = [
         { label: 'Subscriptions', path: '/subscriptions', icon: CreditCard },

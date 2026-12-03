@@ -10,6 +10,7 @@ import { JobApplicationsView } from '../../components/dashboard/JobApplicationsV
 import { CommunityView } from '../../components/dashboard/CommunityView';
 import { EventsView } from '../../components/dashboard/EventsView';
 import { RequesterQuotationsModule } from '../../components/quotations/RequesterQuotationsModule';
+import { CustomerOrdersDeliveriesModule } from '../../components/orders/CustomerOrdersDeliveriesModule';
 export const NormalUserDashboardPage = () => {
     const { user } = useSelector((state) => state.auth);
     const [searchParams, setSearchParams] = useSearchParams();
@@ -267,33 +268,8 @@ export const NormalUserDashboardPage = () => {
           </div>
         </div>)}
 
-      {/* 3. ORDERS TAB */}
-      {activeTab === 'orders' && (<div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <div>
-              <h3 className="text-xl font-extrabold text-navy-950">Marketplace Purchase History</h3>
-              <p className="text-xs text-slate-500">Track shipments, receipts, and order statuses</p>
-            </div>
-            <Link to="/marketplace" className="px-4 py-2 rounded-xl bg-navy-900 text-white font-bold text-xs">
-              Continue Shopping
-            </Link>
-          </div>
-
-          {orders.length === 0 ? (<div className="py-12 text-center space-y-2">
-              <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto"/>
-              <p className="text-xs text-slate-500">No marketplace purchases yet.</p>
-            </div>) : (<div className="space-y-3">
-              {orders.map((ord) => (<div key={ord._id} className="p-4 rounded-2xl border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-sm text-navy-950">Order #{ord._id.slice(0, 8)}</span>
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">
-                      {ord.orderStatus}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500">Date: {new Date(ord.createdAt).toLocaleDateString()} • Total: ₹{ord.totalAmount?.toFixed(2)}</p>
-                </div>))}
-            </div>)}
-        </div>)}
+      {/* 3. ORDERS & DELIVERIES TAB */}
+      {activeTab === 'orders' && <CustomerOrdersDeliveriesModule />}
 
       {/* 3. SAVED ITEMS TAB */}
       {activeTab === 'saved' && <SavedItemsView />}

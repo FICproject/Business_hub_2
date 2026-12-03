@@ -199,6 +199,21 @@ export const subscriptionsApi = {
     verifyPriceConsent: (data) => api.post('/subscriptions/consent-price-update/verify', data),
 };
 
+export const deliveriesApi = {
+    // Businessman Delivery Orders
+    getBusinessDeliveries: (params) => api.get('/deliveries/business/orders', { params }),
+    updateBusinessDeliveryStatus: (orderId, data) => api.put(`/deliveries/business/orders/${orderId}/status`, data),
+    updateBusinessCourier: (orderId, data) => api.put(`/deliveries/business/orders/${orderId}/courier`, data),
+    uploadBusinessProof: (orderId, data) => api.post(`/deliveries/business/orders/${orderId}/proof`, data),
+    reportBusinessFailure: (orderId, data) => api.post(`/deliveries/business/orders/${orderId}/report-failure`, data),
+    // Customer Orders & Deliveries
+    getCustomerOrders: () => api.get('/deliveries/customer/orders'),
+    getCustomerOrderDetails: (orderId) => api.get(`/deliveries/customer/orders/${orderId}`),
+    confirmDeliveryReceipt: (orderId) => api.post(`/deliveries/customer/orders/${orderId}/confirm-receipt`),
+    initiateDeliveryChargePayment: (orderId) => api.post(`/deliveries/customer/orders/${orderId}/pay-delivery-charge`),
+    verifyDeliveryChargePayment: (orderId, data) => api.post(`/deliveries/customer/orders/${orderId}/verify-delivery-charge`, data),
+};
+
 export const uploadApi = {
     uploadFile: (file, folder = 'media') => {
         const formData = new FormData();

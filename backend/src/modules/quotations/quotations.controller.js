@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { dbStore } from '../../services/storage';
 import { logAudit } from '../../middleware/audit.middleware';
+import { createOrLinkOrderFromAcceptedQuotation } from '../deliveries/deliveries.controller';
 
 // Counter / ID generator for Quotation Requests: QREQ-2026-XXXXX
 const generateQuotationRequestId = () => {
@@ -498,43 +499,66 @@ export const requesterDecisionOnSelectedQuotation = async (req, res) => {
       request.timeline.push({
         status: 'selected',
         timestamp: now,
-        note: `Requester accepted the selected quotation (${quotation?._id}). Business connection created.`,
+        note: `Requester accepted the selected quotation (${quotation?._id}). Business connection and Order created (Pending Admin Delivery Assignment).`,
         actor: req.user.fullName,
       });
 
-      // Create Business Connection
-      const newConnection = {
-        _id: 'CONN-' + Math.floor(100000 + Math.random() * 900000),
-        requestId: request._id,
-        quotationId: quotation?._id,
-        userId: request.requesterId,
-        userName: request.requesterName,
-        userEmail: request.requesterEmail,
-        userMobile: request.requesterMobile,
-        businessId: quotation?.businessId,
-        businessName: quotation?.businessName,
-        roleType: quotation?.roleType,
-        ownerId: quotation?.ownerId,
-        connectionType: 'quotation_award',
-        status: 'accepted',
-        totalAmount: quotation?.totalAmount,
-        deliveryTimeline: quotation?.deliveryTimeline,
-        notes: `Business connection established via accepted quotation on ${new Date().toLocaleDateString()}.`,
-        createdAt: now,
-        updatedAt: now,
-      };
+      if (quotation) {
+        quotation.status = 'selected';
+        quotation.updatedAt = now;
+        const winningInv = (dbStore.collection.quotationInvitations || []).find(
+          (inv) => inv._id === quotation.invitationId || (inv.requestId === id && inv.businessId === quotation.businessId)
+        );
+        if (winningInv) {
+          winningInv.status = 'selected';
+          winningInv.updatedAt = now;
+        }
+      }
 
       if (!dbStore.collection.businessConnections) {
         dbStore.collection.businessConnections = [];
       }
-      dbStore.collection.businessConnections.unshift(newConnection);
+      let activeConnection = dbStore.collection.businessConnections.find(
+        (c) => c.requestId === request._id && c.quotationId === quotation?._id
+      );
+      if (!activeConnection) {
+        activeConnection = {
+          _id: 'CONN-' + Math.floor(100000 + Math.random() * 900000),
+          requestId: request._id,
+          quotationId: quotation?._id,
+          userId: request.requesterId,
+          userName: request.requesterName,
+          userEmail: request.requesterEmail,
+          userMobile: request.requesterMobile,
+          businessId: quotation?.businessId,
+          businessName: quotation?.businessName,
+          roleType: quotation?.roleType,
+          ownerId: quotation?.ownerId,
+          connectionType: 'quotation_award',
+          status: 'accepted',
+          totalAmount: quotation?.totalAmount,
+          deliveryTimeline: quotation?.deliveryTimeline,
+          notes: `Business connection established via accepted quotation on ${new Date().toLocaleDateString()}.`,
+          createdAt: now,
+          updatedAt: now,
+        };
+        dbStore.collection.businessConnections.unshift(activeConnection);
+      }
+
+      // Convert accepted quotation into an Order queued for Admin Delivery Assignment (idempotent)
+      const { order: convertedOrder } = createOrLinkOrderFromAcceptedQuotation({
+        request,
+        quotation,
+        actor: req.user,
+        connectionId: activeConnection._id,
+      });
 
       // Notify Business
       if (quotation?.ownerId) {
         createNotification(
           quotation.ownerId,
           'Your Quotation Was Accepted!',
-          `Quotation ${quotation._id} for request ${request._id} has been accepted. A verified business connection is now active.`,
+          `Quotation ${quotation._id} for request ${request._id} has been accepted. Order #${convertedOrder?.orderNumber || ''} is awaiting Admin delivery assignment.`,
           'success',
           `/dashboard/business?tab=quotations`
         );
@@ -546,18 +570,19 @@ export const requesterDecisionOnSelectedQuotation = async (req, res) => {
         createNotification(
           admin._id,
           'Quotation Accepted by Requester',
-          `Requester ${req.user.fullName} accepted quotation ${quotation?._id}. Connection established.`,
+          `Requester ${req.user.fullName} accepted quotation ${quotation?._id}. Order #${convertedOrder?.orderNumber || ''} is pending delivery assignment.`,
           'success',
-          `/quotations/${id}`
+          `/deliveries`
         );
       });
 
       dbStore.save();
       return res.json({
         success: true,
-        message: 'Quotation accepted! A verified business connection has been established.',
+        message: 'Quotation accepted! Order created and queued for Admin delivery assignment.',
         request,
-        connection: newConnection,
+        connection: activeConnection,
+        order: convertedOrder,
       });
     } else {
       // Rejection
@@ -1406,32 +1431,46 @@ export const adminConfirmSelection = async (req, res) => {
       actor: req.user.fullName,
     });
 
-    // 4. Create Business Connection record
-    const newConnection = {
-      _id: 'CONN-' + Math.floor(100000 + Math.random() * 900000),
-      requestId: request._id,
-      quotationId: selectedQuotation._id,
-      userId: request.requesterId,
-      userName: request.requesterName,
-      userEmail: request.requesterEmail,
-      userMobile: request.requesterMobile,
-      businessId: selectedQuotation.businessId,
-      businessName: selectedQuotation.businessName,
-      roleType: selectedQuotation.roleType,
-      ownerId: selectedQuotation.ownerId,
-      connectionType: 'quotation_award',
-      status: 'accepted',
-      totalAmount: selectedQuotation.totalAmount,
-      deliveryTimeline: selectedQuotation.deliveryTimeline,
-      notes: `Business connection created via confirmed quotation selection on ${new Date().toLocaleDateString()}.`,
-      createdAt: now,
-      updatedAt: now,
-    };
-
+    // 4. Create Business Connection record (idempotent)
     if (!dbStore.collection.businessConnections) {
       dbStore.collection.businessConnections = [];
     }
-    dbStore.collection.businessConnections.unshift(newConnection);
+    let activeConnection = dbStore.collection.businessConnections.find(
+      (c) => c.requestId === request._id && c.quotationId === selectedQuotation._id
+    );
+    if (!activeConnection) {
+      activeConnection = {
+        _id: 'CONN-' + Math.floor(100000 + Math.random() * 900000),
+        requestId: request._id,
+        quotationId: selectedQuotation._id,
+        userId: request.requesterId,
+        userName: request.requesterName,
+        userEmail: request.requesterEmail,
+        userMobile: request.requesterMobile,
+        businessId: selectedQuotation.businessId,
+        businessName: selectedQuotation.businessName,
+        roleType: selectedQuotation.roleType,
+        ownerId: selectedQuotation.ownerId,
+        connectionType: 'quotation_award',
+        status: 'accepted',
+        totalAmount: selectedQuotation.totalAmount,
+        deliveryTimeline: selectedQuotation.deliveryTimeline,
+        notes: `Business connection created via confirmed quotation selection on ${new Date().toLocaleDateString()}.`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      dbStore.collection.businessConnections.unshift(activeConnection);
+    }
+
+    // 4b. Convert accepted quotation into ONE Order pending Admin Delivery Assignment
+    const { order: convertedOrder } = createOrLinkOrderFromAcceptedQuotation({
+      request,
+      quotation: selectedQuotation,
+      actor: req.user,
+      connectionId: activeConnection._id,
+    });
+
+    const newConnection = activeConnection;
 
     // 5. Notifications
     // Notify Selected Company
@@ -1481,10 +1520,11 @@ export const adminConfirmSelection = async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'Quotation selection confirmed and Business Connection created successfully!',
+      message: 'Quotation selection confirmed, Order created, and Business Connection activated!',
       request,
       quotation: selectedQuotation,
       connection: newConnection,
+      order: convertedOrder,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

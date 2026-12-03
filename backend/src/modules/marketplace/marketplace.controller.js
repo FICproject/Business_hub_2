@@ -834,26 +834,52 @@ export const createOrder = async (req, res) => {
         const shippingFee = subtotal > 500 ? 0 : 50;
         const totalAmount = Math.round((subtotal + taxAmount + shippingFee) * 100) / 100;
         const orderNumber = `BH-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
+        const now = new Date().toISOString();
         const newOrder = {
             _id: uuidv4(),
             orderNumber,
+            sourceType: 'marketplace',
             userId: req.user._id,
             customerName: req.user.fullName,
             customerEmail: req.user.email,
+            customerMobile: req.user.mobile || '',
             items: cart.items.map((i) => ({
                 ...i,
                 subtotal: Math.round(i.price * i.quantity * 100) / 100,
             })),
             shippingAddress,
+            deliveryAddress: shippingAddress,
             subtotal,
+            acceptedQuotationAmount: subtotal,
             taxAmount,
             shippingFee,
+            deliveryCharges: shippingFee,
+            deliveryChargePaymentRequired: false,
+            deliveryChargePaymentStatus: shippingFee > 0 ? 'paid' : 'not_required',
+            deliveryChargeHistory: [],
             totalAmount,
             orderStatus: 'confirmed',
             paymentStatus: 'paid',
             paymentMethod,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            deliveryResponsibility: null,
+            deliveryAssignmentStatus: 'PENDING',
+            assignedBusinessProfileId: cart.items[0]?.businessId || null,
+            assignedDeliveryPersonId: null,
+            courierName: '',
+            trackingNumber: '',
+            deliveryStatus: 'PENDING_ADMIN_ASSIGNMENT',
+            deliveryStatusHistory: [
+                {
+                    status: 'PENDING_ADMIN_ASSIGNMENT',
+                    timestamp: now,
+                    actorId: req.user._id,
+                    actorName: req.user.fullName,
+                    actorRole: req.user.roles?.[0] || 'customer',
+                    note: `Marketplace Order #${orderNumber} placed and queued for Admin delivery assignment.`,
+                },
+            ],
+            createdAt: now,
+            updatedAt: now,
         };
         dbStore.collection.orders.unshift(newOrder);
         // Save payment record
@@ -928,10 +954,21 @@ export const getBusinessOrders = async (req, res) => {
 export const updateOrderStatus = async (req, res) => {
     try {
         const { id } = req.params;
-        const { orderStatus } = req.body;
+        const { orderStatus, deliveryResponsibility } = req.body;
+        if (deliveryResponsibility !== undefined && !req.user.roles?.includes('admin')) {
+            return res.status(403).json({
+                success: false,
+                message: 'Forbidden: Only Admin can assign or modify delivery responsibility.',
+            });
+        }
         const order = dbStore.collection.orders.find((o) => o._id === id);
         if (!order) {
             return res.status(404).json({ success: false, message: 'Order not found.' });
+        }
+        const myBizIds = dbStore.collection.businesses.filter((b) => b.ownerId === req.user._id).map((b) => b._id);
+        const isAssignedBiz = order.assignedBusinessProfileId && myBizIds.includes(order.assignedBusinessProfileId);
+        if (!req.user.roles?.includes('admin') && !isAssignedBiz) {
+            return res.status(403).json({ success: false, message: 'Not authorized to update this order status.' });
         }
         order.orderStatus = orderStatus;
         order.updatedAt = new Date().toISOString();

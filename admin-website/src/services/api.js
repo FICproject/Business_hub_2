@@ -119,5 +119,13 @@ export const adminApi = {
     setStudentPolicyOverride: (data) => api.post('/subscriptions/admin/student-policy/override', data),
     revokeStudentPolicyOverride: (userId, reason) =>
         api.delete(`/subscriptions/admin/student-policy/override/${userId}`, { data: { reason } }),
+    // Delivery Management
+    getDeliveriesOverview: (params) => api.get('/deliveries/admin/overview', { params }),
+    getPendingDeliveries: () => api.get('/deliveries/admin/pending'),
+    getDeliveryHistory: (orderId) => api.get(`/deliveries/admin/orders/${orderId}/history`),
+    assignDelivery: (orderId, data) => api.post(`/deliveries/admin/orders/${orderId}/assign`, data),
+    updateAdminDeliveryStatus: (orderId, data) => api.put(`/deliveries/admin/orders/${orderId}/status`, data),
+    verifyDeliveryCompletion: (orderId, data) => api.post(`/deliveries/admin/orders/${orderId}/verify`, data),
+    uploadFile: (formData) => api.post('/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };
 export default api;

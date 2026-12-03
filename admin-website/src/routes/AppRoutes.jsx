@@ -22,6 +22,7 @@ import { AdminCategoriesPage } from '../pages/AdminCategoriesPage';
 import { AdminQuotationsPage } from '../pages/AdminQuotationsPage';
 import { AdminQuotationDetailsPage } from '../pages/AdminQuotationDetailsPage';
 import { AdminSubscriptionsPage } from '../pages/AdminSubscriptionsPage';
+import { AdminDeliveriesPage } from '../pages/AdminDeliveriesPage';
 const ProtectedAdminRoute = ({ children }) => {
     const { isAuthenticated } = useSelector((state) => state.adminAuth);
     if (!isAuthenticated) {
@@ -73,6 +74,7 @@ export const AppRoutes = () => {
 
         <Route path="marketplace" element={<AdminMarketplacePage />}/>
         <Route path="orders" element={<AdminOrdersPage />}/>
+        <Route path="deliveries" element={<AdminDeliveriesPage />}/>
         
         {/* Education Routes */}
         <Route path="education" element={<Navigate to="/education/overview" replace/>}/>

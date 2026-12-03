@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Store, LayoutDashboard, GraduationCap, Video, FileText, Briefcase, ShoppingBag, Share2, Bell, User, Settings, LogOut, PlusCircle, Clock, IndianRupee, ShieldCheck, CheckCircle, Menu, X, Search, Bookmark, Calendar, Users as UsersIcon, Award, Layers, CreditCard, } from 'lucide-react';
+import { Store, LayoutDashboard, GraduationCap, Video, FileText, Briefcase, ShoppingBag, Share2, Bell, User, Settings, LogOut, PlusCircle, Clock, IndianRupee, ShieldCheck, CheckCircle, Menu, X, Search, Bookmark, Calendar, Users as UsersIcon, Award, Layers, CreditCard, Truck, } from 'lucide-react';
 import { logout, setActiveRole, setNotifications, updateUser } from '../store';
 import { notificationsApi, authApi } from '../services/api';
 import { ConfirmationModal } from '../components/dashboard/ConfirmationModal';
@@ -125,6 +125,7 @@ export const DashboardLayout = () => {
         { label: 'Business Profile', tab: 'profile', icon: User },
         { label: 'Service Requests', tab: 'requests', icon: FileText },
         { label: 'My Quotation Requests', tab: 'quotations', icon: FileText },
+        { label: 'Delivery Orders', tab: 'deliveries', icon: Truck },
         { label: 'Business Connections', tab: 'connections', icon: UsersIcon },
         { label: 'Products & Services', tab: 'products', icon: Store },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
@@ -138,7 +139,7 @@ export const DashboardLayout = () => {
         { label: 'Marketplace', tab: 'marketplace', icon: Store },
         { label: 'My Quotation Requests', tab: 'quotations', icon: FileText },
         { label: 'My Cart', tab: 'cart', icon: ShoppingBag },
-        { label: 'My Orders', tab: 'orders', icon: Clock },
+        { label: 'My Orders & Deliveries', tab: 'orders', icon: Truck },
         { label: 'Wishlist & Saved', tab: 'saved', icon: Bookmark },
         { label: 'My Applications', tab: 'applications', icon: CheckCircle },
         { label: 'My Learning', tab: 'learning', icon: GraduationCap },

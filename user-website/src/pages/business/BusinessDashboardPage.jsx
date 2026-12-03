@@ -67,6 +67,7 @@ import {
 } from '../../data/roleCategories';
 import { DocumentVerificationPanel } from '../../components/verification/DocumentVerificationPanel';
 import { BusinessProductsServicesModule } from '../../components/business/BusinessProductsServicesModule';
+import { BusinessDeliveriesModule } from '../../components/business/BusinessDeliveriesModule';
 import { BusinessQuotationsModule } from '../../components/quotations/BusinessQuotationsModule';
 import { RequesterQuotationsModule } from '../../components/quotations/RequesterQuotationsModule';
 
@@ -714,6 +715,10 @@ export const BusinessDashboardPage = () => {
           businessProfiles={businessProfiles}
           onRefresh={() => loadDashboardData(currentRoleType)}
         />
+      )}
+
+      {activeTab === 'deliveries' && (
+        <BusinessDeliveriesModule business={business} isApproved={isApproved} />
       )}
 
       {activeTab === 'notifications' && (

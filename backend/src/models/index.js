@@ -73,8 +73,22 @@ export const Service = mongoose.models.Service || mongoose.model('Service', crea
 
 // 7. Order Model
 export const Order = mongoose.models.Order || mongoose.model('Order', createSchema({
+  orderNumber: { type: String, index: true },
   userId: { type: String, required: true, index: true },
+  sourceType: { type: String, default: 'marketplace', index: true }, // 'marketplace' | 'quotation'
+  quotationRequestId: { type: String, sparse: true, index: true },
+  quotationId: { type: String, sparse: true, index: true },
+  connectionId: { type: String, index: true },
   orderStatus: { type: String, default: 'pending', index: true },
+  deliveryResponsibility: { type: String, default: null, index: true }, // 'BUSINESS_HUB' | 'BUSINESSMAN'
+  deliveryAssignmentStatus: { type: String, default: 'PENDING', index: true }, // 'PENDING' | 'ASSIGNED' | 'REASSIGNED'
+  deliveryStatus: { type: String, default: 'PENDING_ADMIN_ASSIGNMENT', index: true },
+  assignedBusinessProfileId: { type: String, index: true },
+  assignedDeliveryPersonId: { type: String, index: true },
+  assignedByAdminId: { type: String, index: true },
+  acceptedQuotationAmount: { type: Number, default: 0 },
+  deliveryCharges: { type: Number, default: 0 },
+  trackingNumber: { type: String, index: true },
 }));
 
 // 8. Cart Model

@@ -6,6 +6,7 @@ import { getBusinessServices } from '../src/modules/marketplace/marketplace.cont
 import { runSubscriptionTests, runDynamicPricingTests } from './subscriptions.test';
 import { runStudentSubscriptionTests } from './studentSubscription.test';
 import { runBusinessCategoryListingTests } from './businessCategoryListing.test';
+import { runDeliveryManagementTests } from './deliveries.test';
 import { dbStore } from '../src/services/storage';
 
 /**
@@ -529,8 +530,9 @@ console.log('\n▶ Test 11: Unified Business Document Requirements (No Duplicate
   await runStudentSubscriptionTests();
   await runDynamicPricingTests();
   await runBusinessCategoryListingTests();
+  await runDeliveryManagementTests();
 
-  console.log('\n✅ All 17 Core Integration Tests Passed Successfully!\n');
+  console.log('\n✅ All 18 Core Integration Tests Passed Successfully!\n');
 })().catch((err) => {
   console.error('❌ Integration test failed:', err);
   process.exit(1);
