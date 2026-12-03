@@ -10,6 +10,8 @@ import {
   updateConnectionStatus,
   getMyBusinessRequests,
   getMyBusinessConnections,
+  getMyCustomerConnections,
+  sendConnectionMessage,
   respondToServiceRequest,
   updateRequestProgress,
 } from './requests.controller';
@@ -26,7 +28,9 @@ router.get('/my-connections', getMyBusinessConnections);
 router.post('/my-business/:id/respond', respondToServiceRequest);
 router.patch('/my-business/:id/progress', updateRequestProgress);
 
-// 2. Business Connections listing & status updates
+// 2. Business Connections listing, mediated messaging & status updates
+router.get('/my-customer-connections', getMyCustomerConnections);
+router.post('/connections/:id/messages', sendConnectionMessage);
 router.get('/connections', getAllBusinessConnections);
 router.patch('/connections/:id/status', updateConnectionStatus);
 

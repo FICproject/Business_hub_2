@@ -300,6 +300,102 @@ class ApiClient {
   getMyPayments() {
     return this.request('/payments/my');
   }
+
+  // Categories
+  getCategories(params?: Record<string, string>) {
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+    return this.request(`/categories${query}`);
+  }
+
+  // Subscriptions & Billing
+  getSubscriptionPricing() {
+    return this.request('/subscriptions/pricing');
+  }
+
+  getMySubscription() {
+    return this.request('/subscriptions/me');
+  }
+
+  initiateSubscription(data: any) {
+    return this.request('/subscriptions/initiate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  verifySubscription(data: any) {
+    return this.request('/subscriptions/verify', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  cancelSubscription(data: any) {
+    return this.request('/subscriptions/cancel', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Deliveries (Business & Customer)
+  getBusinessDeliveries() {
+    return this.request('/deliveries/business/orders');
+  }
+
+  updateBusinessDeliveryStatus(orderId: string, data: any) {
+    return this.request(`/deliveries/business/orders/${orderId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  updateBusinessCourier(orderId: string, data: any) {
+    return this.request(`/deliveries/business/orders/${orderId}/courier`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  reportBusinessDeliveryFailure(orderId: string, data: any) {
+    return this.request(`/deliveries/business/orders/${orderId}/report-failure`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  getCustomerDeliveries() {
+    return this.request('/deliveries/customer/orders');
+  }
+
+  confirmDeliveryReceipt(orderId: string) {
+    return this.request(`/deliveries/customer/orders/${orderId}/confirm-receipt`, {
+      method: 'POST',
+    });
+  }
+
+  // Education Course Update
+  updateCourse(courseId: string, data: any) {
+    return this.request(`/education/courses/${courseId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Mediated Business Connections
+  getMyBusinessConnections() {
+    return this.request('/requests/my-connections');
+  }
+
+  getMyCustomerConnections() {
+    return this.request('/requests/my-customer-connections');
+  }
+
+  sendConnectionMessage(connectionId: string, message: string) {
+    return this.request(`/requests/connections/${connectionId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    });
+  }
 }
 
 export const api = new ApiClient();

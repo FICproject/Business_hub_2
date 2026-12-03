@@ -202,6 +202,63 @@ class AdminApiClient {
   getAllPayments() {
     return this.request('/payments/admin/all');
   }
+
+  // Delivery Management
+  getDeliveriesOverview(params?: Record<string, string>) {
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+    return this.request(`/deliveries/admin/overview${query}`);
+  }
+
+  assignDelivery(orderId: string, data: any) {
+    return this.request(`/deliveries/admin/orders/${orderId}/assign`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  updateAdminDeliveryStatus(orderId: string, data: any) {
+    return this.request(`/deliveries/admin/orders/${orderId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  verifyDeliveryCompletion(orderId: string, data?: any) {
+    return this.request(`/deliveries/admin/orders/${orderId}/verify`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    });
+  }
+
+  // Subscription Management & Student Controls
+  getSubscriptionsOverview() {
+    return this.request('/subscriptions/admin/overview');
+  }
+
+  updateSubscriptionPricing(data: any) {
+    return this.request('/subscriptions/admin/pricing', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  getStudentSubscriptionSettings() {
+    return this.request('/subscriptions/admin/student-policy');
+  }
+
+  updateGlobalStudentPolicy(data: any) {
+    return this.request('/subscriptions/admin/student-policy/global', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  setStudentPolicyOverride(data: any) {
+    return this.request('/subscriptions/admin/student-policy/override', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
 }
 
 export const adminApi = new AdminApiClient();

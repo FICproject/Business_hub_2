@@ -573,21 +573,49 @@ export const getMyBusinessConnections = async (req, res) => {
       const q = search.toLowerCase();
       connections = connections.filter(
         (c) =>
-          c._id.toLowerCase().includes(q) ||
-          c.requestId.toLowerCase().includes(q) ||
-          c.userName.toLowerCase().includes(q) ||
-          c.requestTitle.toLowerCase().includes(q) ||
-          c.category.toLowerCase().includes(q) ||
-          c.location.toLowerCase().includes(q)
+          (c._id || '').toLowerCase().includes(q) ||
+          (c.connectionId || '').toLowerCase().includes(q) ||
+          (c.requestId || '').toLowerCase().includes(q) ||
+          (c.requestTitle || '').toLowerCase().includes(q) ||
+          (c.category || '').toLowerCase().includes(q)
       );
     }
+
+    const sanitizedConnections = connections.map((c) => {
+      const reqDoc = (dbStore.collection.serviceRequests || []).find((r) => r._id === c.requestId) ||
+        (dbStore.collection.quotationRequests || []).find((r) => r._id === c.requestId);
+      const msgs = Array.isArray(c.messages) ? c.messages : [];
+      const latestMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+      return {
+        _id: c._id,
+        connectionId: c.connectionId || `CONN-${String(c._id).slice(-6).toUpperCase()}`,
+        requestId: c.requestId,
+        businessId: c.businessId,
+        businessName: c.businessName,
+        requestTitle: c.requestTitle || reqDoc?.title || 'Product / Service Request',
+        description: c.description || reqDoc?.description || '',
+        specifications: c.specifications || reqDoc?.specifications || '',
+        category: c.category || reqDoc?.category || 'General',
+        status: c.status,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+        latestActivity: latestMsg ? `${latestMsg.senderLabel}: ${latestMsg.message}` : `Status: ${c.status}`,
+        messages: msgs.map((m) => ({
+          _id: m._id,
+          senderRole: m.senderRole,
+          senderLabel: m.senderRole === 'customer' ? 'Customer (via Business Hub)' : m.senderRole === 'businessman' ? (c.businessName || 'Business') : 'Business Hub Admin',
+          message: m.message,
+          createdAt: m.createdAt,
+        })),
+      };
+    });
 
     return res.json({
       success: true,
       businessId: targetBusiness?._id || null,
       businessName: targetBusiness?.businessName || null,
-      count: connections.length,
-      connections,
+      count: sanitizedConnections.length,
+      connections: sanitizedConnections,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -758,6 +786,115 @@ export const updateRequestProgress = async (req, res) => {
     dbStore.save();
     logAudit(req.user._id, req.user.fullName, req.user.roles[0], 'REQUEST_PROGRESS_UPDATED', 'ServiceRequest', request._id, `Updated status to ${status}`);
     return res.json({ success: true, message: `Request updated to ${status}.`, request, connection });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getMyCustomerConnections = async (req, res) => {
+  try {
+    const connections = (dbStore.collection.businessConnections || []).filter(
+      (c) => c.userId === req.user._id
+    );
+    const sanitized = connections.map((c) => {
+      const msgs = Array.isArray(c.messages) ? c.messages : [];
+      const latestMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+      return {
+        _id: c._id,
+        connectionId: c.connectionId || `CONN-${String(c._id).slice(-6).toUpperCase()}`,
+        requestId: c.requestId,
+        requestTitle: c.requestTitle || 'Product / Service Request',
+        category: c.category || 'General',
+        assignedBusinessStatus: c.businessId ? 'Assigned (Verified Partner)' : 'Pending Admin Assignment',
+        status: c.status,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+        latestActivity: latestMsg ? `${latestMsg.senderLabel}: ${latestMsg.message}` : `Status: ${c.status}`,
+        messages: msgs.map((m) => ({
+          _id: m._id,
+          senderRole: m.senderRole,
+          senderLabel: m.senderRole === 'customer' ? 'You' : m.senderRole === 'businessman' ? 'Business Partner (via Business Hub)' : 'Business Hub Admin',
+          message: m.message,
+          createdAt: m.createdAt,
+        })),
+      };
+    });
+    return res.json({ success: true, count: sanitized.length, connections: sanitized });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const sendConnectionMessage = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { message } = req.body;
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ success: false, message: 'Message text is required.' });
+    }
+    const connection = (dbStore.collection.businessConnections || []).find((c) => c._id === id);
+    if (!connection) {
+      return res.status(404).json({ success: false, message: 'Business connection not found.' });
+    }
+
+    const isAdmin = (req.user.roles || []).includes('admin');
+    const isCustomer = connection.userId === req.user._id;
+    const myBizIds = (dbStore.collection.businesses || [])
+      .filter((b) => b.ownerId === req.user._id && b.verificationStatus === 'approved')
+      .map((b) => b._id);
+    const isAssignedBusinessman = myBizIds.includes(connection.businessId);
+
+    if (!isAdmin && !isCustomer && !isAssignedBusinessman) {
+      return res.status(403).json({ success: false, message: 'Unauthorized to message on this connection.' });
+    }
+
+    const senderRole = isAdmin ? 'admin' : isCustomer ? 'customer' : 'businessman';
+    const senderLabel = isAdmin ? 'Business Hub Admin' : isCustomer ? 'Customer (via Business Hub)' : 'Business Partner (via Business Hub)';
+    const now = new Date().toISOString();
+    const newMsg = {
+      _id: `cmsg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      senderId: req.user._id,
+      senderRole,
+      senderLabel,
+      message: String(message).trim(),
+      createdAt: now,
+    };
+
+    if (!Array.isArray(connection.messages)) connection.messages = [];
+    connection.messages.push(newMsg);
+    connection.updatedAt = now;
+
+    // Notify the other party via Business Hub without exposing private contact details
+    const connRef = connection.connectionId || `CONN-${String(connection._id).slice(-6).toUpperCase()}`;
+    if (senderRole === 'businessman' && connection.userId) {
+      dbStore.collection.notifications.unshift({
+        _id: `notif_${Date.now()}_c`,
+        userId: connection.userId,
+        title: `New Response on ${connRef}`,
+        message: `Business Hub forwarded a response for "${connection.requestTitle || 'your request'}".`,
+        type: 'info',
+        link: '/dashboard/user?tab=connections',
+        isRead: false,
+        createdAt: now,
+      });
+    } else if (senderRole === 'customer' && connection.businessId) {
+      const biz = (dbStore.collection.businesses || []).find((b) => b._id === connection.businessId);
+      if (biz?.ownerId) {
+        dbStore.collection.notifications.unshift({
+          _id: `notif_${Date.now()}_b`,
+          userId: biz.ownerId,
+          title: `Customer Message on ${connRef}`,
+          message: `Business Hub forwarded a customer message for ${connRef}.`,
+          type: 'info',
+          link: '/dashboard/business?tab=connections',
+          isRead: false,
+          createdAt: now,
+        });
+      }
+    }
+
+    dbStore.save();
+    return res.json({ success: true, message: 'Message sent via Business Hub.', data: newMsg });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

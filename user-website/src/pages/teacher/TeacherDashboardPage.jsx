@@ -925,56 +925,119 @@ export const TeacherDashboardPage = () => {
         </div>
       )}
 
-      {/* INSIDE COURSE WORKSPACE (Upload Notes, Live Recordings, Curriculum) */}
-      {activeTab === 'courses' && selectedCourse && (
+      {/* INSIDE COURSE WORKSPACE (Great Learning Style: Header, Progress, Resume Banner, Underline Tabs, Accordions) */}
+      {activeTab === 'courses' && selectedCourse && (() => {
+        const courseMaterials = materials.filter((m) => m.courseId === selectedCourse._id);
+        const totalVideos = selectedCourse.chapters?.reduce((acc, ch) => acc + (ch.lessons?.length || 0), 0) || 0;
+        const totalChapters = selectedCourse.chapters?.length || 0;
+        const latestLesson = selectedCourse.chapters?.[0]?.lessons?.[0];
+        return (
         <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => setSelectedCourseId(null)}
-                className="text-xs font-bold text-indigo-600 hover:underline"
-              >
-                ← Back to All Courses
-              </button>
-              <h3 className="font-black text-xl text-navy-950">{selectedCourse.title}</h3>
-              <p className="text-xs text-slate-500">
-                {selectedCourse.category} • {selectedCourse.level} • {selectedCourse.status?.replace('_', ' ')}
-              </p>
+          <button
+            type="button"
+            onClick={() => setSelectedCourseId(null)}
+            className="text-xs font-bold text-teal-700 hover:underline flex items-center gap-1"
+          >
+            ← Back to All Courses
+          </button>
+
+          {/* Top Course Header Card */}
+          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className="w-20 h-20 rounded-2xl bg-teal-600/90 flex items-center justify-center shrink-0 shadow-sm text-white">
+                  <BookOpen className="w-9 h-9 opacity-90" />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-black text-xl text-navy-950">{selectedCourse.title}</h3>
+                  <p className="text-xs text-slate-500 font-medium">
+                    🎬 {totalVideos} Videos &nbsp;•&nbsp; 📝 {totalChapters} Chapters &nbsp;•&nbsp; 📖 {courseMaterials.length} Resources
+                  </p>
+                  <div className="flex items-center gap-3 pt-1">
+                    <div className="w-48 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full bg-teal-600 rounded-full" style={{ width: totalVideos > 0 || courseMaterials.length > 0 ? '45%' : '5%' }} />
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-500">
+                      {totalVideos > 0 || courseMaterials.length > 0 ? '45%' : '5%'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setCourseWorkspaceTab('curriculum')}
+                      className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-rose-500" />
+                      Announcements
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openCreateCourseModal(selectedCourse)}
+                      className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" /> Edit Course Info
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <span className="self-start px-3 py-1 rounded-lg bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold uppercase tracking-wide">
+                {selectedCourse.status?.replace('_', ' ') || 'ACTIVE'}
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => openCreateCourseModal(selectedCourse)}
-              className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-navy-950 flex items-center gap-1.5"
-            >
-              <Edit3 className="w-3.5 h-3.5" /> Edit Course Info
-            </button>
+
+            {/* Resume Where You Left Banner */}
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Resume Where You Left</p>
+              <div className="bg-teal-50/70 border border-teal-200/70 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-white border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+                    ▶
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-navy-950">
+                      {latestLesson ? latestLesson.title : `${selectedCourse.title} — Course Overview`}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {latestLesson?.duration ? `${latestLesson.duration} Mins` : 'Ready to manage content'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCourseWorkspaceTab('recordings')}
+                  className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs shrink-0"
+                >
+                  ▶ Resume
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Horizontal Underline Tabs */}
+          <div className="border-b border-slate-200 flex items-center gap-6 overflow-x-auto px-2">
             {[
-              { key: 'notes', label: `Notes & Study Materials (${materials.filter((m) => m.courseId === selectedCourse._id).length})` },
-              {
-                key: 'recordings',
-                label: `Live Recordings & Videos (${
-                  selectedCourse.chapters?.reduce((acc, ch) => acc + (ch.lessons?.length || 0), 0) || 0
-                })`,
-              },
-              { key: 'curriculum', label: `Chapters (${selectedCourse.chapters?.length || 1})` },
-            ].map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setCourseWorkspaceTab(t.key)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                  courseWorkspaceTab === t.key
-                    ? 'bg-navy-950 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+              { key: 'curriculum', label: 'Learning' },
+              { key: 'assessments', label: 'Mandatory Assessments' },
+              { key: 'recordings', label: `Recordings (${totalVideos})` },
+              { key: 'groups', label: 'Groups' },
+              { key: 'notes', label: `Notes (${courseMaterials.length})` },
+            ].map((t) => {
+              const isAct = courseWorkspaceTab === t.key || (t.key === 'curriculum' && !['assessments', 'recordings', 'groups', 'notes'].includes(courseWorkspaceTab));
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setCourseWorkspaceTab(t.key)}
+                  className={`pb-3 text-xs font-extrabold whitespace-nowrap border-b-2 transition-all ${
+                    isAct
+                      ? 'border-teal-600 text-teal-700'
+                      : 'border-transparent text-slate-500 hover:text-navy-950'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
 
           {courseWorkspaceTab === 'notes' && (
@@ -1104,20 +1167,53 @@ export const TeacherDashboardPage = () => {
             </div>
           )}
 
-          {courseWorkspaceTab === 'curriculum' && (
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-              {(selectedCourse.chapters || []).map((ch, idx) => (
-                <div key={idx} className="p-4 rounded-2xl border border-slate-200 space-y-2">
-                  <p className="font-extrabold text-sm text-navy-950">
-                    Chapter {idx + 1}: {ch.title}
-                  </p>
-                  <p className="text-xs text-slate-500">{ch.lessons?.length || 0} lessons / recordings</p>
-                </div>
+          {(courseWorkspaceTab === 'curriculum' || !['assessments', 'recordings', 'groups', 'notes'].includes(courseWorkspaceTab)) && (
+            <div className="space-y-3">
+              {(selectedCourse.chapters && selectedCourse.chapters.length > 0
+                ? selectedCourse.chapters
+                : [{ title: 'Course Overview', lessons: [] }, { title: 'Reference Material', lessons: [] }]
+              ).map((ch, idx) => (
+                <details key={idx} open={idx === 0} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden group">
+                  <summary className="px-6 py-4 cursor-pointer flex items-center justify-between list-none hover:bg-slate-50/70">
+                    <div>
+                      <p className="font-extrabold text-sm text-navy-950">{ch.title || `Module ${idx + 1}`}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">{ch.lessons?.length || 0} Resources</p>
+                    </div>
+                    <span className="text-slate-400 text-xs font-bold">▾</span>
+                  </summary>
+                  <div className="px-6 pb-4 pt-1 border-t border-slate-100 space-y-2">
+                    {(!ch.lessons || ch.lessons.length === 0) ? (
+                      <p className="text-xs text-slate-400">No resources in this module yet. Add recordings or notes from the tabs above.</p>
+                    ) : (
+                      ch.lessons.map((l, lIdx) => (
+                        <div key={lIdx} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
+                          <span className="text-xs font-bold text-navy-950">▶ {l.title}</span>
+                          <span className="text-[11px] text-slate-500">{l.duration ? `${l.duration} min` : 'Video'}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </details>
               ))}
             </div>
           )}
+
+          {courseWorkspaceTab === 'assessments' && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+              <h4 className="font-extrabold text-sm text-navy-950">Mandatory Assessments</h4>
+              <p className="text-xs text-slate-500 mt-1">Course quizzes and graded assessments will appear here.</p>
+            </div>
+          )}
+
+          {courseWorkspaceTab === 'groups' && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+              <h4 className="font-extrabold text-sm text-navy-950">Course Groups &amp; Discussions</h4>
+              <p className="text-xs text-slate-500 mt-1">Enrolled student cohorts and discussion groups for {selectedCourse.title}.</p>
+            </div>
+          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* =========================================================================
           MODULE 3: STUDY MATERIALS & NOTES (PRD Section 4)

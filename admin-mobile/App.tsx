@@ -23,7 +23,31 @@ export default function App() {
   const [showAdminPassword, setShowAdminPassword] = useState(false);
 
   // Active Admin Tab
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'jobs' | 'quotations' | 'education'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'jobs' | 'quotations' | 'deliveries' | 'subscriptions' | 'education'>('overview');
+
+  // Deliveries State
+  const [deliveries, setDeliveries] = useState<any[]>([]);
+  const [deliveriesOverview, setDeliveriesOverview] = useState<any>({});
+  const [deliveriesLoading, setDeliveriesLoading] = useState(false);
+  const [deliveryFilter, setDeliveryFilter] = useState<string>('ALL');
+  const [assignModalOrder, setAssignModalOrder] = useState<any>(null);
+  const [assignResponsibility, setAssignResponsibility] = useState<'BUSINESS_HUB' | 'BUSINESSMAN'>('BUSINESS_HUB');
+  const [assignCharges, setAssignCharges] = useState('0');
+  const [assignExpectedDate, setAssignExpectedDate] = useState('');
+  const [assignCourier, setAssignCourier] = useState('');
+  const [assignPerson, setAssignPerson] = useState('');
+  const [assignTracking, setAssignTracking] = useState('');
+  const [assignNotes, setAssignNotes] = useState('');
+
+  // Subscriptions State
+  const [subOverview, setSubOverview] = useState<any>({});
+  const [subLoading, setSubLoading] = useState(false);
+  const [editMonthlyPrice, setEditMonthlyPrice] = useState('499');
+  const [editPromoPrice, setEditPromoPrice] = useState('99');
+  const [editPromoActive, setEditPromoActive] = useState(true);
+  const [studentSettings, setStudentSettings] = useState<any>({ globalFreeForStudents: true, overrides: [] });
+  const [studentOverrideEmail, setStudentOverrideEmail] = useState('');
+  const [studentOverrideFree, setStudentOverrideFree] = useState(true);
 
   // --- KPI Metrics ---
   const [metrics, setMetrics] = useState<any>(null);
@@ -66,8 +90,51 @@ export default function App() {
       loadJobApplications();
       loadQuotationRequests();
       loadEducationAndPayments();
+      loadDeliveries();
+      loadSubscriptions();
     }
   }, [adminUser]);
+
+  const loadDeliveries = async () => {
+    setDeliveriesLoading(true);
+    try {
+      const res = await adminApi.getDeliveriesOverview();
+      if (res.success) {
+        setDeliveries(res.data || res.orders || []);
+        setDeliveriesOverview(res.overview || res.metrics || {});
+      }
+    } catch (e: any) {
+      console.warn('Failed to load deliveries:', e.message);
+    } finally {
+      setDeliveriesLoading(false);
+    }
+  };
+
+  const loadSubscriptions = async () => {
+    setSubLoading(true);
+    try {
+      const [ovRes, stRes] = await Promise.allSettled([
+        adminApi.getSubscriptionsOverview(),
+        adminApi.getStudentSubscriptionSettings(),
+      ]);
+      if (ovRes.status === 'fulfilled' && ovRes.value?.success) {
+        setSubOverview(ovRes.value.data || ovRes.value);
+        const p = ovRes.value.pricing || ovRes.value.data?.pricing;
+        if (p) {
+          setEditMonthlyPrice(String(p.monthlyPrice ?? 499));
+          setEditPromoPrice(String(p.promoPrice ?? 99));
+          setEditPromoActive(Boolean(p.promoActive ?? true));
+        }
+      }
+      if (stRes.status === 'fulfilled' && stRes.value?.success) {
+        setStudentSettings(stRes.value.data || stRes.value);
+      }
+    } catch (e: any) {
+      console.warn('Failed to load subscriptions:', e.message);
+    } finally {
+      setSubLoading(false);
+    }
+  };
 
   const loadMetrics = async () => {
     setMetricsLoading(true);
@@ -748,6 +815,223 @@ export default function App() {
             )}
           </ScrollView>
         )}
+
+        {/* 6. DELIVERIES TAB */}
+        {activeTab === 'deliveries' && (
+          <ScrollView style={{ flex: 1, padding: 14 }}>
+            <Text style={[styles.modalHeadingDark, { marginBottom: 10 }]}>Delivery Management</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              {[
+                { label: 'Pending Assign', val: deliveriesOverview.pendingAssignment ?? deliveries.filter((d) => d.deliveryStatus === 'PENDING_ADMIN_ASSIGNMENT').length },
+                { label: 'Business Hub', val: deliveriesOverview.businessHubDeliveries ?? deliveries.filter((d) => d.deliveryResponsibility === 'BUSINESS_HUB').length },
+                { label: 'Businessman', val: deliveriesOverview.businessmanDeliveries ?? deliveries.filter((d) => d.deliveryResponsibility === 'BUSINESSMAN').length },
+                { label: 'In Transit', val: deliveriesOverview.inTransit ?? deliveries.filter((d) => d.deliveryStatus === 'IN_TRANSIT').length },
+                { label: 'Delivered', val: deliveriesOverview.delivered ?? deliveries.filter((d) => d.deliveryStatus === 'DELIVERED').length },
+              ].map((m, idx) => (
+                <View key={idx} style={{ backgroundColor: '#1e293b', padding: 10, borderRadius: 10, minWidth: '30%' }}>
+                  <Text style={{ color: '#94a3b8', fontSize: 11 }}>{m.label}</Text>
+                  <Text style={{ color: '#f8fafc', fontSize: 16, fontWeight: '700' }}>{m.val}</Text>
+                </View>
+              ))}
+            </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+              {['ALL', 'PENDING_ADMIN_ASSIGNMENT', 'BUSINESS_HUB', 'BUSINESSMAN', 'ORDER_PROCESSING', 'DISPATCHED', 'IN_TRANSIT', 'DELIVERED', 'DELIVERY_FAILED'].map((f) => (
+                <TouchableOpacity
+                  key={f}
+                  onPress={() => setDeliveryFilter(f)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    marginRight: 6,
+                    backgroundColor: deliveryFilter === f ? '#3b82f6' : '#1e293b',
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '600' }}>{f.replace(/_/g, ' ')}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {deliveriesLoading ? (
+              <ActivityIndicator color="#3b82f6" />
+            ) : (
+              deliveries
+                .filter((d) => {
+                  if (deliveryFilter === 'ALL') return true;
+                  if (deliveryFilter === 'BUSINESS_HUB' || deliveryFilter === 'BUSINESSMAN') {
+                    return d.deliveryResponsibility === deliveryFilter;
+                  }
+                  return d.deliveryStatus === deliveryFilter;
+                })
+                .map((order: any) => (
+                  <View key={order._id} style={{ backgroundColor: '#1e293b', padding: 12, borderRadius: 12, marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <Text style={{ color: '#f8fafc', fontWeight: '700' }}>Order #{String(order._id).slice(-6).toUpperCase()}</Text>
+                      <Text style={{ color: '#38bdf8', fontSize: 11, fontWeight: '600' }}>{order.deliveryStatus || 'PENDING_ADMIN_ASSIGNMENT'}</Text>
+                    </View>
+                    <Text style={{ color: '#cbd5e1', fontSize: 12, marginTop: 4 }}>
+                      Amount: ₹{order.totalAmount ?? order.amount ?? 0} | Delivery Fee: ₹{order.deliveryCharges ?? 0}
+                    </Text>
+                    <Text style={{ color: '#94a3b8', fontSize: 12, marginTop: 2 }}>
+                      Party: {order.deliveryResponsibility || 'Unassigned'} {order.trackingNumber ? `| Track: ${order.trackingNumber}` : ''}
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setAssignModalOrder(order);
+                          setAssignResponsibility(order.deliveryResponsibility === 'BUSINESSMAN' ? 'BUSINESSMAN' : 'BUSINESS_HUB');
+                          setAssignCharges(String(order.deliveryCharges ?? 0));
+                          setAssignExpectedDate(order.expectedDeliveryDate ? String(order.expectedDeliveryDate).slice(0, 10) : '');
+                          setAssignCourier(order.courierName || '');
+                          setAssignPerson(order.assignedDeliveryPersonName || '');
+                          setAssignTracking(order.trackingNumber || '');
+                          setAssignNotes(order.deliveryNotes || '');
+                        }}
+                        style={{ backgroundColor: '#2563eb', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 }}
+                      >
+                        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Assign Delivery</Text>
+                      </TouchableOpacity>
+                      {order.deliveryStatus !== 'DELIVERED' && order.deliveryResponsibility && (
+                        <TouchableOpacity
+                          onPress={async () => {
+                            try {
+                              await adminApi.updateAdminDeliveryStatus(order._id, { status: 'DELIVERED', notes: 'Verified by Admin' });
+                              Alert.alert('Updated', 'Marked as Delivered');
+                              loadDeliveries();
+                            } catch (e: any) {
+                              Alert.alert('Error', e.message);
+                            }
+                          }}
+                          style={{ backgroundColor: '#16a34a', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Verify Delivered</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
+                ))
+            )}
+          </ScrollView>
+        )}
+
+        {/* 7. SUBSCRIPTIONS TAB */}
+        {activeTab === 'subscriptions' && (
+          <ScrollView style={{ flex: 1, padding: 14 }}>
+            <Text style={[styles.modalHeadingDark, { marginBottom: 10 }]}>Subscriptions & Pricing</Text>
+            {subLoading ? (
+              <ActivityIndicator color="#3b82f6" />
+            ) : (
+              <>
+                <View style={{ backgroundColor: '#1e293b', padding: 14, borderRadius: 12, marginBottom: 12 }}>
+                  <Text style={{ color: '#f8fafc', fontWeight: '700', marginBottom: 8 }}>Dynamic Pricing (INR)</Text>
+                  <Text style={{ color: '#94a3b8', fontSize: 12 }}>Regular Monthly Price (₹)</Text>
+                  <TextInput
+                    value={editMonthlyPrice}
+                    onChangeText={setEditMonthlyPrice}
+                    keyboardType="numeric"
+                    style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+                  />
+                  <Text style={{ color: '#94a3b8', fontSize: 12 }}>Promo Price (₹)</Text>
+                  <TextInput
+                    value={editPromoPrice}
+                    onChangeText={setEditPromoPrice}
+                    keyboardType="numeric"
+                    style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+                  />
+                  <TouchableOpacity
+                    onPress={() => setEditPromoActive(!editPromoActive)}
+                    style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}
+                  >
+                    <Text style={{ color: '#cbd5e1', fontSize: 13 }}>Promo Active: {editPromoActive ? 'YES' : 'NO'}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={async () => {
+                      try {
+                        await adminApi.updateSubscriptionPricing({
+                          monthlyPrice: Number(editMonthlyPrice) || 499,
+                          promoPrice: Number(editPromoPrice) || 99,
+                          promoActive: editPromoActive,
+                        });
+                        Alert.alert('Saved', 'Subscription pricing updated');
+                        loadSubscriptions();
+                      } catch (e: any) {
+                        Alert.alert('Error', e.message);
+                      }
+                    }}
+                    style={{ backgroundColor: '#2563eb', padding: 10, borderRadius: 8, alignItems: 'center' }}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>Save Pricing</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={{ backgroundColor: '#1e293b', padding: 14, borderRadius: 12, marginBottom: 20 }}>
+                  <Text style={{ color: '#f8fafc', fontWeight: '700', marginBottom: 8 }}>Student Free / Paid Policy</Text>
+                  <TouchableOpacity
+                    onPress={async () => {
+                      try {
+                        const next = !studentSettings.globalFreeForStudents;
+                        await adminApi.updateGlobalStudentPolicy(next);
+                        Alert.alert('Updated', `Global student access set to ${next ? 'FREE' : 'PAID'}`);
+                        loadSubscriptions();
+                      } catch (e: any) {
+                        Alert.alert('Error', e.message);
+                      }
+                    }}
+                    style={{ backgroundColor: studentSettings.globalFreeForStudents ? '#16a34a' : '#d97706', padding: 10, borderRadius: 8, alignItems: 'center', marginBottom: 12 }}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>
+                      Global Students: {studentSettings.globalFreeForStudents ? 'FREE (Tap to switch to PAID)' : 'PAID (Tap to switch to FREE)'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <Text style={{ color: '#94a3b8', fontSize: 12 }}>Individual Student Override (Email)</Text>
+                  <TextInput
+                    value={studentOverrideEmail}
+                    onChangeText={setStudentOverrideEmail}
+                    placeholder="student@example.com"
+                    placeholderTextColor="#64748b"
+                    style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+                  />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      onPress={async () => {
+                        if (!studentOverrideEmail.trim()) return;
+                        try {
+                          await adminApi.setStudentPolicyOverride({ email: studentOverrideEmail.trim(), isFreeForStudent: true });
+                          Alert.alert('Saved', 'Student marked FREE');
+                          setStudentOverrideEmail('');
+                          loadSubscriptions();
+                        } catch (e: any) {
+                          Alert.alert('Error', e.message);
+                        }
+                      }}
+                      style={{ flex: 1, backgroundColor: '#16a34a', padding: 8, borderRadius: 8, alignItems: 'center' }}
+                    >
+                      <Text style={{ color: '#fff', fontWeight: '600' }}>Set FREE</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={async () => {
+                        if (!studentOverrideEmail.trim()) return;
+                        try {
+                          await adminApi.setStudentPolicyOverride({ email: studentOverrideEmail.trim(), isFreeForStudent: false });
+                          Alert.alert('Saved', 'Student marked PAID');
+                          setStudentOverrideEmail('');
+                          loadSubscriptions();
+                        } catch (e: any) {
+                          Alert.alert('Error', e.message);
+                        }
+                      }}
+                      style={{ flex: 1, backgroundColor: '#dc2626', padding: 8, borderRadius: 8, alignItems: 'center' }}
+                    >
+                      <Text style={{ color: '#fff', fontWeight: '600' }}>Set PAID</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </>
+            )}
+          </ScrollView>
+        )}
       </View>
 
       {/* Admin Bottom Navigation */}
@@ -757,6 +1041,8 @@ export default function App() {
           { key: 'users', label: 'Users', icon: '👥' },
           { key: 'jobs', label: 'Jobs', icon: '💼' },
           { key: 'quotations', label: 'Quotes', icon: '📋' },
+          { key: 'deliveries', label: 'Delivery', icon: '🚚' },
+          { key: 'subscriptions', label: 'Plans', icon: '💳' },
           { key: 'education', label: 'Teaching', icon: '🎓' },
         ].map((tab) => {
           const isAct = activeTab === tab.key;
@@ -776,6 +1062,131 @@ export default function App() {
       </View>
 
       {/* --- MODALS --- */}
+
+      {/* 0. Assign Delivery Modal */}
+      {assignModalOrder && (
+        <Modal visible transparent animationType="slide">
+          <View style={styles.modalBackdrop}>
+            <ScrollView contentContainerStyle={styles.modalBoxDark}>
+              <Text style={styles.modalHeadingDark}>Assign Delivery Responsibility</Text>
+              <Text style={{ color: '#94a3b8', fontSize: 12, marginBottom: 12 }}>
+                Order #{String(assignModalOrder._id).slice(-6).toUpperCase()} | Amount: ₹{assignModalOrder.totalAmount ?? assignModalOrder.amount ?? 0}
+              </Text>
+
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                <TouchableOpacity
+                  onPress={() => setAssignResponsibility('BUSINESS_HUB')}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: assignResponsibility === 'BUSINESS_HUB' ? '#2563eb' : '#0f172a',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>Option A: Business Hub</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setAssignResponsibility('BUSINESSMAN')}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: assignResponsibility === 'BUSINESSMAN' ? '#2563eb' : '#0f172a',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>Option B: Businessman</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={{ color: '#cbd5e1', fontSize: 12 }}>Delivery Charges (₹)</Text>
+              <TextInput
+                value={assignCharges}
+                onChangeText={setAssignCharges}
+                keyboardType="numeric"
+                style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+              />
+              <Text style={{ color: '#cbd5e1', fontSize: 12 }}>Expected Delivery Date (YYYY-MM-DD)</Text>
+              <TextInput
+                value={assignExpectedDate}
+                onChangeText={setAssignExpectedDate}
+                placeholder="2026-12-10"
+                placeholderTextColor="#64748b"
+                style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+              />
+              {assignResponsibility === 'BUSINESS_HUB' && (
+                <>
+                  <Text style={{ color: '#cbd5e1', fontSize: 12 }}>Delivery Person / Partner</Text>
+                  <TextInput
+                    value={assignPerson}
+                    onChangeText={setAssignPerson}
+                    placeholder="Partner name"
+                    placeholderTextColor="#64748b"
+                    style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+                  />
+                </>
+              )}
+              <Text style={{ color: '#cbd5e1', fontSize: 12 }}>Courier Name (Optional)</Text>
+              <TextInput
+                value={assignCourier}
+                onChangeText={setAssignCourier}
+                placeholder="BlueDart / Delhivery"
+                placeholderTextColor="#64748b"
+                style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+              />
+              <Text style={{ color: '#cbd5e1', fontSize: 12 }}>Tracking Number (Optional)</Text>
+              <TextInput
+                value={assignTracking}
+                onChangeText={setAssignTracking}
+                placeholder="TRK123456"
+                placeholderTextColor="#64748b"
+                style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 8 }}
+              />
+              <Text style={{ color: '#cbd5e1', fontSize: 12 }}>Notes</Text>
+              <TextInput
+                value={assignNotes}
+                onChangeText={setAssignNotes}
+                placeholder="Delivery instructions"
+                placeholderTextColor="#64748b"
+                style={{ backgroundColor: '#0f172a', color: '#fff', padding: 8, borderRadius: 8, marginTop: 4, marginBottom: 14 }}
+              />
+
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <TouchableOpacity
+                  onPress={() => setAssignModalOrder(null)}
+                  style={{ flex: 1, backgroundColor: '#334155', padding: 10, borderRadius: 8, alignItems: 'center' }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '600' }}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={async () => {
+                    try {
+                      await adminApi.assignDelivery(assignModalOrder._id, {
+                        deliveryResponsibility: assignResponsibility,
+                        deliveryCharges: Number(assignCharges) || 0,
+                        expectedDeliveryDate: assignExpectedDate || undefined,
+                        courierName: assignCourier || undefined,
+                        assignedDeliveryPersonName: assignPerson || undefined,
+                        trackingNumber: assignTracking || undefined,
+                        deliveryNotes: assignNotes || undefined,
+                      });
+                      Alert.alert('Assigned', `Delivery assigned to ${assignResponsibility}`);
+                      setAssignModalOrder(null);
+                      loadDeliveries();
+                    } catch (e: any) {
+                      Alert.alert('Error', e.message);
+                    }
+                  }}
+                  style={{ flex: 1, backgroundColor: '#2563eb', padding: 10, borderRadius: 8, alignItems: 'center' }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>Confirm & Save</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </Modal>
+      )}
 
       {/* 1. Student Application Dossier Modal */}
       {selectedAppDossier && (

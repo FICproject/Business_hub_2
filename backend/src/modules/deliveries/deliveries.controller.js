@@ -212,14 +212,15 @@ const enrichOrderForAdmin = (order) => {
 };
 
 const enrichOrderForBusinessman = (order) => {
-  const customer = (dbStore.collection.users || []).find((u) => u._id === order.userId);
-  const request = order.quotationRequestId
-    ? (dbStore.collection.quotationRequests || []).find((r) => r._id === order.quotationRequestId)
-    : null;
+  const connection = (dbStore.collection.businessConnections || []).find(
+    (c) => c.requestId === order.quotationRequestId || c._id === order.connectionId
+  );
 
   return {
     _id: order._id,
     orderNumber: order.orderNumber,
+    connectionId: connection?._id || order.connectionId || null,
+    deliveryReference: order.deliveryReference || `DLV-${String(order.orderNumber || order._id).slice(-6).toUpperCase()}`,
     sourceType: order.sourceType || 'marketplace',
     quotationRequestId: order.quotationRequestId || null,
     quotationId: order.quotationId || null,
@@ -237,12 +238,8 @@ const enrichOrderForBusinessman = (order) => {
     trackingNumber: order.trackingNumber || '',
     dispatchDate: order.dispatchDate || '',
     deliveryDate: order.deliveryDate || '',
-    // Permitted delivery contact info only (never unrelated records)
-    customerName: order.customerName || customer?.fullName || request?.requesterName || 'Verified Customer',
-    customerMobile: order.customerMobile || customer?.mobile || request?.requesterMobile || '',
-    deliveryAddress: order.deliveryAddress || order.shippingAddress || request?.location || '',
-    deliveryAddressText: buildDeliveryAddressText(order.deliveryAddress || order.shippingAddress || request?.location),
-    deliveryNotes: order.deliveryNotes || '',
+    // Strict intermediary privacy: no customer name, phone, email, or personal address
+    deliveryNotes: order.deliveryNotes || 'Coordinate delivery via Business Hub intermediary.',
     proofOfDelivery: order.proofOfDelivery || null,
     failureReason: order.failureReason || '',
     deliveryStatusHistory: order.deliveryStatusHistory || [],

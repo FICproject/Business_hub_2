@@ -110,6 +110,27 @@ export default function App() {
   const [eduLoading, setEduLoading] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<any>(null);
 
+  // --- Deliveries, Subscriptions & Course Inside State ---
+  const [businessDeliveries, setBusinessDeliveries] = useState<any[]>([]);
+  const [customerDeliveries, setCustomerDeliveries] = useState<any[]>([]);
+  const [deliveriesLoading, setDeliveriesLoading] = useState(false);
+  const [courierModalOrder, setCourierModalOrder] = useState<any>(null);
+  const [courierNameInput, setCourierNameInput] = useState('');
+  const [trackingInput, setTrackingInput] = useState('');
+  const [failureModalOrder, setFailureModalOrder] = useState<any>(null);
+  const [failureReasonInput, setFailureReasonInput] = useState('');
+  const [subPricing, setSubPricing] = useState<any>(null);
+  const [mySub, setMySub] = useState<any>(null);
+  const [insideCourseModal, setInsideCourseModal] = useState<any>(null);
+  const [courseNoteTitle, setCourseNoteTitle] = useState('');
+  const [courseNoteUrl, setCourseNoteUrl] = useState('');
+  const [courseRecordingTitle, setCourseRecordingTitle] = useState('');
+  const [courseRecordingUrl, setCourseRecordingUrl] = useState('');
+  const [businessConnections, setBusinessConnections] = useState<any[]>([]);
+  const [customerConnections, setCustomerConnections] = useState<any[]>([]);
+  const [activeConnectionModal, setActiveConnectionModal] = useState<any>(null);
+  const [connectionMessageInput, setConnectionMessageInput] = useState('');
+
   // --- Jobs State ---
   const [jobs, setJobs] = useState<any[]>([]);
   const [myApplications, setMyApplications] = useState<any[]>([]);
@@ -1274,6 +1295,275 @@ export default function App() {
                 )}
               </View>
             )}
+
+            {/* Business Mediated Connections */}
+            {activeRole === 'business' && (
+              <View style={styles.dashSection}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <Text style={styles.dashSectionTitle}>Business Connections (Mediated)</Text>
+                  <TouchableOpacity
+                    onPress={async () => {
+                      try {
+                        const res = await api.getMyBusinessConnections();
+                        if (res.success) setBusinessConnections(res.connections || []);
+                      } catch (e: any) {
+                        Alert.alert('Error', e.message);
+                      }
+                    }}
+                    style={{ backgroundColor: '#0f766e', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Refresh</Text>
+                  </TouchableOpacity>
+                </View>
+                {businessConnections.length === 0 ? (
+                  <Text style={{ color: '#64748b', fontSize: 12 }}>No mediated connections yet. Tap Refresh to load.</Text>
+                ) : (
+                  businessConnections.map((conn: any) => (
+                    <View key={conn._id} style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+                      <Text style={{ fontWeight: '700', color: '#0f172a' }}>{conn.connectionId} • {conn.status}</Text>
+                      <Text style={{ color: '#334155', fontSize: 12, marginTop: 2 }}>{conn.requestTitle} (Req: {conn.requestId})</Text>
+                      <Text style={{ color: '#0f766e', fontSize: 11, marginTop: 4 }}>{conn.latestActivity}</Text>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setActiveConnectionModal(conn);
+                          setConnectionMessageInput('');
+                        }}
+                        style={{ backgroundColor: '#0f766e', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, marginTop: 8, alignSelf: 'flex-start' }}
+                      >
+                        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Message via Business Hub</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {/* Business Delivery Orders */}
+            {activeRole === 'business' && (
+              <View style={styles.dashSection}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <Text style={styles.dashSectionTitle}>Delivery Orders (Businessman)</Text>
+                  <TouchableOpacity
+                    onPress={async () => {
+                      setDeliveriesLoading(true);
+                      try {
+                        const res = await api.getBusinessDeliveries();
+                        if (res.success) setBusinessDeliveries(res.data || res.orders || []);
+                      } catch (e: any) {
+                        Alert.alert('Error', e.message);
+                      } finally {
+                        setDeliveriesLoading(false);
+                      }
+                    }}
+                    style={{ backgroundColor: '#2563eb', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Refresh</Text>
+                  </TouchableOpacity>
+                </View>
+                {deliveriesLoading ? (
+                  <ActivityIndicator color="#2563eb" />
+                ) : businessDeliveries.length === 0 ? (
+                  <Text style={{ color: '#64748b', fontSize: 12 }}>No Businessman Delivery orders assigned yet. Tap Refresh to check.</Text>
+                ) : (
+                  businessDeliveries.map((order: any) => (
+                    <View key={order._id} style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+                      <Text style={{ fontWeight: '700', color: '#0f172a' }}>Order #{String(order._id).slice(-6).toUpperCase()} • {order.deliveryStatus}</Text>
+                      <Text style={{ color: '#475569', fontSize: 12, marginTop: 2 }}>
+                        Amount: ₹{order.totalAmount ?? order.amount ?? 0} | Courier: {order.courierName || 'Not set'} {order.trackingNumber ? `(${order.trackingNumber})` : ''}
+                      </Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                        {[
+                          { label: 'Processing', status: 'ORDER_PROCESSING' },
+                          { label: 'Ready', status: 'READY_FOR_DISPATCH' },
+                          { label: 'Dispatched', status: 'DISPATCHED' },
+                          { label: 'In Transit', status: 'IN_TRANSIT' },
+                          { label: 'Out for Delivery', status: 'OUT_FOR_DELIVERY' },
+                          { label: 'Delivered', status: 'DELIVERED' },
+                        ].map((btn) => (
+                          <TouchableOpacity
+                            key={btn.status}
+                            onPress={async () => {
+                              try {
+                                await api.updateBusinessDeliveryStatus(order._id, { status: btn.status });
+                                Alert.alert('Updated', `Status: ${btn.label}`);
+                                const res = await api.getBusinessDeliveries();
+                                if (res.success) setBusinessDeliveries(res.data || res.orders || []);
+                              } catch (e: any) {
+                                Alert.alert('Error', e.message);
+                              }
+                            }}
+                            style={{ backgroundColor: '#1e293b', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 }}
+                          >
+                            <Text style={{ color: '#fff', fontSize: 11 }}>{btn.label}</Text>
+                          </TouchableOpacity>
+                        ))}
+                        <TouchableOpacity
+                          onPress={() => {
+                            setCourierModalOrder(order);
+                            setCourierNameInput(order.courierName || '');
+                            setTrackingInput(order.trackingNumber || '');
+                          }}
+                          style={{ backgroundColor: '#2563eb', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 11 }}>Add Courier</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setFailureModalOrder(order);
+                            setFailureReasonInput('');
+                          }}
+                          style={{ backgroundColor: '#dc2626', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 11 }}>Report Failure</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {/* Teacher Course Tiles (Tap to open Inside Course: Notes & Live Recordings) */}
+            {activeRole === 'teacher' && (
+              <View style={styles.dashSection}>
+                <Text style={styles.dashSectionTitle}>My Courses (Tap tile to manage Notes & Recordings)</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                  {courses.map((c: any) => (
+                    <TouchableOpacity
+                      key={c._id}
+                      onPress={() => setInsideCourseModal(c)}
+                      style={{ width: '48%', backgroundColor: '#f8fafc', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0' }}
+                    >
+                      <Text style={{ fontSize: 20, marginBottom: 4 }}>📘</Text>
+                      <Text style={{ fontWeight: '700', color: '#0f172a', fontSize: 13 }} numberOfLines={2}>{c.title}</Text>
+                      <Text style={{ color: '#64748b', fontSize: 11, marginTop: 4 }}>{c.category || 'Course'}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* Customer / Student My Business Connections */}
+            {(activeRole === 'normal' || activeRole === 'student') && (
+              <View style={styles.dashSection}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <Text style={styles.dashSectionTitle}>My Business Connections</Text>
+                  <TouchableOpacity
+                    onPress={async () => {
+                      try {
+                        const res = await api.getMyCustomerConnections();
+                        if (res.success) setCustomerConnections(res.connections || []);
+                      } catch (e: any) {
+                        Alert.alert('Error', e.message);
+                      }
+                    }}
+                    style={{ backgroundColor: '#0f766e', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Refresh</Text>
+                  </TouchableOpacity>
+                </View>
+                {customerConnections.length === 0 ? (
+                  <Text style={{ color: '#64748b', fontSize: 12 }}>No active connections. Tap Refresh to load.</Text>
+                ) : (
+                  customerConnections.map((conn: any) => (
+                    <View key={conn._id} style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+                      <Text style={{ fontWeight: '700', color: '#0f172a' }}>{conn.connectionId} • {conn.status}</Text>
+                      <Text style={{ color: '#334155', fontSize: 12, marginTop: 2 }}>{conn.requestTitle}</Text>
+                      <Text style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>{conn.assignedBusinessStatus}</Text>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setActiveConnectionModal(conn);
+                          setConnectionMessageInput('');
+                        }}
+                        style={{ backgroundColor: '#0f766e', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, marginTop: 8, alignSelf: 'flex-start' }}
+                      >
+                        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Message via Business Hub</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {/* Customer / Student My Orders & Deliveries */}
+            {(activeRole === 'normal' || activeRole === 'student') && (
+              <View style={styles.dashSection}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <Text style={styles.dashSectionTitle}>My Orders & Deliveries</Text>
+                  <TouchableOpacity
+                    onPress={async () => {
+                      setDeliveriesLoading(true);
+                      try {
+                        const res = await api.getCustomerDeliveries();
+                        if (res.success) setCustomerDeliveries(res.data || res.orders || []);
+                      } catch (e: any) {
+                        Alert.alert('Error', e.message);
+                      } finally {
+                        setDeliveriesLoading(false);
+                      }
+                    }}
+                    style={{ backgroundColor: '#2563eb', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Refresh</Text>
+                  </TouchableOpacity>
+                </View>
+                {customerDeliveries.length === 0 ? (
+                  <Text style={{ color: '#64748b', fontSize: 12 }}>No active deliveries found. Tap Refresh to load.</Text>
+                ) : (
+                  customerDeliveries.map((order: any) => (
+                    <View key={order._id} style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+                      <Text style={{ fontWeight: '700', color: '#0f172a' }}>Order #{String(order._id).slice(-6).toUpperCase()} • {order.deliveryStatus}</Text>
+                      <Text style={{ color: '#475569', fontSize: 12, marginTop: 2 }}>
+                        Amount: ₹{order.totalAmount ?? order.amount ?? 0} + Delivery: ₹{order.deliveryCharges ?? 0}
+                      </Text>
+                      <Text style={{ color: '#64748b', fontSize: 12, marginTop: 2 }}>
+                        Handled by: {order.deliveryResponsibility || 'Pending Admin'} {order.trackingNumber ? `| Track: ${order.trackingNumber}` : ''}
+                      </Text>
+                      {order.deliveryStatus === 'OUT_FOR_DELIVERY' && (
+                        <TouchableOpacity
+                          onPress={async () => {
+                            try {
+                              await api.confirmDeliveryReceipt(order._id);
+                              Alert.alert('Confirmed', 'Delivery receipt confirmed');
+                              const res = await api.getCustomerDeliveries();
+                              if (res.success) setCustomerDeliveries(res.data || res.orders || []);
+                            } catch (e: any) {
+                              Alert.alert('Error', e.message);
+                            }
+                          }}
+                          style={{ backgroundColor: '#16a34a', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, marginTop: 8, alignSelf: 'flex-start' }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>Confirm Delivery Receipt</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {/* Subscription & Billing Summary */}
+            <View style={styles.dashSection}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <Text style={styles.dashSectionTitle}>Subscription & Billing (INR)</Text>
+                <TouchableOpacity
+                  onPress={async () => {
+                    try {
+                      const [pRes, mRes] = await Promise.allSettled([api.getSubscriptionPricing(), api.getMySubscription()]);
+                      if (pRes.status === 'fulfilled') setSubPricing(pRes.value.data || pRes.value);
+                      if (mRes.status === 'fulfilled') setMySub(mRes.value.data || mRes.value);
+                    } catch {}
+                  }}
+                >
+                  <Text style={{ color: '#2563eb', fontSize: 12, fontWeight: '600' }}>Load Plan</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={{ color: '#475569', fontSize: 12 }}>
+                {activeRole === 'student'
+                  ? `Student Access: ${mySub?.isFreeForStudent ? 'FREE (Sponsored by Admin)' : `₹${subPricing?.promoActive ? subPricing?.promoPrice ?? 99 : subPricing?.monthlyPrice ?? 499}/mo`}`
+                  : `Plan Price: ₹${subPricing?.promoActive ? subPricing?.promoPrice ?? 99 : subPricing?.monthlyPrice ?? 499}/month (Regular ₹${subPricing?.monthlyPrice ?? 499})`}
+              </Text>
+            </View>
           </ScrollView>
         )}
 
@@ -1578,6 +1868,197 @@ export default function App() {
       )}
 
       {/* 5. Business Add Product Modal */}
+      {activeConnectionModal && (
+        <Modal visible transparent animationType="slide">
+          <View style={styles.modalBackdrop}>
+            <ScrollView contentContainerStyle={styles.modalBox}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: '#0f172a', marginBottom: 4 }}>
+                {activeConnectionModal.connectionId}
+              </Text>
+              <Text style={{ color: '#64748b', fontSize: 12, marginBottom: 10 }}>
+                Mediated via Business Hub • {activeConnectionModal.requestTitle}
+              </Text>
+              {(activeConnectionModal.messages || []).map((m: any, i: number) => (
+                <View key={m._id || i} style={{ backgroundColor: '#f1f5f9', padding: 8, borderRadius: 8, marginBottom: 6 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#0f766e' }}>{m.senderLabel}</Text>
+                  <Text style={{ fontSize: 12, color: '#0f172a', marginTop: 2 }}>{m.message}</Text>
+                </View>
+              ))}
+              <TextInput
+                value={connectionMessageInput}
+                onChangeText={setConnectionMessageInput}
+                placeholder="Type message via Business Hub..."
+                style={[styles.input, { marginTop: 8 }]}
+              />
+              <View style={styles.buttonRow}>
+                <TouchableOpacity onPress={() => setActiveConnectionModal(null)} style={styles.secondaryButton}>
+                  <Text style={styles.secondaryButtonText}>Close</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={async () => {
+                    if (!connectionMessageInput.trim()) return;
+                    try {
+                      const res = await api.sendConnectionMessage(activeConnectionModal._id, connectionMessageInput.trim());
+                      const nextMsgs = [...(activeConnectionModal.messages || []), res.data];
+                      setActiveConnectionModal({ ...activeConnectionModal, messages: nextMsgs });
+                      setConnectionMessageInput('');
+                    } catch (e: any) {
+                      Alert.alert('Error', e.message);
+                    }
+                  }}
+                  style={styles.primaryButton}
+                >
+                  <Text style={styles.primaryButtonText}>Send</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </Modal>
+      )}
+
+      {courierModalOrder && (
+        <Modal visible transparent animationType="slide">
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalBox}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: '#0f172a', marginBottom: 10 }}>Add Courier & Tracking</Text>
+              <TextInput
+                value={courierNameInput}
+                onChangeText={setCourierNameInput}
+                placeholder="Courier Name (e.g. BlueDart)"
+                style={styles.input}
+              />
+              <TextInput
+                value={trackingInput}
+                onChangeText={setTrackingInput}
+                placeholder="Tracking Number"
+                style={styles.input}
+              />
+              <View style={styles.buttonRow}>
+                <TouchableOpacity onPress={() => setCourierModalOrder(null)} style={styles.secondaryButton}>
+                  <Text style={styles.secondaryButtonText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={async () => {
+                    try {
+                      await api.updateBusinessCourier(courierModalOrder._id, {
+                        courierName: courierNameInput,
+                        trackingNumber: trackingInput,
+                      });
+                      Alert.alert('Saved', 'Courier details updated');
+                      setCourierModalOrder(null);
+                      const res = await api.getBusinessDeliveries();
+                      if (res.success) setBusinessDeliveries(res.data || res.orders || []);
+                    } catch (e: any) {
+                      Alert.alert('Error', e.message);
+                    }
+                  }}
+                  style={styles.primaryButton}
+                >
+                  <Text style={styles.primaryButtonText}>Save</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {failureModalOrder && (
+        <Modal visible transparent animationType="slide">
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalBox}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: '#0f172a', marginBottom: 10 }}>Report Delivery Failure</Text>
+              <TextInput
+                value={failureReasonInput}
+                onChangeText={setFailureReasonInput}
+                placeholder="Reason for delivery failure"
+                style={styles.input}
+              />
+              <View style={styles.buttonRow}>
+                <TouchableOpacity onPress={() => setFailureModalOrder(null)} style={styles.secondaryButton}>
+                  <Text style={styles.secondaryButtonText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={async () => {
+                    if (!failureReasonInput.trim()) return;
+                    try {
+                      await api.reportBusinessDeliveryFailure(failureModalOrder._id, failureReasonInput.trim());
+                      Alert.alert('Reported', 'Delivery failure reported to Admin & Customer');
+                      setFailureModalOrder(null);
+                      const res = await api.getBusinessDeliveries();
+                      if (res.success) setBusinessDeliveries(res.data || res.orders || []);
+                    } catch (e: any) {
+                      Alert.alert('Error', e.message);
+                    }
+                  }}
+                  style={styles.primaryButton}
+                >
+                  <Text style={styles.primaryButtonText}>Submit</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {insideCourseModal && (
+        <Modal visible transparent animationType="slide">
+          <View style={styles.modalBackdrop}>
+            <ScrollView contentContainerStyle={styles.modalBox}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: '#0f172a', marginBottom: 10 }}>{insideCourseModal.title}</Text>
+              <Text style={{ color: '#64748b', fontSize: 12, marginBottom: 10 }}>Notes & Live Recordings</Text>
+
+              <Text style={{ fontWeight: '700', marginBottom: 4 }}>Add Note</Text>
+              <TextInput value={courseNoteTitle} onChangeText={setCourseNoteTitle} placeholder="Note Title" style={styles.input} />
+              <TextInput value={courseNoteUrl} onChangeText={setCourseNoteUrl} placeholder="Note URL / PDF link" style={styles.input} />
+              <TouchableOpacity
+                onPress={async () => {
+                  if (!courseNoteTitle.trim() || !courseNoteUrl.trim()) return;
+                  try {
+                    const nextNotes = [...(insideCourseModal.notes || []), { title: courseNoteTitle.trim(), fileUrl: courseNoteUrl.trim() }];
+                    await api.updateCourse(insideCourseModal._id, { notes: nextNotes });
+                    setInsideCourseModal({ ...insideCourseModal, notes: nextNotes });
+                    setCourseNoteTitle('');
+                    setCourseNoteUrl('');
+                    Alert.alert('Added', 'Note added to course');
+                  } catch (e: any) {
+                    Alert.alert('Error', e.message);
+                  }
+                }}
+                style={[styles.primaryButton, { marginBottom: 12 }]}
+              >
+                <Text style={styles.primaryButtonText}>Upload Note</Text>
+              </TouchableOpacity>
+
+              <Text style={{ fontWeight: '700', marginBottom: 4 }}>Add Live Recording</Text>
+              <TextInput value={courseRecordingTitle} onChangeText={setCourseRecordingTitle} placeholder="Recording Title" style={styles.input} />
+              <TextInput value={courseRecordingUrl} onChangeText={setCourseRecordingUrl} placeholder="Recording Video URL" style={styles.input} />
+              <TouchableOpacity
+                onPress={async () => {
+                  if (!courseRecordingTitle.trim() || !courseRecordingUrl.trim()) return;
+                  try {
+                    const nextRecs = [...(insideCourseModal.liveRecordings || []), { title: courseRecordingTitle.trim(), videoUrl: courseRecordingUrl.trim() }];
+                    await api.updateCourse(insideCourseModal._id, { liveRecordings: nextRecs });
+                    setInsideCourseModal({ ...insideCourseModal, liveRecordings: nextRecs });
+                    setCourseRecordingTitle('');
+                    setCourseRecordingUrl('');
+                    Alert.alert('Added', 'Live recording added to course');
+                  } catch (e: any) {
+                    Alert.alert('Error', e.message);
+                  }
+                }}
+                style={[styles.primaryButton, { marginBottom: 12 }]}
+              >
+                <Text style={styles.primaryButtonText}>Add Recording</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity onPress={() => setInsideCourseModal(null)} style={styles.secondaryButton}>
+                <Text style={styles.secondaryButtonText}>Close</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </Modal>
+      )}
+
       {addProductModal && (
         <Modal visible transparent animationType="slide">
           <View style={styles.modalBackdrop}>

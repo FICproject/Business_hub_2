@@ -2330,10 +2330,13 @@ const ConnectionsModule = ({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                    Connection #{conn._id}
+                    {conn.connectionId || `CONN-${String(conn._id).slice(-6).toUpperCase()}`}
                   </span>
-                  <h3 className="font-extrabold text-navy-950 text-sm mt-1">{conn.userName}</h3>
-                  <p className="text-xs text-slate-500">Service: {conn.requestTitle}</p>
+                  <span className="text-[10px] font-bold text-slate-400 ml-2">
+                    Req: {conn.requestId}
+                  </span>
+                  <h3 className="font-extrabold text-navy-950 text-sm mt-1">{conn.requestTitle}</h3>
+                  <p className="text-xs text-slate-500">{conn.category || 'General'}</p>
                 </div>
                 <span
                   className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
@@ -2348,32 +2351,20 @@ const ConnectionsModule = ({
                 </span>
               </div>
 
-              {/* Direct Unlocked Contact */}
-              <div className="p-3.5 rounded-xl bg-teal-50/60 border border-teal-100 text-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-teal-600" />
-                    {conn.userMobile ? (
-                      <a href={`tel:${conn.userMobile}`} className="font-bold text-navy-950 hover:underline">
-                        {conn.userMobile}
-                      </a>
-                    ) : (
-                      'Phone on file'
-                    )}
-                  </span>
-                  <span className="text-slate-500 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-amber-500" />
-                    <span className="font-bold text-navy-950">{conn.location}</span>
-                  </span>
-                </div>
-                {conn.userEmail && (
-                  <div className="flex items-center gap-1.5 text-slate-500 truncate">
-                    <Mail className="w-3.5 h-3.5 text-teal-600" />
-                    <a href={`mailto:${conn.userEmail}`} className="font-bold text-navy-950 hover:underline">
-                      {conn.userEmail}
-                    </a>
-                  </div>
+              {/* Mediated Request Details (Privacy-Preserving) */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1.5">
+                {conn.description && (
+                  <p className="text-slate-700"><strong className="text-navy-950">Description:</strong> {conn.description}</p>
                 )}
+                {conn.specifications && (
+                  <p className="text-slate-600"><strong className="text-navy-950">Specifications:</strong> {conn.specifications}</p>
+                )}
+                <p className="text-[11px] text-teal-700 font-semibold">
+                  Latest Activity: {conn.latestActivity || `Status: ${conn.status}`}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  All communication is mediated securely through Business Hub.
+                </p>
               </div>
 
               {/* Timeline / notes */}
