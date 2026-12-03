@@ -1,24 +1,4 @@
 {
-  "expo": {
-    "name": "Business Hub",
-    "slug": "business-hub-users",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "splash": {
-      "resizeMode": "contain",
-      "backgroundColor": "#0d5c4d"
-    },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
-    "ios": {
-      "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#0d5c4d"
-      }
-    }
-  }
+  "name": "businesshubusers",
+  "displayName": "Business Hub"
 }

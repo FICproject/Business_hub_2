@@ -1,0 +1,23 @@
+// Exact Royal Violet & Soft Lavender Theme from user-mobile/App.tsx
+export const THEME = {
+  primary: '#5B21B6',
+  primaryBright: '#6D28D9',
+  primarySoft: '#F5F3FF',
+  primaryMid: '#EDE9FE',
+  primaryBorder: '#DDD6FE',
+  screenBg: '#F7F8FC',
+  cardBg: '#FFFFFF',
+  cardBorder: '#ECEAF6',
+  textDark: '#1E1B4B',
+  textBody: '#374151',
+  textMuted: '#6B7280',
+  success: '#10B981',
+  successSoft: '#ECFDF5',
+  successText: '#047857',
+  danger: '#EF4444',
+  dangerSoft: '#FEF2F2',
+  amber: '#F59E0B',
+  amberSoft: '#FFFBEB',
+  skySoft: '#EFF6FF',
+  skyText: '#1D4ED8',
+} as const;

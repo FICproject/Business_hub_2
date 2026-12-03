@@ -46,7 +46,7 @@ class ApiClient {
       }
       return data;
     } catch (error: any) {
-      console.warn(`API Error on ${endpoint}:`, error.message);
+      console.log(`API Error on ${endpoint}:`, error.message);
       throw error;
     }
   }

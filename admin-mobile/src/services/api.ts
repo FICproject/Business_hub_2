@@ -46,7 +46,7 @@ class AdminApiClient {
       }
       return data;
     } catch (error: any) {
-      console.warn(`Admin API Error on ${endpoint}:`, error.message);
+      console.log(`Admin API Error on ${endpoint}:`, error.message);
       throw error;
     }
   }
