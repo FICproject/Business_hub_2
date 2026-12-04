@@ -10,5 +10,6 @@
   },
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "css.lint.unknownAtRules": "ignore",
-  "scss.lint.unknownAtRules": "ignore"
+  "scss.lint.unknownAtRules": "ignore",
+  "json.schemaDownload.enable": false
 }

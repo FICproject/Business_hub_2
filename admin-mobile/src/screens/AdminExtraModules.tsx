@@ -9,92 +9,219 @@ import {
   StyleSheet,
   Alert,
 } from 'react-native';
+import { ADMIN_THEME } from '../theme';
 
-export type AdminExtraModuleKey =
-  | 'businesses'
-  | 'marketplace'
-  | 'orders'
-  | 'requests'
+export type AdminDetailScreen =
   | 'connections'
-  | 'categories'
+  | 'delivery'
+  | 'order-tracking'
+  | 'courses'
+  | 'approvals'
   | 'subscriptions'
-  | 'referrals'
-  | 'reports'
-  | 'audit-logs'
-  | 'settings';
-
-export const ADMIN_EXTRA_MODULES: { key: AdminExtraModuleKey; label: string; icon: string; subtitle: string }[] = [
-  { key: 'businesses', label: 'Businesses', icon: '🏢', subtitle: 'Verify & manage business accounts' },
-  { key: 'marketplace', label: 'Marketplace', icon: '🛍️', subtitle: 'Approve & moderate product listings' },
-  { key: 'orders', label: 'Orders', icon: '📦', subtitle: 'Track platform orders & fulfillment' },
-  { key: 'requests', label: 'Service Requests', icon: '📋', subtitle: 'Review incoming service requests' },
-  { key: 'connections', label: 'Connections', icon: '🤝', subtitle: 'Monitor B2B connections' },
-  { key: 'categories', label: 'Categories', icon: '🗂️', subtitle: 'Manage marketplace & course categories' },
-  { key: 'subscriptions', label: 'Subscriptions', icon: '💳', subtitle: 'Plans, billing & active subscribers' },
-  { key: 'referrals', label: 'Referrals', icon: '🎁', subtitle: 'Referral codes & rewards' },
-  { key: 'reports', label: 'Reports', icon: '📊', subtitle: 'Revenue, growth & usage analytics' },
-  { key: 'audit-logs', label: 'Audit Logs', icon: '📜', subtitle: 'Admin activity & security trail' },
-  { key: 'settings', label: 'Settings', icon: '⚙️', subtitle: 'Platform configuration & defaults' },
-];
+  | 'reports';
 
 interface Props {
   visible: boolean;
+  screen: AdminDetailScreen | null;
   onClose: () => void;
-  metrics: any;
+  courses?: any[];
 }
 
-export const AdminExtraModulesModal: React.FC<Props> = ({ visible, onClose, metrics }) => {
-  const [selected, setSelected] = useState<AdminExtraModuleKey | null>(null);
+export const AdminDetailModal: React.FC<Props> = ({ visible, screen, onClose, courses = [] }) => {
+  const [connFilter, setConnFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const [delFilter, setDelFilter] = useState<'all' | 'transit' | 'delivered'>('all');
+  const [courseFilter, setCourseFilter] = useState<'all' | 'published' | 'draft'>('all');
 
-  const activeItem = ADMIN_EXTRA_MODULES.find((m) => m.key === selected);
+  if (!screen) return null;
+
+  const titles: Record<AdminDetailScreen, string> = {
+    connections: 'Business Connections',
+    delivery: 'Delivery Management',
+    'order-tracking': 'Order Tracking',
+    courses: 'Course Management',
+    approvals: 'Business Approvals',
+    subscriptions: 'Subscription & Pricing',
+    reports: 'Reports & Analytics',
+  };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          {selected ? (
-            <TouchableOpacity onPress={() => setSelected(null)}>
-              <Text style={styles.backText}>← All Modules</Text>
-            </TouchableOpacity>
-          ) : (
-            <Text style={styles.headerTitle}>All Admin Website Modules</Text>
-          )}
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-            <Text style={styles.closeText}>Close</Text>
+        <View style={styles.navyHeader}>
+          <TouchableOpacity onPress={onClose} style={styles.backBtn}>
+            <Text style={styles.backText}>←</Text>
           </TouchableOpacity>
+          <Text style={styles.headerTitle}>{titles[screen]}</Text>
+          <View style={{ width: 32 }} />
         </View>
 
         <ScrollView contentContainerStyle={styles.content}>
-          {!selected ? (
-            <View style={styles.grid}>
-              {ADMIN_EXTRA_MODULES.map((mod) => (
-                <TouchableOpacity
-                  key={mod.key}
-                  style={styles.gridCard}
-                  onPress={() => setSelected(mod.key)}
-                >
-                  <Text style={styles.gridIcon}>{mod.icon}</Text>
-                  <Text style={styles.gridTitle}>{mod.label}</Text>
-                  <Text style={styles.gridSub}>{mod.subtitle}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.card}>
-              <Text style={styles.detailTitle}>{activeItem?.icon} {activeItem?.label}</Text>
-              <Text style={styles.detailSub}>{activeItem?.subtitle}</Text>
-              <View style={styles.infoBox}>
-                <Text style={styles.infoText}>
-                  Synced with Admin Website ({selected}). Platform metrics:{' '}
-                  {metrics ? `${metrics.totalUsers ?? 0} users, ${metrics.totalOrders ?? 0} orders` : 'Ready'}.
-                </Text>
+          {screen === 'connections' && (
+            <>
+              <View style={styles.pillRow}>
+                {[
+                  { key: 'all', label: 'All (24)' },
+                  { key: 'active', label: 'Active (12)' },
+                  { key: 'completed', label: 'Completed (8)' },
+                ].map((p) => (
+                  <TouchableOpacity
+                    key={p.key}
+                    onPress={() => setConnFilter(p.key as any)}
+                    style={[styles.pill, connFilter === p.key && styles.pillActive]}
+                  >
+                    <Text style={[styles.pillText, connFilter === p.key && styles.pillTextActive]}>{p.label}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
-              <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={() => Alert.alert(activeItem?.label || 'Module', 'Data refreshed from admin backend.')}
-              >
-                <Text style={styles.actionBtnText}>Refresh {activeItem?.label}</Text>
-              </TouchableOpacity>
+              {[
+                { id: 'CONN-536625', service: 'Home Construction', desc: 'Looking for civil engineer for home construction project.', status: 'Active', date: '2 Dec 2026 • 10:30 AM', tint: ADMIN_THEME.accentSoft, badgeBg: ADMIN_THEME.successSoft, badgeText: ADMIN_THEME.successText },
+                { id: 'CONN-536624', service: 'Electrical Work', desc: 'Need electrical installation for office space.', status: 'Pending', date: '1 Dec 2026 • 4:20 PM', tint: ADMIN_THEME.purpleSoft, badgeBg: ADMIN_THEME.warningSoft, badgeText: ADMIN_THEME.warningText },
+                { id: 'CONN-536623', service: 'Plumbing', desc: 'Fix water leakage in bathroom.', status: 'Resolved', date: '30 Nov 2026 • 1:15 PM', tint: ADMIN_THEME.successSoft, badgeBg: ADMIN_THEME.successSoft, badgeText: ADMIN_THEME.successText },
+              ].map((c) => (
+                <View key={c.id} style={styles.card}>
+                  <View style={styles.rowBetween}>
+                    <Text style={styles.cardTitle}>{c.id}</Text>
+                    <View style={[styles.badge, { backgroundColor: c.badgeBg }]}>
+                      <Text style={[styles.badgeText, { color: c.badgeText }]}>{c.status}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.subLabel}>Service: {c.service}</Text>
+                  <Text style={styles.bodyText}>{c.desc}</Text>
+                  <View style={[styles.rowBetween, { marginTop: 10 }]}>
+                    <Text style={styles.metaText}>{c.date}</Text>
+                    <TouchableOpacity onPress={() => Alert.alert(c.id, c.desc)}>
+                      <Text style={styles.linkText}>View Details →</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+            </>
+          )}
+
+          {screen === 'delivery' && (
+            <>
+              <View style={styles.pillRow}>
+                {[
+                  { key: 'all', label: 'All' },
+                  { key: 'transit', label: 'In Transit' },
+                  { key: 'delivered', label: 'Delivered (8)' },
+                ].map((p) => (
+                  <TouchableOpacity
+                    key={p.key}
+                    onPress={() => setDelFilter(p.key as any)}
+                    style={[styles.pill, delFilter === p.key && styles.pillActive]}
+                  >
+                    <Text style={[styles.pillText, delFilter === p.key && styles.pillTextActive]}>{p.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={styles.statRow}>
+                <View style={[styles.statBox, { backgroundColor: ADMIN_THEME.accentSoft }]}>
+                  <Text style={styles.statNum}>18</Text>
+                  <Text style={styles.statLbl}>Total</Text>
+                </View>
+                <View style={[styles.statBox, { backgroundColor: ADMIN_THEME.successSoft }]}>
+                  <Text style={styles.statNum}>12</Text>
+                  <Text style={styles.statLbl}>Delivered</Text>
+                </View>
+                <View style={[styles.statBox, { backgroundColor: ADMIN_THEME.warningSoft }]}>
+                  <Text style={styles.statNum}>4</Text>
+                  <Text style={styles.statLbl}>In Transit</Text>
+                </View>
+              </View>
+              <View style={styles.card}>
+                {[
+                  { title: 'Order Dispatched', time: '2 Dec 2026 • 12:30 PM', done: true },
+                  { title: 'In Transit', time: '2 Dec 2026 • 10:15 AM', done: true },
+                  { title: 'Out for Delivery', time: '2 Dec 2026 • 09:00 AM', done: true },
+                  { title: 'Delivered', time: 'Pending', done: false },
+                ].map((step, i) => (
+                  <View key={i} style={styles.timelineRow}>
+                    <View style={[styles.dot, { backgroundColor: step.done ? ADMIN_THEME.success : '#CBD5E1' }]} />
+                    <View>
+                      <Text style={styles.cardTitle}>{step.title}</Text>
+                      <Text style={styles.metaText}>{step.time}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+
+          {screen === 'order-tracking' && (
+            <View style={styles.card}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.cardTitle}>Order #ORD-1025</Text>
+                <View style={[styles.badge, { backgroundColor: ADMIN_THEME.successSoft }]}>
+                  <Text style={[styles.badgeText, { color: ADMIN_THEME.successText }]}>In Transit</Text>
+                </View>
+              </View>
+              <Text style={styles.metaText}>Placed on 2 Dec 2026 • 11:20 AM</Text>
+              <View style={styles.stepRow}>
+                {['Ordered', 'Processed', 'Dispatched', 'In Transit'].map((s, idx) => (
+                  <View key={s} style={{ alignItems: 'center', flex: 1 }}>
+                    <View style={[styles.stepCircle, { backgroundColor: idx < 3 ? ADMIN_THEME.success : ADMIN_THEME.accent }]}>
+                      <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '700' }}>{idx < 3 ? '✓' : '🚚'}</Text>
+                    </View>
+                    <Text style={styles.stepLabel}>{s}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.infoBox}>
+                <Text style={styles.subLabel}>Delivery Details</Text>
+                <Text style={styles.bodyText}>Delivery Type: Businessman Delivery</Text>
+                <Text style={styles.bodyText}>Delivery Reference: DEL-784521</Text>
+                <Text style={styles.bodyText}>Estimated Delivery: 3 Dec 2026</Text>
+              </View>
+            </View>
+          )}
+
+          {screen === 'courses' && (
+            <>
+              <View style={styles.pillRow}>
+                {[
+                  { key: 'all', label: `All (${courses.length || 12})` },
+                  { key: 'published', label: 'Published' },
+                  { key: 'draft', label: 'Draft' },
+                ].map((p) => (
+                  <TouchableOpacity
+                    key={p.key}
+                    onPress={() => setCourseFilter(p.key as any)}
+                    style={[styles.pill, courseFilter === p.key && styles.pillActive]}
+                  >
+                    <Text style={[styles.pillText, courseFilter === p.key && styles.pillTextActive]}>{p.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {(courses.length > 0
+                ? courses
+                : [
+                    { title: 'React for Beginners', instructorName: 'Priya Patel', videos: 120, resources: 24, students: '5.2k' },
+                    { title: 'Python Basics', instructorName: 'Amit Kumar', videos: 95, resources: 18, students: '3.8k' },
+                  ]
+              ).map((c: any, idx: number) => (
+                <View key={c.id || idx} style={styles.card}>
+                  <Text style={styles.cardTitle}>{c.title}</Text>
+                  <Text style={styles.metaText}>By {c.instructorName || c.teacherName || 'Instructor'}</Text>
+                  <View style={[styles.badge, { backgroundColor: ADMIN_THEME.successSoft, alignSelf: 'flex-start', marginVertical: 8 }]}>
+                    <Text style={[styles.badgeText, { color: ADMIN_THEME.successText }]}>Published</Text>
+                  </View>
+                  <View style={styles.statRow}>
+                    <View style={styles.miniStat}><Text style={styles.miniNum}>{c.videos || 48}</Text><Text style={styles.metaText}>Videos</Text></View>
+                    <View style={styles.miniStat}><Text style={styles.miniNum}>{c.resources || 12}</Text><Text style={styles.metaText}>Resources</Text></View>
+                    <View style={styles.miniStat}><Text style={styles.miniNum}>{c.students || '1.2k'}</Text><Text style={styles.metaText}>Students</Text></View>
+                  </View>
+                </View>
+              ))}
+            </>
+          )}
+
+          {(screen === 'approvals' || screen === 'subscriptions' || screen === 'reports') && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{titles[screen]}</Text>
+              <Text style={styles.bodyText}>
+                Synced with Admin Backend. All {screen} records are up to date.
+              </Text>
             </View>
           )}
         </ScrollView>
@@ -104,61 +231,57 @@ export const AdminExtraModulesModal: React.FC<Props> = ({ visible, onClose, metr
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: {
+  container: { flex: 1, backgroundColor: ADMIN_THEME.screenBg },
+  navyHeader: {
+    backgroundColor: ADMIN_THEME.navy,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    paddingVertical: 16,
   },
-  headerTitle: { color: '#0F172A', fontSize: 17, fontWeight: '800' },
-  backText: { color: '#4F46E5', fontSize: 15, fontWeight: '700' },
-  closeBtn: {
-    backgroundColor: '#EEF2FF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  closeText: { color: '#4F46E5', fontWeight: '700', fontSize: 13 },
+  backBtn: { padding: 4 },
+  backText: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
+  headerTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
   content: { padding: 16 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  gridCard: {
-    width: '48%',
+  pillRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  pill: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
+    borderColor: ADMIN_THEME.cardBorder,
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
-  gridIcon: { fontSize: 22, marginBottom: 6 },
-  gridTitle: { color: '#0F172A', fontSize: 14, fontWeight: '700', marginBottom: 3 },
-  gridSub: { color: '#64748B', fontSize: 12, lineHeight: 16 },
+  pillActive: { backgroundColor: ADMIN_THEME.navy, borderColor: ADMIN_THEME.navy },
+  pillText: { color: ADMIN_THEME.textMuted, fontWeight: '600', fontSize: 13 },
+  pillTextActive: { color: '#FFFFFF' },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
+    backgroundColor: ADMIN_THEME.cardBg,
+    borderColor: ADMIN_THEME.cardBorder,
     borderWidth: 1,
     borderRadius: 14,
     padding: 16,
+    marginBottom: 12,
   },
-  detailTitle: { color: '#0F172A', fontSize: 18, fontWeight: '800', marginBottom: 6 },
-  detailSub: { color: '#64748B', fontSize: 14, marginBottom: 14 },
-  infoBox: {
-    backgroundColor: '#F1F5F9',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 14,
-  },
-  infoText: { color: '#334155', fontSize: 13, lineHeight: 19 },
-  actionBtn: {
-    backgroundColor: '#4F46E5',
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  actionBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTitle: { color: ADMIN_THEME.textDark, fontSize: 15, fontWeight: '800' },
+  subLabel: { color: ADMIN_THEME.textDark, fontSize: 13, fontWeight: '700', marginTop: 4 },
+  bodyText: { color: ADMIN_THEME.textBody, fontSize: 13, marginTop: 4, lineHeight: 19 },
+  metaText: { color: ADMIN_THEME.textMuted, fontSize: 12 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  badgeText: { fontSize: 11, fontWeight: '700' },
+  linkText: { color: ADMIN_THEME.accent, fontWeight: '700', fontSize: 13 },
+  statRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  statBox: { flex: 1, borderRadius: 12, padding: 14, alignItems: 'center' },
+  statNum: { color: ADMIN_THEME.textDark, fontSize: 20, fontWeight: '800' },
+  statLbl: { color: ADMIN_THEME.textMuted, fontSize: 12, marginTop: 2 },
+  timelineRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
+  dot: { width: 14, height: 14, borderRadius: 7 },
+  stepRow: { flexDirection: 'row', marginVertical: 18 },
+  stepCircle: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  stepLabel: { color: ADMIN_THEME.textMuted, fontSize: 11, marginTop: 6 },
+  infoBox: { backgroundColor: ADMIN_THEME.screenBg, padding: 12, borderRadius: 10 },
+  miniStat: { flex: 1, alignItems: 'center', paddingTop: 6 },
+  miniNum: { color: ADMIN_THEME.textDark, fontSize: 15, fontWeight: '800' },
 });

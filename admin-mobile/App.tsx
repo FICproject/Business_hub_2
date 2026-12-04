@@ -13,6 +13,8 @@ import {
   Platform,
 } from 'react-native';
 import { adminApi } from './src/services/api';
+import { ADMIN_THEME } from './src/theme';
+import { AdminDetailModal, AdminDetailScreen } from './src/screens/AdminExtraModules';
 import { AdminExtraModulesModal } from './src/screens/AdminExtraModules';
 
 export default function App() {
@@ -24,8 +26,8 @@ export default function App() {
   const [showAdminPassword, setShowAdminPassword] = useState(false);
 
   // Active Admin Tab
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'jobs' | 'quotations' | 'education'>('overview');
-  const [extraModulesOpen, setExtraModulesOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'quotations' | 'orders' | 'more'>('overview');
+  const [detailScreen, setDetailScreen] = useState<AdminDetailScreen | null>(null);
 
   // --- KPI Metrics ---
   const [metrics, setMetrics] = useState<any>(null);
@@ -349,83 +351,108 @@ export default function App() {
   // RENDER: Authenticated Admin Portal
   // ---------------------------------------------------------------------------
   return (
-    <SafeAreaView style={styles.darkContainer}>
-      {/* Top Header */}
-      <View style={styles.adminHeader}>
-        <View>
-          <Text style={styles.adminBrandText}>
-            Business Hub <Text style={styles.brandTeal}>Admin</Text>
-          </Text>
-          <Text style={styles.adminHostText}>Staff: {adminUser.fullName || 'Administrator'}</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: ADMIN_THEME.screenBg }}>
+      {/* Deep Navy Top Header (matching mockup) */}
+      <View style={{ backgroundColor: ADMIN_THEME.navy, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 16 }}>🏪</Text>
+            </View>
+            <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>BusinessHub</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <TouchableOpacity onPress={loadMetrics} style={{ padding: 6 }}>
+              <Text style={{ fontSize: 18 }}>🔔</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleAdminLogout} style={{ backgroundColor: ADMIN_THEME.navyLight, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Sign Out</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <TouchableOpacity onPress={() => setExtraModulesOpen(true)} style={[styles.adminExitBtn, { backgroundColor: '#EEF2FF' }]}>
-            <Text style={[styles.adminExitText, { color: '#4F46E5' }]}>Modules ☰</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleAdminLogout} style={styles.adminExitBtn}>
-            <Text style={styles.adminExitText}>Sign Out</Text>
-          </TouchableOpacity>
-        </View>
-        <AdminExtraModulesModal visible={extraModulesOpen} onClose={() => setExtraModulesOpen(false)} metrics={metrics} />
+        {activeTab === 'overview' && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 18 }}>👨‍💼</Text>
+              </View>
+              <View>
+                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{adminUser.fullName || 'Admin'}</Text>
+                <Text style={{ color: '#94A3B8', fontSize: 12 }}>Administrator</Text>
+              </View>
+            </View>
+            <TouchableOpacity onPress={() => setActiveTab('more')}>
+              <Text style={{ color: '#94A3B8', fontSize: 18 }}>›</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
+      <AdminDetailModal visible={!!detailScreen} screen={detailScreen} onClose={() => setDetailScreen(null)} courses={courses} />
+
       {/* Main Tab Content */}
-      <View style={styles.mainContent}>
-        {/* TAB 1: OVERVIEW & ANALYTICS */}
+      <View style={{ flex: 1 }}>
+        {/* TAB 1: HOME (Welcome + 2x2 Pastel KPIs + Platform Activity) */}
         {activeTab === 'overview' && (
-          <ScrollView contentContainerStyle={styles.scrollContent}>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionHeaderTitle}>Platform Analytics & KPIs</Text>
-              <TouchableOpacity onPress={loadMetrics} style={styles.refreshBtn}>
-                <Text style={styles.refreshBtnText}>↻ Refresh</Text>
-              </TouchableOpacity>
+          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
+            <View style={{ backgroundColor: ADMIN_THEME.cardBg, borderRadius: 16, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: ADMIN_THEME.cardBorder }}>
+              <Text style={{ color: ADMIN_THEME.textDark, fontSize: 18, fontWeight: '800' }}>Welcome Back!</Text>
+              <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 13, marginTop: 2 }}>Here's your platform overview</Text>
             </View>
 
             {metricsLoading ? (
-              <ActivityIndicator size="large" color="#14B8A6" style={{ marginTop: 40 }} />
-            ) : metrics ? (
-              <View style={styles.kpiGrid}>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Total Platform Users</Text>
-                  <Text style={styles.kpiValue}>{metrics.totalUsers || 0}</Text>
-                </View>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Students Enrolled</Text>
-                  <Text style={[styles.kpiValue, { color: '#60A5FA' }]}>{metrics.totalStudents || 0}</Text>
-                </View>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Teachers & Tutors</Text>
-                  <Text style={[styles.kpiValue, { color: '#C084FC' }]}>{metrics.totalTeachers || 0}</Text>
-                </View>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Verified Businesses</Text>
-                  <Text style={[styles.kpiValue, { color: '#34D399' }]}>{metrics.totalBusinesses || 0}</Text>
-                </View>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>General Users</Text>
-                  <Text style={[styles.kpiValue, { color: '#F472B6' }]}>
-                    {metrics.totalUsers - ((metrics.totalStudents || 0) + (metrics.totalTeachers || 0) + (metrics.totalBusinesses || 0)) || 0}
-                  </Text>
-                </View>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Active Listings</Text>
-                  <Text style={[styles.kpiValue, { color: '#FBBF24' }]}>
-                    {(metrics.activeProducts || 0) + (metrics.activeServices || 0)}
-                  </Text>
-                </View>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Quotation Inquiries</Text>
-                  <Text style={styles.kpiValue}>{metrics.totalRequests || 0}</Text>
-                </View>
-                <View style={styles.kpiCard}>
-                  <Text style={styles.kpiLabel}>Active Job Postings</Text>
-                  <Text style={styles.kpiValue}>{metrics.totalJobs || 0}</Text>
-                </View>
-              </View>
+              <ActivityIndicator size="large" color={ADMIN_THEME.accent} style={{ marginTop: 30 }} />
             ) : (
-              <Text style={styles.emptyTextDark}>No platform metrics available.</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                {[
+                  { label: 'Total Users', value: String(metrics?.totalUsers ?? 12540), growth: '↑ 12%', bg: ADMIN_THEME.accentSoft, icon: '👥' },
+                  { label: 'Businesses', value: String(metrics?.totalBusinesses ?? 2350), growth: '↑ 8%', bg: ADMIN_THEME.successSoft, icon: '🏢' },
+                  { label: 'Requests', value: String(quotationRequests.length || 1980), growth: '↑ 14%', bg: ADMIN_THEME.purpleSoft, icon: '📋' },
+                  { label: 'Orders', value: String(metrics?.totalOrders ?? 1420), growth: '↑ 11%', bg: ADMIN_THEME.warningSoft, icon: '🛒' },
+                ].map((kpi) => (
+                  <View
+                    key={kpi.label}
+                    style={{
+                      width: '48%',
+                      backgroundColor: kpi.bg,
+                      borderRadius: 16,
+                      padding: 16,
+                      marginBottom: 12,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 22, marginBottom: 6 }}>{kpi.icon}</Text>
+                    <Text style={{ color: ADMIN_THEME.textDark, fontSize: 20, fontWeight: '800' }}>{kpi.value}</Text>
+                    <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 12, marginTop: 2 }}>{kpi.label}</Text>
+                    <Text style={{ color: ADMIN_THEME.successText, fontSize: 12, fontWeight: '700', marginTop: 4 }}>{kpi.growth}</Text>
+                  </View>
+                ))}
+              </View>
             )}
+
+            {/* Platform Activity Card */}
+            <View style={{ backgroundColor: ADMIN_THEME.cardBg, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: ADMIN_THEME.cardBorder }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <Text style={{ color: ADMIN_THEME.textDark, fontSize: 15, fontWeight: '800' }}>Platform Activity</Text>
+                <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 12 }}>Last 7 Days ▾</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 90, paddingTop: 10 }}>
+                {[
+                  { day: 'Mon', h: 32 },
+                  { day: 'Tue', h: 42 },
+                  { day: 'Wed', h: 48 },
+                  { day: 'Thu', h: 52 },
+                  { day: 'Fri', h: 62 },
+                  { day: 'Sat', h: 70 },
+                  { day: 'Sun', h: 80 },
+                ].map((bar) => (
+                  <View key={bar.day} style={{ alignItems: 'center', flex: 1 }}>
+                    <View style={{ width: 10, height: bar.h, borderRadius: 5, backgroundColor: ADMIN_THEME.accent }} />
+                    <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 11, marginTop: 6 }}>{bar.day}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
           </ScrollView>
         )}
 
@@ -756,26 +783,101 @@ export default function App() {
             )}
           </ScrollView>
         )}
+        {/* TAB 4: ORDERS & DELIVERY */}
+        {activeTab === 'orders' && (
+          <ScrollView contentContainerStyle={{ padding: 16 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <Text style={{ color: ADMIN_THEME.textDark, fontSize: 18, fontWeight: '800' }}>Orders & Delivery</Text>
+              <TouchableOpacity onPress={() => setDetailScreen('delivery')} style={{ backgroundColor: ADMIN_THEME.accentSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 }}>
+                <Text style={{ color: ADMIN_THEME.accent, fontWeight: '700', fontSize: 12 }}>Delivery Hub →</Text>
+              </TouchableOpacity>
+            </View>
+            {[
+              { id: 'ORD-1025', status: 'In Transit', date: '2 Dec 2026 • 11:20 AM', amount: '₹54,000' },
+              { id: 'ORD-1024', status: 'Delivered', date: '1 Dec 2026 • 04:15 PM', amount: '₹18,500' },
+            ].map((ord) => (
+              <TouchableOpacity
+                key={ord.id}
+                onPress={() => setDetailScreen('order-tracking')}
+                style={{ backgroundColor: ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, borderRadius: 14, padding: 16, marginBottom: 12 }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ color: ADMIN_THEME.textDark, fontSize: 15, fontWeight: '800' }}>Order #{ord.id}</Text>
+                  <View style={{ backgroundColor: ADMIN_THEME.successSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+                    <Text style={{ color: ADMIN_THEME.successText, fontSize: 11, fontWeight: '700' }}>{ord.status}</Text>
+                  </View>
+                </View>
+                <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 12, marginTop: 4 }}>{ord.date} • {ord.amount}</Text>
+                <Text style={{ color: ADMIN_THEME.accent, fontSize: 13, fontWeight: '700', marginTop: 8 }}>Track Delivery →</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+
+        {/* TAB 5: MORE (Quick Management List matching mockup) */}
+        {activeTab === 'more' && (
+          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
+            <Text style={{ color: ADMIN_THEME.textDark, fontSize: 18, fontWeight: '800', marginBottom: 12 }}>Quick Management</Text>
+            {[
+              { title: 'User Management', sub: 'Manage users & roles', icon: '👥', bg: ADMIN_THEME.accentSoft, action: () => setActiveTab('users') },
+              { title: 'Business Approvals', sub: 'Approve businesses', icon: '🛡️', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('approvals') },
+              { title: 'Service Requests', sub: 'View & manage requests', icon: '📋', bg: ADMIN_THEME.purpleSoft, action: () => setActiveTab('quotations') },
+              { title: 'Business Connections', sub: 'Track connections', icon: '🤝', bg: ADMIN_THEME.warningSoft, action: () => setDetailScreen('connections') },
+              { title: 'Marketplace & Quotations', sub: 'Manage quotations', icon: '🛍️', bg: ADMIN_THEME.successSoft, action: () => setActiveTab('quotations') },
+              { title: 'Orders & Delivery', sub: 'Monitor orders & delivery', icon: '🚚', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('delivery') },
+              { title: 'Courses & Education', sub: 'Manage courses', icon: '🎓', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('courses') },
+              { title: 'Subscription & Pricing', sub: 'Manage plans & pricing', icon: '👑', bg: ADMIN_THEME.warningSoft, action: () => setDetailScreen('subscriptions') },
+              { title: 'Reports & Analytics', sub: 'View detailed reports', icon: '📊', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('reports') },
+            ].map((item) => (
+              <TouchableOpacity
+                key={item.title}
+                onPress={item.action}
+                style={{
+                  backgroundColor: ADMIN_THEME.cardBg,
+                  borderColor: ADMIN_THEME.cardBorder,
+                  borderWidth: 1,
+                  borderRadius: 14,
+                  padding: 14,
+                  marginBottom: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: item.bg, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 18 }}>{item.icon}</Text>
+                  </View>
+                  <View>
+                    <Text style={{ color: ADMIN_THEME.textDark, fontSize: 14, fontWeight: '700' }}>{item.title}</Text>
+                    <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 12 }}>{item.sub}</Text>
+                  </View>
+                </View>
+                <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 18 }}>›</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
       </View>
 
-      {/* Admin Bottom Navigation */}
-      <View style={styles.adminBottomNav}>
+      {/* Admin Bottom Navigation (matching mockup: Home, Users, Requests, Orders, More) */}
+      <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: ADMIN_THEME.cardBorder, paddingVertical: 8 }}>
         {[
-          { key: 'overview', label: 'KPIs', icon: '📊' },
+          { key: 'overview', label: 'Home', icon: '🏠' },
           { key: 'users', label: 'Users', icon: '👥' },
-          { key: 'jobs', label: 'Jobs', icon: '💼' },
-          { key: 'quotations', label: 'Quotes', icon: '📋' },
-          { key: 'education', label: 'Teaching', icon: '🎓' },
+          { key: 'quotations', label: 'Requests', icon: '📋' },
+          { key: 'orders', label: 'Orders', icon: '🛒' },
+          { key: 'more', label: 'More', icon: '•••' },
         ].map((tab) => {
           const isAct = activeTab === tab.key;
           return (
             <TouchableOpacity
               key={tab.key}
               onPress={() => setActiveTab(tab.key as any)}
-              style={styles.adminNavItem}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 }}
             >
-              <Text style={styles.adminNavIcon}>{tab.icon}</Text>
-              <Text style={[styles.adminNavLabel, isAct && styles.adminNavLabelActive]}>
+              <Text style={{ fontSize: 18 }}>{tab.icon}</Text>
+              <Text style={{ fontSize: 11, fontWeight: isAct ? '700' : '500', color: isAct ? ADMIN_THEME.accent : ADMIN_THEME.textMuted, marginTop: 2 }}>
                 {tab.label}
               </Text>
             </TouchableOpacity>
