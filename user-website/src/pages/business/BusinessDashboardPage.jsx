@@ -2262,6 +2262,9 @@ const ConnectionsModule = ({
   setSearchQuery,
   onViewRequest,
 }) => {
+  const [selectedConn, setSelectedConn] = useState(null);
+  const [msgInput, setMsgInput] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
   const filterTabs = [
     { key: 'all', label: 'All Connections' },
     { key: 'active', label: 'Active' },
@@ -2379,7 +2382,10 @@ const ConnectionsModule = ({
                   Connected: {new Date(conn.assignedAt || conn.createdAt).toLocaleDateString()}
                 </span>
                 <button
-                  onClick={() => onViewRequest(conn.requestId)}
+                  onClick={() => {
+                    setSelectedConn(conn);
+                    setMsgInput('');
+                  }}
                   className="font-bold text-teal-700 hover:underline flex items-center gap-1"
                 >
                   View Request Details <ChevronRight className="w-3.5 h-3.5" />
@@ -2387,6 +2393,98 @@ const ConnectionsModule = ({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Mediated Connection Details & Messaging Modal */}
+      {selectedConn && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-teal-50 text-teal-700">
+                  {selectedConn.connectionId || `CONN-${String(selectedConn._id).slice(-6).toUpperCase()}`}
+                </span>
+                <h3 className="font-black text-lg text-navy-950 mt-1">{selectedConn.requestTitle}</h3>
+                <p className="text-xs text-slate-500">
+                  Request ID: {selectedConn.requestId} • {selectedConn.category || 'General'}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedConn(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-navy-950 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-100 text-xs space-y-1.5">
+              {selectedConn.description && (
+                <p className="text-slate-700"><strong className="text-navy-950">Description:</strong> {selectedConn.description}</p>
+              )}
+              {selectedConn.specifications && (
+                <p className="text-slate-700"><strong className="text-navy-950">Specifications:</strong> {selectedConn.specifications}</p>
+              )}
+              <p className="text-[11px] text-teal-700 font-semibold">
+                All messages are mediated by Business Hub. Customer identity &amp; contact details remain private.
+              </p>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2 max-h-56 pr-1">
+              {(!selectedConn.messages || selectedConn.messages.length === 0) ? (
+                <p className="text-xs text-slate-400 text-center py-4">No messages yet. Send a question or update via Business Hub.</p>
+              ) : (
+                selectedConn.messages.map((m, idx) => (
+                  <div key={m._id || idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-teal-700">{m.senderLabel}</span>
+                      <span className="text-[10px] text-slate-400">
+                        {m.createdAt ? new Date(m.createdAt).toLocaleString() : ''}
+                      </span>
+                    </div>
+                    <p className="text-slate-700 mt-1">{m.message}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <input
+                type="text"
+                value={msgInput}
+                onChange={(e) => setMsgInput(e.target.value)}
+                placeholder="Type message via Business Hub..."
+                className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+              <button
+                disabled={sendingMsg || !msgInput.trim()}
+                onClick={async () => {
+                  if (!msgInput.trim()) return;
+                  setSendingMsg(true);
+                  try {
+                    const res = await apiClient.post(`/requests/connections/${selectedConn._id}/messages`, {
+                      message: msgInput.trim(),
+                    });
+                    const newMsg = res.data?.data;
+                    if (newMsg) {
+                      setSelectedConn({
+                        ...selectedConn,
+                        messages: [...(selectedConn.messages || []), newMsg],
+                      });
+                    }
+                    setMsgInput('');
+                  } catch (err) {
+                    console.error('Failed to send message:', err);
+                  } finally {
+                    setSendingMsg(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white font-bold text-xs"
+              >
+                {sendingMsg ? 'Sending...' : 'Send'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
