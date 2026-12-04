@@ -18,16 +18,33 @@ export type AdminDetailScreen =
   | 'courses'
   | 'approvals'
   | 'subscriptions'
-  | 'reports';
+  | 'reports'
+  | 'teachers-payments'
+  | 'jobs'
+  | 'referrals'
+  | 'security-audit'
+  | 'settings'
+  | 'support';
 
 interface Props {
   visible: boolean;
   screen: AdminDetailScreen | null;
   onClose: () => void;
   courses?: any[];
+  users?: any[];
+  metrics?: any;
+  quotationRequests?: any[];
 }
 
-export const AdminDetailModal: React.FC<Props> = ({ visible, screen, onClose, courses = [] }) => {
+export const AdminDetailModal: React.FC<Props> = ({
+  visible,
+  screen,
+  onClose,
+  courses = [],
+  users = [],
+  metrics = null,
+  quotationRequests = [],
+}) => {
   const [connFilter, setConnFilter] = useState<'all' | 'active' | 'completed'>('all');
   const [delFilter, setDelFilter] = useState<'all' | 'transit' | 'delivered'>('all');
   const [courseFilter, setCourseFilter] = useState<'all' | 'published' | 'draft'>('all');
@@ -42,6 +59,12 @@ export const AdminDetailModal: React.FC<Props> = ({ visible, screen, onClose, co
     approvals: 'Business Approvals',
     subscriptions: 'Subscription & Pricing',
     reports: 'Reports & Analytics',
+    'teachers-payments': 'Teachers & Payments',
+    jobs: 'Jobs Management',
+    referrals: 'Referrals',
+    'security-audit': 'Security & Audit',
+    settings: 'Settings',
+    support: 'Need Help? Contact Support',
   };
 
   return (
@@ -216,11 +239,64 @@ export const AdminDetailModal: React.FC<Props> = ({ visible, screen, onClose, co
             </>
           )}
 
-          {(screen === 'approvals' || screen === 'subscriptions' || screen === 'reports') && (
+          {screen === 'approvals' && (
+            <>
+              {users.filter((u: any) => (u.roles || [u.role]).some((r: string) => ['business', 'businessman', 'entrepreneur'].includes((r || '').toLowerCase()))).length === 0 ? (
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>No Business Accounts Found</Text>
+                  <Text style={styles.bodyText}>Registered business accounts will appear here for approval.</Text>
+                </View>
+              ) : (
+                users
+                  .filter((u: any) => (u.roles || [u.role]).some((r: string) => ['business', 'businessman', 'entrepreneur'].includes((r || '').toLowerCase())))
+                  .map((b: any, idx: number) => (
+                    <View key={b.id || b._id || idx} style={styles.card}>
+                      <View style={styles.rowBetween}>
+                        <Text style={styles.cardTitle}>{b.fullName || b.businessName || b.email}</Text>
+                        <View style={[styles.badge, { backgroundColor: ADMIN_THEME.successSoft }]}>
+                          <Text style={[styles.badgeText, { color: ADMIN_THEME.successText }]}>{b.status || 'Active'}</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.metaText}>{b.email} • {b.mobile || 'No phone'}</Text>
+                    </View>
+                  ))
+              )}
+            </>
+          )}
+
+          {screen === 'subscriptions' && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Subscription & Pricing</Text>
+              <Text style={styles.bodyText}>Active Platform Users: {metrics?.totalUsers ?? users.length}</Text>
+              <Text style={styles.bodyText}>Verified Businesses: {metrics?.totalBusinesses ?? 0}</Text>
+              <Text style={styles.bodyText}>Teachers & Tutors: {metrics?.totalTeachers ?? 0}</Text>
+            </View>
+          )}
+
+          {screen === 'reports' && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Reports & Analytics</Text>
+              <Text style={styles.bodyText}>Total Users: {metrics?.totalUsers ?? users.length}</Text>
+              <Text style={styles.bodyText}>Total Businesses: {metrics?.totalBusinesses ?? 0}</Text>
+              <Text style={styles.bodyText}>Total Students: {metrics?.totalStudents ?? 0}</Text>
+              <Text style={styles.bodyText}>Total Teachers: {metrics?.totalTeachers ?? 0}</Text>
+              <Text style={styles.bodyText}>Quotation Requests: {quotationRequests.length}</Text>
+              <Text style={styles.bodyText}>Published Courses: {courses.length}</Text>
+            </View>
+          )}
+
+          {(screen === 'teachers-payments' ||
+            screen === 'jobs' ||
+            screen === 'referrals' ||
+            screen === 'security-audit' ||
+            screen === 'settings' ||
+            screen === 'support') && (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{titles[screen]}</Text>
               <Text style={styles.bodyText}>
-                Synced with Admin Backend. All {screen} records are up to date.
+                {screen === 'support'
+                  ? 'Contact Admin Support at support@businesshub.com for assistance.'
+                  : `Synced with Admin Website (${titles[screen]}).`}
               </Text>
             </View>
           )}

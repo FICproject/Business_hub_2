@@ -15,7 +15,6 @@ import {
 import { adminApi } from './src/services/api';
 import { ADMIN_THEME } from './src/theme';
 import { AdminDetailModal, AdminDetailScreen } from './src/screens/AdminExtraModules';
-import { AdminExtraModulesModal } from './src/screens/AdminExtraModules';
 
 export default function App() {
   // --- Admin Session State ---
@@ -26,7 +25,7 @@ export default function App() {
   const [showAdminPassword, setShowAdminPassword] = useState(false);
 
   // Active Admin Tab
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'quotations' | 'orders' | 'more'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'quotations' | 'orders' | 'more' | 'jobs' | 'education'>('overview');
   const [detailScreen, setDetailScreen] = useState<AdminDetailScreen | null>(null);
 
   // --- KPI Metrics ---
@@ -352,25 +351,25 @@ export default function App() {
   // ---------------------------------------------------------------------------
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: ADMIN_THEME.screenBg }}>
-      {/* Deep Navy Top Header (matching mockup) */}
-      <View style={{ backgroundColor: ADMIN_THEME.navy, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 16 }}>🏪</Text>
+      {/* Deep Navy Top Header (only on Dashboard/Home tab) */}
+      {activeTab === 'overview' && (
+        <View style={{ backgroundColor: ADMIN_THEME.navy, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 16 }}>🏪</Text>
+              </View>
+              <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>BusinessHub</Text>
             </View>
-            <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>BusinessHub</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <TouchableOpacity onPress={loadMetrics} style={{ padding: 6 }}>
+                <Text style={{ fontSize: 18 }}>🔔</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleAdminLogout} style={{ backgroundColor: ADMIN_THEME.navyLight, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Sign Out</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <TouchableOpacity onPress={loadMetrics} style={{ padding: 6 }}>
-              <Text style={{ fontSize: 18 }}>🔔</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handleAdminLogout} style={{ backgroundColor: ADMIN_THEME.navyLight, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Sign Out</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-        {activeTab === 'overview' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}>
@@ -385,10 +384,18 @@ export default function App() {
               <Text style={{ color: '#94A3B8', fontSize: 18 }}>›</Text>
             </TouchableOpacity>
           </View>
-        )}
-      </View>
+        </View>
+      )}
 
-      <AdminDetailModal visible={!!detailScreen} screen={detailScreen} onClose={() => setDetailScreen(null)} courses={courses} />
+      <AdminDetailModal
+        visible={!!detailScreen}
+        screen={detailScreen}
+        onClose={() => setDetailScreen(null)}
+        courses={courses}
+        users={users}
+        metrics={metrics}
+        quotationRequests={quotationRequests}
+      />
 
       {/* Main Tab Content */}
       <View style={{ flex: 1 }}>
@@ -826,8 +833,14 @@ export default function App() {
               { title: 'Marketplace & Quotations', sub: 'Manage quotations', icon: '🛍️', bg: ADMIN_THEME.successSoft, action: () => setActiveTab('quotations') },
               { title: 'Orders & Delivery', sub: 'Monitor orders & delivery', icon: '🚚', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('delivery') },
               { title: 'Courses & Education', sub: 'Manage courses', icon: '🎓', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('courses') },
+              { title: 'Teachers & Payments', sub: 'Manage teachers & stipends', icon: '👨‍🏫', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('teachers-payments') },
+              { title: 'Jobs', sub: 'Review job postings & applications', icon: '💼', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('jobs') },
               { title: 'Subscription & Pricing', sub: 'Manage plans & pricing', icon: '👑', bg: ADMIN_THEME.warningSoft, action: () => setDetailScreen('subscriptions') },
+              { title: 'Referrals', sub: 'Referral codes & rewards', icon: '🎁', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('referrals') },
               { title: 'Reports & Analytics', sub: 'View detailed reports', icon: '📊', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('reports') },
+              { title: 'Security & Audit', sub: 'Audit logs & security', icon: '🔒', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('security-audit') },
+              { title: 'Settings', sub: 'Platform configuration', icon: '⚙️', bg: ADMIN_THEME.warningSoft, action: () => setDetailScreen('settings') },
+              { title: 'Need Help? Contact Support', sub: 'Get admin support', icon: '🎧', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('support') },
             ].map((item) => (
               <TouchableOpacity
                 key={item.title}
