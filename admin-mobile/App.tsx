@@ -94,10 +94,10 @@ export default function App() {
         search: userSearch || undefined,
         limit: 50,
       });
-      if (res.success) {
+      if (res.success || res.users || res.data) {
         // Platform user listing strictly excludes internal admin staff accounts
-        const raw = res.data || [];
-        const platformUsers = raw.filter((u: any) => !(u.roles || []).includes('admin'));
+        const raw = res.data || res.users || [];
+        const platformUsers = raw.filter((u: any) => !(u.roles || [u.role]).includes('admin'));
         setUsers(platformUsers);
       }
     } catch (e: any) {
