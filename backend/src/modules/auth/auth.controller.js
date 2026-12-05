@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../../config';
+import { dbStore } from '../../services/storage';
 import { processRegistrationReferral } from '../referrals/referrals.service';
 import { logAudit } from '../../middleware/audit.middleware';
 import { buildApplicantVerificationSummary } from '../documents/documents.controller';
