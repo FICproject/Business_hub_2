@@ -8,7 +8,7 @@ import {
   isAdminOnlyUser,
 } from './referrals.service';
 
-const PROD_DOMAIN = process.env.USER_WEBSITE_URL || 'https://businesshub.com';
+const getBaseUrl = (req) => req.headers.origin || process.env.USER_WEBSITE_URL || 'https://business-hub-2.vercel.app';
 
 function maskIdentifier(user) {
   if (!user) return 'New Member';
@@ -28,7 +28,7 @@ export const getMyReferralCode = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Admin accounts are excluded from referral rewards.' });
     }
     const referralCode = await ensureUserReferralCode(user);
-    const referralLink = `${PROD_DOMAIN.replace(/\/$/, '')}/register?ref=${referralCode}`;
+    const referralLink = `${getBaseUrl(req).replace(/\/$/, '')}/register?ref=${referralCode}`;
     res.json({ success: true, referralCode, referralLink });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -43,7 +43,7 @@ export const getMyReferralSummary = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Admin accounts are excluded from referral rewards.' });
     }
     const referralCode = await ensureUserReferralCode(user);
-    const referralLink = `${PROD_DOMAIN.replace(/\/$/, '')}/register?ref=${referralCode}`;
+    const referralLink = `${getBaseUrl(req).replace(/\/$/, '')}/register?ref=${referralCode}`;
     const wallet = await getOrCreateWallet(user.id);
     const myReferrals = (dbStore.collection.referrals || []).filter((r) => r.referrerUserId === user.id);
 

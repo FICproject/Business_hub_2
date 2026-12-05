@@ -831,7 +831,6 @@ export default function App() {
         {/* TAB 5: MORE (Quick Management List matching mockup) */}
         {activeTab === 'more' && (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
-            <Text style={{ color: ADMIN_THEME.textDark, fontSize: 18, fontWeight: '800', marginBottom: 12 }}>Quick Management</Text>
             {[
               { title: 'User Management', sub: 'Manage users & roles', icon: '👥', bg: ADMIN_THEME.accentSoft, action: () => setActiveTab('users') },
               { title: 'Business Approvals', sub: 'Approve businesses', icon: '🛡️', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('approvals') },

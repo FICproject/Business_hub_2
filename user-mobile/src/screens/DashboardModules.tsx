@@ -169,7 +169,7 @@ export const DashboardModuleModal: React.FC<Props> = ({
                   style={[styles.primaryBtn, { marginTop: 12 }]}
                   onPress={() =>
                     Share.share({
-                      message: `Join Business Hub using my referral code ${currentUser?.referralCode || 'BH-USER01'}: https://businesshub.com/register?ref=${currentUser?.referralCode || 'BH-USER01'}`,
+                      message: `Join Business Hub using my referral code ${currentUser?.referralCode || 'BH-USER01'}: https://business-hub-2.vercel.app/register?ref=${currentUser?.referralCode || 'BH-USER01'}`,
                     })
                   }
                 >
