@@ -2368,6 +2368,7 @@ export default function App() {
                 .concat([
                   { key: 'notifications', label: 'Notifications', icon: '🔔' },
                   { key: 'subscription', label: 'Subscription', icon: '💳' },
+                  { key: 'referrals', label: 'Referrals & Rewards', icon: '🎁' },
                 ])
                 .map((feat) => (
                   <TouchableOpacity

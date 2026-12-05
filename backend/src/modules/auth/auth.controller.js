@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../../config';
-import { dbStore } from '../../services/storage';
+import { processRegistrationReferral } from '../referrals/referrals.service';
 import { logAudit } from '../../middleware/audit.middleware';
 import { buildApplicantVerificationSummary } from '../documents/documents.controller';
 // Helper to calculate age
@@ -414,6 +414,14 @@ export const register = async (req, res) => {
         const token = jwt.sign({ id: newUser._id, email: newUser.email, roles: newUser.roles }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
         const { password: _, ...userWithoutPassword } = newUser;
         logAudit(newUser._id, newUser.fullName, newUser.roles[0], 'USER_REGISTERED', 'User', newUser._id, needsDocVerification ? 'Applicant registered with mandatory documents (Pending Admin Approval).' : 'User account registered.');
+        try {
+            await processRegistrationReferral({
+                newUser: { ...newUser, id: newUser._id },
+                referralCode: req.body.referralCode || req.body.ref,
+            });
+        } catch (refErr) {
+            console.warn('Referral processing warning:', refErr.message);
+        }
         return res.status(201).json({
             success: true,
             message: needsDocVerification

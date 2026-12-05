@@ -11,6 +11,7 @@ import {
   Alert,
   ActivityIndicator,
   Platform,
+  StatusBar,
 } from 'react-native';
 import { adminApi } from './src/services/api';
 import { ADMIN_THEME } from './src/theme';
@@ -350,7 +351,11 @@ export default function App() {
   // RENDER: Authenticated Admin Portal
   // ---------------------------------------------------------------------------
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: ADMIN_THEME.screenBg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: activeTab === 'overview' ? ADMIN_THEME.navy : ADMIN_THEME.screenBg }}>
+      <StatusBar
+        barStyle={activeTab === 'overview' ? 'light-content' : 'dark-content'}
+        backgroundColor={activeTab === 'overview' ? ADMIN_THEME.navy : ADMIN_THEME.screenBg}
+      />
       {/* Deep Navy Top Header (only on Dashboard/Home tab) */}
       {activeTab === 'overview' && (
         <View style={{ backgroundColor: ADMIN_THEME.navy, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}>
@@ -370,20 +375,22 @@ export default function App() {
               </TouchableOpacity>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 18 }}>👨‍💼</Text>
-              </View>
-              <View>
-                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{adminUser.fullName || 'Admin'}</Text>
-                <Text style={{ color: '#94A3B8', fontSize: 12 }}>Administrator</Text>
-              </View>
-            </View>
-            <TouchableOpacity onPress={() => setActiveTab('more')}>
-              <Text style={{ color: '#94A3B8', fontSize: 18 }}>›</Text>
-            </TouchableOpacity>
-          </View>
+        </View>
+      )}
+
+      {activeTab !== 'overview' && activeTab !== 'orders' && (
+        <View style={{ backgroundColor: ADMIN_THEME.cardBg, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: ADMIN_THEME.cardBorder }}>
+          <Text style={{ color: ADMIN_THEME.textDark, fontSize: 18, fontWeight: '800' }}>
+            {activeTab === 'users'
+              ? 'User Management'
+              : activeTab === 'quotations'
+              ? 'Quotations & Requests'
+              : activeTab === 'jobs'
+              ? 'Job Management'
+              : activeTab === 'education'
+              ? 'Courses & Education'
+              : 'Quick Management'}
+          </Text>
         </View>
       )}
 
@@ -398,7 +405,7 @@ export default function App() {
       />
 
       {/* Main Tab Content */}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: ADMIN_THEME.screenBg }}>
         {/* TAB 1: HOME (Welcome + 2x2 Pastel KPIs + Platform Activity) */}
         {activeTab === 'overview' && (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>

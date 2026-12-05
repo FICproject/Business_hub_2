@@ -35,6 +35,7 @@ import { NormalUserDashboardPage } from '../pages/user/NormalUserDashboardPage';
 import { ProfilePage } from '../pages/profile/ProfilePage';
 import { SubscriptionPage } from '../pages/subscription/SubscriptionPage';
 import { SavedItemsView } from '../components/dashboard/SavedItemsView';
+import { ReferralsRewardsView } from '../components/dashboard/ReferralsRewardsView';
 export const AppRoutes = () => {
     return (<Routes>
       {/* Public Routes with Navbar and Footer */}
@@ -78,6 +79,7 @@ export const AppRoutes = () => {
         <Route path="profile" element={<ProfilePage />}/>
         <Route path="subscription" element={<SubscriptionPage />}/>
         <Route path="saved" element={<SavedItemsView />}/>
+        <Route path="referrals" element={<ReferralsRewardsView />}/>
         <Route path="admin" element={<Navigate to="http://localhost:3001" replace/>}/>
       </Route>
 

@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  Share,
 } from 'react-native';
 import { THEME } from '../theme';
 
@@ -21,7 +22,8 @@ export type DashboardModuleKey =
   | 'connections'
   | 'saved'
   | 'notifications'
-  | 'subscription';
+  | 'subscription'
+  | 'referrals';
 
 interface Props {
   visible: boolean;
@@ -42,6 +44,7 @@ const TITLES: Record<DashboardModuleKey, string> = {
   saved: 'Saved Items',
   notifications: 'Notifications',
   subscription: 'Subscription & Billing',
+  referrals: 'Referral & Rewards',
 };
 
 export const DashboardModuleModal: React.FC<Props> = ({
@@ -150,6 +153,32 @@ export const DashboardModuleModal: React.FC<Props> = ({
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Welcome to Business Hub</Text>
                 <Text style={styles.cardMeta}>Your {activeRole} dashboard is synced with the web platform.</Text>
+              </View>
+            </>
+          )}
+
+          {moduleKey === 'referrals' && (
+            <>
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Your Referral Code</Text>
+                <Text style={styles.statValue}>{currentUser?.referralCode || 'BH-USER01'}</Text>
+                <Text style={styles.cardMeta}>
+                  Earn 50 reward points for every friend who registers using your referral link!
+                </Text>
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { marginTop: 12 }]}
+                  onPress={() =>
+                    Share.share({
+                      message: `Join Business Hub using my referral code ${currentUser?.referralCode || 'BH-USER01'}: https://businesshub.com/register?ref=${currentUser?.referralCode || 'BH-USER01'}`,
+                    })
+                  }
+                >
+                  <Text style={styles.primaryBtnText}>Share Referral Link</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Reward Wallet</Text>
+                <Text style={styles.cardMeta}>Available Points: {currentUser?.availablePoints ?? 0} pts</Text>
               </View>
             </>
           )}

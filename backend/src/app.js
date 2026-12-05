@@ -19,6 +19,8 @@ import uploadRoutes from './modules/upload/upload.routes';
 import paymentsRoutes from './modules/payments/payments.routes';
 import subscriptionsRoutes from './modules/subscriptions/subscriptions.routes';
 import deliveriesRoutes from './modules/deliveries/deliveries.routes';
+import referralsRoutes from './modules/referrals/referrals.routes';
+import rewardsRoutes from './modules/referrals/rewards.routes';
 import { seedData } from './utils/seed';
 import { dbStore } from './services/storage';
 const app = express();
@@ -82,6 +84,8 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/subscriptions', subscriptionsRoutes);
 app.use('/api/deliveries', deliveriesRoutes);
+app.use('/api/referrals', referralsRoutes);
+app.use('/api/rewards', rewardsRoutes);
 app.use('/api/search', (req, res, next) => {
     req.url = `/search${req.url === '/' ? '' : req.url}`;
     usersRoutes(req, res, next);

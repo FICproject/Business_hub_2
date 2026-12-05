@@ -99,6 +99,7 @@ export const DashboardLayout = () => {
         { label: 'Saved Items', tab: 'saved', icon: Bookmark },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
         { label: 'Subscription', tab: 'subscription', icon: CreditCard },
+        { label: 'Referral & Rewards', path: '/dashboard/referrals', icon: Award },
         { label: 'My Profile', path: '/dashboard/profile', icon: User },
         { label: 'Settings', path: '/dashboard/profile?tab=settings', icon: Settings },
     ];
@@ -116,6 +117,7 @@ export const DashboardLayout = () => {
         { label: 'Community', tab: 'community', icon: UsersIcon },
         { label: 'Events', tab: 'events', icon: Calendar },
         { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
+        { label: 'Referral & Rewards', path: '/dashboard/referrals', icon: Award },
         { label: 'My Profile', path: '/dashboard/profile', icon: User },
         { label: 'Settings', path: '/dashboard/profile?tab=settings', icon: Settings },
     ];
@@ -130,6 +132,7 @@ export const DashboardLayout = () => {
         { label: 'Products & Services', tab: 'products', icon: Store },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
         { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
+        { label: 'Referral & Rewards', path: '/dashboard/referrals', icon: Award },
         { label: 'Settings', tab: 'settings', icon: Settings },
     ];
     // 4. GENERAL USER NAVIGATION
@@ -147,6 +150,7 @@ export const DashboardLayout = () => {
         { label: 'Community', tab: 'community', icon: UsersIcon },
         { label: 'Events', tab: 'events', icon: Calendar },
         { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
+        { label: 'Referral & Rewards', path: '/dashboard/referrals', icon: Award },
         { label: 'Settings', path: '/dashboard/profile?tab=settings', icon: Settings },
     ];
     let currentNav = studentNav;

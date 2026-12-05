@@ -365,6 +365,47 @@ export const StudentPolicyAuditLog = mongoose.models.StudentPolicyAuditLog || mo
   timestamp: { type: String, index: true },
 }));
 
+// Referral & Rewards Models
+export const Referral = mongoose.models.Referral || mongoose.model('Referral', createSchema({
+  referrerUserId: { type: String, required: true, index: true },
+  referredUserId: { type: String, required: true, unique: true, index: true },
+  referralCode: { type: String, required: true, index: true },
+  referralStatus: { type: String, enum: ['pending', 'successful', 'rejected'], default: 'successful', index: true },
+  rewardPoints: { type: Number, default: 50 },
+  rewardCredited: { type: Boolean, default: false },
+  rewardTransactionId: { type: String, index: true },
+  registeredAt: { type: Date, default: Date.now },
+  creditedAt: { type: Date },
+}));
+
+export const RewardWallet = mongoose.models.RewardWallet || mongoose.model('RewardWallet', createSchema({
+  userId: { type: String, required: true, unique: true, index: true },
+  availablePoints: { type: Number, default: 0, min: 0 },
+  lifetimeEarnedPoints: { type: Number, default: 0, min: 0 },
+  lifetimeRedeemedPoints: { type: Number, default: 0, min: 0 },
+}));
+
+export const RewardTransaction = mongoose.models.RewardTransaction || mongoose.model('RewardTransaction', createSchema({
+  userId: { type: String, required: true, index: true },
+  transactionType: { type: String, enum: ['CREDIT', 'DEBIT', 'REDEMPTION', 'ADJUSTMENT'], required: true, index: true },
+  points: { type: Number, required: true },
+  referenceType: { type: String, index: true },
+  referenceId: { type: String, index: true },
+  description: { type: String },
+  balanceBefore: { type: Number, required: true },
+  balanceAfter: { type: Number, required: true },
+  createdBy: { type: String },
+}));
+
+export const ReferralSetting = mongoose.models.ReferralSetting || mongoose.model('ReferralSetting', createSchema({
+  rewardEnabled: { type: Boolean, default: true },
+  rewardPoints: { type: Number, default: 50, min: 0 },
+  rewardTrigger: { type: String, default: 'successful_registration' },
+  rewardType: { type: String, default: 'internal_points' },
+  effectiveFrom: { type: Date, default: Date.now },
+  updatedBy: { type: String },
+}));
+
 // Model Registry Dictionary
 export const modelsMap = {
   users: User,
@@ -412,4 +453,8 @@ export const modelsMap = {
   materialCategories: MaterialCategory,
   educationCategories: EducationCategory,
   platformSettings: PlatformSetting,
+  referrals: Referral,
+  rewardWallets: RewardWallet,
+  rewardTransactions: RewardTransaction,
+  referralSettings: ReferralSetting,
 };
