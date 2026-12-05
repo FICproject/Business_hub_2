@@ -130,9 +130,12 @@ export async function processRegistrationReferral({ newUser, referralCode }) {
     return { attributed: false, reason: 'invalid_code' };
   }
 
+  const referrerId = referrer.id || referrer._id;
+  const newUserId = newUser.id || newUser._id;
+
   // Prevent self-referral
   if (
-    referrer.id === newUser.id ||
+    referrerId === newUserId ||
     (referrer.email && newUser.email && referrer.email.toLowerCase() === newUser.email.toLowerCase()) ||
     (referrer.mobile && newUser.mobile && referrer.mobile === newUser.mobile)
   ) {
@@ -151,14 +154,14 @@ export async function processRegistrationReferral({ newUser, referralCode }) {
   let txnId = null;
 
   if (pointsToCredit > 0) {
-    const wallet = await getOrCreateWallet(referrer.id);
+    const wallet = await getOrCreateWallet(referrerId);
     const balanceBefore = Number(wallet.availablePoints || 0);
     const balanceAfter = balanceBefore + pointsToCredit;
 
     txnId = `rtx_${uuidv4().slice(0, 12)}`;
     const txn = {
       id: txnId,
-      userId: referrer.id,
+      userId: referrerId,
       transactionType: 'CREDIT',
       points: pointsToCredit,
       referenceType: 'referral',
@@ -180,8 +183,8 @@ export async function processRegistrationReferral({ newUser, referralCode }) {
 
   const referralRecord = {
     id: referralId,
-    referrerUserId: referrer.id,
-    referredUserId: newUser.id,
+    referrerUserId: referrerId,
+    referredUserId: newUserId,
     referralCode: normalizedCode,
     referralStatus: 'successful',
     rewardPoints: pointsToCredit,
@@ -196,13 +199,13 @@ export async function processRegistrationReferral({ newUser, referralCode }) {
   await dbStore.save('referrals', referralRecord);
 
   // Lock attribution on user record
-  newUser.referredByUserId = referrer.id;
+  newUser.referredByUserId = referrerId;
   newUser.referredByCode = normalizedCode;
   await dbStore.save('users', newUser);
 
   // Notify referrer & new user
   await createNotification({
-    userId: referrer.id,
+    userId: referrerId,
     title: 'Referral Reward Credited!',
     message:
       pointsToCredit > 0
