@@ -316,6 +316,261 @@ class AdminApiClient {
       method: 'DELETE',
     });
   }
+
+  // Audit Logs & Settings
+  getAuditLogs(params?: Record<string, string>) {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/admin/audit-logs${qs}`);
+  }
+
+  getSettings() {
+    return this.request('/admin/settings');
+  }
+
+  updateSettings(data: any) {
+    return this.request('/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // User Roles & Document Verification
+  updateUserRoles(id: string, roles: string[]) {
+    return this.request(`/admin/users/${id}/roles`, {
+      method: 'PUT',
+      body: JSON.stringify({ roles }),
+    });
+  }
+
+  getPendingDocumentApplicants() {
+    return this.request('/admin/documents/pending');
+  }
+
+  getApplicantDocuments(userId: string) {
+    return this.request(`/admin/documents/applicants/${userId}`);
+  }
+
+  reviewDocument(docId: string, data: { status: string; notes?: string }) {
+    return this.request(`/admin/documents/${docId}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  decideApplicantApplication(userId: string, data: { decision: string; notes?: string }) {
+    return this.request(`/admin/documents/applicants/${userId}/decision`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  getDocumentAccessToken(docId: string) {
+    return this.request(`/documents/${docId}/access-token`);
+  }
+
+  getDocumentRequirements() {
+    return this.request('/admin/document-requirements');
+  }
+
+  createDocumentRequirement(data: any) {
+    return this.request('/admin/document-requirements', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  updateDocumentRequirement(id: string, data: any) {
+    return this.request(`/admin/document-requirements/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  deleteDocumentRequirement(id: string) {
+    return this.request(`/admin/document-requirements/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Marketplace Orders
+  getAllOrders(params?: Record<string, string>) {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/marketplace/admin/orders${qs}`);
+  }
+
+  updateOrderStatus(orderId: string, status: string) {
+    return this.request(`/marketplace/admin/orders/${orderId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  // Deliveries
+  getPendingDeliveries() {
+    return this.request('/deliveries/admin/pending');
+  }
+
+  getDeliveryHistory(orderId: string) {
+    return this.request(`/deliveries/admin/orders/${orderId}/history`);
+  }
+
+  // Jobs
+  deleteJob(id: string) {
+    return this.request(`/jobs/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Education Extended
+  updateCourse(id: string, data: any) {
+    return this.request(`/education/courses/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  deleteCourse(id: string) {
+    return this.request(`/education/courses/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  deleteLiveClass(id: string) {
+    return this.request(`/education/live-classes/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  getMaterials() {
+    return this.request('/education/materials');
+  }
+
+  deleteMaterial(id: string) {
+    return this.request(`/education/materials/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  getEducationCategories() {
+    return this.request('/education/categories');
+  }
+
+  createEducationCategory(data: { name: string; description?: string }) {
+    return this.request('/education/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  updateEducationCategory(id: string, data: any) {
+    return this.request(`/education/categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  deleteEducationCategory(id: string) {
+    return this.request(`/education/categories/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Quotations Extended
+  adminSelectQuotation(requestId: string, quotationId: string) {
+    return this.request(`/quotations/admin/requests/${requestId}/select`, {
+      method: 'POST',
+      body: JSON.stringify({ quotationId }),
+    });
+  }
+
+  reopenQuotationRequest(requestId: string, data?: any) {
+    return this.request(`/quotations/admin/requests/${requestId}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    });
+  }
+
+  updateQuotationRequestStatus(requestId: string, data: { status: string; adminNotes?: string }) {
+    return this.request(`/quotations/admin/requests/${requestId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Service Requests & Connections
+  getServiceRequestById(id: string) {
+    return this.request(`/requests/${id}`);
+  }
+
+  updateRequestStatus(id: string, status: string, notes?: string) {
+    return this.request(`/requests/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, notes }),
+    });
+  }
+
+  getMatchingBusinesses(requestId: string) {
+    return this.request(`/requests/${requestId}/matching-businesses`);
+  }
+
+  assignBusinessToRequest(requestId: string, businessId: string, notes?: string) {
+    return this.request(`/requests/${requestId}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ businessId, notes }),
+    });
+  }
+
+  updateConnectionStatus(connectionId: string, status: string) {
+    return this.request(`/connections/${connectionId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  // Categories Update
+  updateCategory(id: string, data: any) {
+    return this.request(`/categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Subscriptions Extended
+  runSubscriptionLifecycleSweep() {
+    return this.request('/subscriptions/admin/lifecycle-sweep', {
+      method: 'POST',
+    });
+  }
+
+  revokeStudentPolicyOverride(userId: string) {
+    return this.request(`/subscriptions/admin/student-policy/override/${userId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Referrals & Sharing
+  getAllSharedLinks() {
+    return this.request('/sharing/admin/all');
+  }
+
+  getReferralsSummary() {
+    return this.request('/admin/referrals/summary');
+  }
+
+  getReferrals() {
+    return this.request('/admin/referrals');
+  }
+
+  getReferralSettings() {
+    return this.request('/admin/referrals/settings');
+  }
+
+  updateReferralSettings(data: { rewardEnabled: boolean; rewardPoints: number }) {
+    return this.request('/admin/referrals/settings', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
 }
 
 export const adminApi = new AdminApiClient();

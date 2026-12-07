@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,8 +9,10 @@ import {
   StyleSheet,
   Alert,
   Share,
+  ActivityIndicator,
 } from 'react-native';
 import { THEME } from '../theme';
+import { api } from '../services/api';
 
 export type DashboardModuleKey =
   | 'schedule'
@@ -54,151 +56,151 @@ export const DashboardModuleModal: React.FC<Props> = ({
   activeRole,
   currentUser,
 }) => {
-  const [selectedPlan, setSelectedPlan] = useState<'free' | 'pro'>('free');
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<any>(null);
+
+  useEffect(() => {
+    if (visible && moduleKey) {
+      loadModuleData(moduleKey);
+    }
+  }, [visible, moduleKey]);
+
+  const loadModuleData = async (key: DashboardModuleKey) => {
+    setLoading(true);
+    try {
+      let res: any = null;
+      if (key === 'schedule' || key === 'attendance') {
+        res = await api.getLiveClasses();
+      } else if (key === 'progress') {
+        res = await api.getMyEnrollments();
+      } else if (key === 'students') {
+        res = await api.getTeacherStudents();
+      } else if (key === 'payments') {
+        res = await api.getTeacherPayments();
+      } else if (key === 'verification') {
+        res = await api.getMyDocumentChecklist();
+      } else if (key === 'connections') {
+        res = activeRole === 'business'
+          ? await api.getMyBusinessConnections()
+          : await api.getMyCustomerConnections();
+      } else if (key === 'saved') {
+        res = await api.getSavedItems();
+      } else if (key === 'notifications') {
+        res = await api.getMyNotifications();
+      } else if (key === 'subscription') {
+        res = await api.getMySubscription();
+      } else if (key === 'referrals') {
+        res = await (api as any).getReferralsSummary?.();
+      }
+      setData(res);
+    } catch {
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!moduleKey) return null;
+
+  const list = Array.isArray(data)
+    ? data
+    : data?.items || data?.data || data?.classes || data?.enrollments || data?.students || data?.payments || data?.checklist || data?.connections || data?.notifications || [];
+
+  const handleMarkAllRead = async () => {
+    try {
+      await api.markAllNotificationsAsRead();
+      loadModuleData('notifications');
+    } catch {}
+  };
+
+  const handleRemoveSaved = async (id: string) => {
+    try {
+      await api.removeSavedItem(id);
+      loadModuleData('saved');
+    } catch {}
+  };
+
+  const handleCancelSub = async () => {
+    try {
+      await api.cancelSubscription('User requested');
+      Alert.alert('Cancelled', 'Subscription cancellation requested.');
+      loadModuleData('subscription');
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Could not cancel subscription');
+    }
+  };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>{TITLES[moduleKey]}</Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-            <Text style={styles.closeText}>Done</Text>
+          <TouchableOpacity onPress={onClose} style={styles.backBtn}>
+            <Text style={styles.backText}>← Back</Text>
           </TouchableOpacity>
+          <Text style={styles.headerTitle}>{TITLES[moduleKey]}</Text>
+          <View style={{ width: 50 }} />
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
-          {moduleKey === 'schedule' && (
-            <>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Today • Live React Native Session</Text>
-                <Text style={styles.cardMeta}>5:00 PM – 6:30 PM • Instructor: Ananya S.</Text>
-              </View>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Tomorrow • Full-Stack Architecture</Text>
-                <Text style={styles.cardMeta}>7:00 PM – 8:00 PM • Online Classroom</Text>
-              </View>
-            </>
-          )}
-
-          {moduleKey === 'attendance' && (
-            <View style={styles.card}>
-              <Text style={styles.statValue}>92%</Text>
-              <Text style={styles.cardTitle}>Overall Attendance</Text>
-              <Text style={styles.cardMeta}>23 of 25 sessions attended this month</Text>
-            </View>
-          )}
-
-          {moduleKey === 'progress' && (
-            <>
-              <View style={styles.card}>
-                <Text style={styles.statValue}>78%</Text>
-                <Text style={styles.cardTitle}>Course Completion</Text>
-                <Text style={styles.cardMeta}>3 active courses • 14 modules completed</Text>
-              </View>
-            </>
-          )}
-
-          {moduleKey === 'students' && (
-            <>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Batch A • 28 Enrolled Students</Text>
-                <Text style={styles.cardMeta}>Average attendance: 89% • Active this week</Text>
-              </View>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Batch B • 19 Enrolled Students</Text>
-                <Text style={styles.cardMeta}>Average attendance: 94% • Active this week</Text>
-              </View>
-            </>
-          )}
-
-          {moduleKey === 'payments' && (
-            <View style={styles.card}>
-              <Text style={styles.statValue}>₹18,500</Text>
-              <Text style={styles.cardTitle}>Total Stipends & Payouts</Text>
-              <Text style={styles.cardMeta}>Next payout scheduled for 1st of next month</Text>
-            </View>
-          )}
-
-          {moduleKey === 'verification' && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Identity & Qualification Docs</Text>
-              <Text style={styles.cardMeta}>Status: Verified ({currentUser?.email || activeRole})</Text>
-              <TouchableOpacity
-                style={[styles.primaryBtn, { marginTop: 12 }]}
-                onPress={() => Alert.alert('Upload', 'Document upload is synced with your web profile.')}
-              >
-                <Text style={styles.primaryBtnText}>Upload New Document</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {moduleKey === 'connections' && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Verified B2B Partners</Text>
-              <Text style={styles.cardMeta}>Connect with suppliers, buyers, and service providers.</Text>
-            </View>
-          )}
-
-          {moduleKey === 'saved' && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Saved Products, Courses & Jobs</Text>
-              <Text style={styles.cardMeta}>Items you bookmark in Marketplace, Education, or Jobs appear here.</Text>
-            </View>
-          )}
+        <ScrollView contentContainerStyle={styles.body}>
+          {loading && <ActivityIndicator size="small" color={THEME.primary} style={{ marginVertical: 16 }} />}
 
           {moduleKey === 'notifications' && (
-            <>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Welcome to Business Hub</Text>
-                <Text style={styles.cardMeta}>Your {activeRole} dashboard is synced with the web platform.</Text>
-              </View>
-            </>
-          )}
-
-          {moduleKey === 'referrals' && (
-            <>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Your Referral Code</Text>
-                <Text style={styles.statValue}>{currentUser?.referralCode || 'BH-USER01'}</Text>
-                <Text style={styles.cardMeta}>
-                  Earn 50 reward points for every friend who registers using your referral link!
-                </Text>
-                <TouchableOpacity
-                  style={[styles.primaryBtn, { marginTop: 12 }]}
-                  onPress={() =>
-                    Share.share({
-                      message: `Join Business Hub using my referral code ${currentUser?.referralCode || 'BH-USER01'}: https://business-hub-2.vercel.app/register?ref=${currentUser?.referralCode || 'BH-USER01'}`,
-                    })
-                  }
-                >
-                  <Text style={styles.primaryBtnText}>Share Referral Link</Text>
-                </TouchableOpacity>
-              </View>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Reward Wallet</Text>
-                <Text style={styles.cardMeta}>Available Points: {currentUser?.availablePoints ?? 0} pts</Text>
-              </View>
-            </>
+            <TouchableOpacity onPress={handleMarkAllRead} style={[styles.smallBtn, { marginBottom: 12 }]}>
+              <Text style={styles.smallBtnText}>Mark All as Read</Text>
+            </TouchableOpacity>
           )}
 
           {moduleKey === 'subscription' && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Current Plan: {selectedPlan === 'pro' ? 'Pro' : 'Free'}</Text>
-              <Text style={styles.cardMeta}>Unlock priority listings, analytics, and unlimited live sessions.</Text>
+              <Text style={styles.cardTitle}>Current Plan: {data?.planName || data?.status || 'Free'}</Text>
+              <Text style={styles.cardSub}>Status: {data?.status || 'inactive'}</Text>
+              {data?.expiresAt && <Text style={styles.cardSub}>Valid Until: {new Date(data.expiresAt).toLocaleDateString()}</Text>}
+              {data?.status === 'active' && (
+                <TouchableOpacity onPress={handleCancelSub} style={[styles.smallBtn, { backgroundColor: THEME.danger, marginTop: 10 }]}>
+                  <Text style={styles.smallBtnText}>Cancel Subscription</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          {moduleKey === 'referrals' && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Your Referral Code: {currentUser?.referralCode || data?.referralCode || 'BH-USER'}</Text>
+              <Text style={styles.cardSub}>Total Referrals: {data?.totalReferrals ?? 0}</Text>
+              <Text style={styles.cardSub}>Available Points: {data?.availablePoints ?? currentUser?.availablePoints ?? 0}</Text>
               <TouchableOpacity
-                style={[styles.primaryBtn, { marginTop: 14 }]}
-                onPress={() => {
-                  setSelectedPlan(selectedPlan === 'free' ? 'pro' : 'free');
-                  Alert.alert('Plan Updated', `Switched to ${selectedPlan === 'free' ? 'Pro' : 'Free'} plan.`);
-                }}
+                onPress={() =>
+                  Share.share({
+                    message: `Join Business Hub using my referral code: ${currentUser?.referralCode || data?.referralCode || 'BH-USER'}`,
+                  })
+                }
+                style={[styles.primaryBtn, { marginTop: 12 }]}
               >
-                <Text style={styles.primaryBtnText}>
-                  {selectedPlan === 'free' ? 'Upgrade to Pro' : 'Switch to Free'}
-                </Text>
+                <Text style={styles.primaryBtnText}>Share Referral Code</Text>
               </TouchableOpacity>
             </View>
+          )}
+
+          {moduleKey !== 'subscription' && moduleKey !== 'referrals' && (
+            list.length === 0 ? (
+              <Text style={styles.empty}>No {TITLES[moduleKey].toLowerCase()} records found.</Text>
+            ) : (
+              list.map((item: any, idx: number) => (
+                <View key={item._id || idx} style={styles.card}>
+                  <Text style={styles.cardTitle}>
+                    {item.title || item.name || item.fullName || item.courseTitle || item.subject || `Item #${idx + 1}`}
+                  </Text>
+                  <Text style={styles.cardSub}>
+                    {item.message || item.status || item.email || item.scheduledAt || ''}
+                  </Text>
+                  {moduleKey === 'saved' && (
+                    <TouchableOpacity onPress={() => handleRemoveSaved(item._id)} style={[styles.smallBtn, { backgroundColor: THEME.danger, marginTop: 8 }]}>
+                      <Text style={styles.smallBtnText}>Remove</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))
+            )
           )}
         </ScrollView>
       </SafeAreaView>
@@ -212,37 +214,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    padding: 16,
     backgroundColor: THEME.cardBg,
     borderBottomWidth: 1,
     borderBottomColor: THEME.cardBorder,
   },
-  headerTitle: { color: THEME.textDark, fontSize: 17, fontWeight: '800' },
-  closeBtn: {
-    backgroundColor: THEME.primarySoft,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  closeText: { color: THEME.primary, fontWeight: '700', fontSize: 13 },
-  content: { padding: 16 },
+  backBtn: { paddingVertical: 4 },
+  backText: { color: THEME.primary, fontSize: 14, fontWeight: '600' },
+  headerTitle: { color: THEME.textDark, fontSize: 16, fontWeight: '700' },
+  body: { padding: 16, paddingBottom: 40 },
   card: {
     backgroundColor: THEME.cardBg,
-    borderColor: THEME.cardBorder,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: 12,
+    padding: 14,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: THEME.cardBorder,
   },
-  statValue: { color: THEME.primary, fontSize: 26, fontWeight: '800', marginBottom: 4 },
-  cardTitle: { color: THEME.textDark, fontSize: 15, fontWeight: '700', marginBottom: 4 },
-  cardMeta: { color: THEME.textMuted, fontSize: 13, lineHeight: 19 },
-  primaryBtn: {
-    backgroundColor: THEME.primary,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  cardTitle: { fontSize: 14, fontWeight: '700', color: THEME.textDark },
+  cardSub: { fontSize: 12, color: THEME.textBody, marginTop: 4 },
+  empty: { textAlign: 'center', color: THEME.textMuted, marginTop: 24, fontSize: 13 },
+  primaryBtn: { backgroundColor: THEME.primary, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  smallBtn: { backgroundColor: THEME.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, alignSelf: 'flex-start' },
+  smallBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
 });

@@ -14,6 +14,14 @@ import {
 } from 'react-native';
 import { ADMIN_THEME } from '../theme';
 import { adminApi } from '../services/api';
+import {
+  AdminConnectionsModule,
+  AdminDeliveryAndOrdersModule,
+  AdminSubscriptionsModule,
+  AdminReferralsModule,
+  AdminAuditLogsModule,
+  AdminSettingsModule,
+} from './AdminLiveModules';
 
 export type AdminDetailScreen =
   | 'connections'
@@ -584,14 +592,7 @@ export const AdminDetailModal: React.FC<Props> = ({
             </>
           )}
 
-          {screen === 'subscriptions' && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Subscription & Pricing</Text>
-              <Text style={styles.bodyText}>Active Platform Users: {metrics?.totalUsers ?? users.length}</Text>
-              <Text style={styles.bodyText}>Verified Businesses: {metrics?.totalBusinesses ?? 0}</Text>
-              <Text style={styles.bodyText}>Teachers & Tutors: {metrics?.totalTeachers ?? 0}</Text>
-            </View>
-          )}
+          {screen === 'subscriptions' && <AdminSubscriptionsModule />}
 
           {screen === 'reports' && (
             <View style={styles.card}>
@@ -605,35 +606,14 @@ export const AdminDetailModal: React.FC<Props> = ({
             </View>
           )}
 
-          {screen === 'referrals' && (
-            <>
-              <View style={styles.statRow}>
-                <View style={[styles.statBox, { backgroundColor: ADMIN_THEME.accentSoft }]}>
-                  <Text style={styles.statNum}>{metrics?.totalReferrals ?? 0}</Text>
-                  <Text style={styles.statLbl}>Referrals</Text>
-                </View>
-                <View style={[styles.statBox, { backgroundColor: ADMIN_THEME.successSoft }]}>
-                  <Text style={styles.statNum}>{metrics?.successfulReferrals ?? 0}</Text>
-                  <Text style={styles.statLbl}>Successful</Text>
-                </View>
-                <View style={[styles.statBox, { backgroundColor: ADMIN_THEME.purpleSoft }]}>
-                  <Text style={styles.statNum}>{metrics?.totalPointsDistributed ?? 0}</Text>
-                  <Text style={styles.statLbl}>Points</Text>
-                </View>
-              </View>
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Reward Settings</Text>
-                <Text style={styles.bodyText}>Reward per Referral: 50 Points</Text>
-                <Text style={styles.bodyText}>Trigger: Successful Registration</Text>
-                <Text style={styles.bodyText}>Status: Enabled</Text>
-              </View>
-            </>
-          )}
+          {screen === 'referrals' && <AdminReferralsModule />}
+
+          {screen === 'security-audit' && <AdminAuditLogsModule />}
+
+          {screen === 'settings' && <AdminSettingsModule />}
 
           {(screen === 'teachers-payments' ||
             screen === 'jobs' ||
-            screen === 'security-audit' ||
-            screen === 'settings' ||
             screen === 'support') && (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{titles[screen]}</Text>

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { THEME } from '../theme';
 import { ScreenName } from '../types/navigation';
+import { api } from '../services/api';
 
 interface NavProps {
   navigate: (screen: ScreenName, params?: Record<string, any>) => void;
@@ -111,12 +112,17 @@ export const ForgotPasswordScreen: React.FC<NavProps> = ({ navigate }) => {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (!email.trim()) {
       Alert.alert('Required', 'Please enter your registered email or mobile number.');
       return;
     }
-    setSent(true);
+    try {
+      await api.forgotPassword(email.trim());
+      setSent(true);
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to send reset link');
+    }
   };
 
   return (

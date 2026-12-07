@@ -27,6 +27,7 @@ import {
   InfoPageScreen,
 } from './src/screens/PublicScreens';
 import { DashboardModuleModal, DashboardModuleKey } from './src/screens/DashboardModules';
+import { CourseDetailModal, ProfileEditModal, TuitionModal } from './src/screens/CoreFeatureModals';
 
 // --- Design Tokens (Royal Violet & Soft Lavender Theme) ---
 const THEME = {
@@ -224,6 +225,8 @@ export default function App() {
   const [myEnrollments, setMyEnrollments] = useState<any[]>([]);
   const [eduLoading, setEduLoading] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<any>(null);
+  const [profileEditOpen, setProfileEditOpen] = useState(false);
+  const [tuitionModalOpen, setTuitionModalOpen] = useState(false);
 
   // --- Jobs State ---
   const [jobs, setJobs] = useState<any[]>([]);
@@ -2179,7 +2182,15 @@ export default function App() {
         {/* ================================================================ */}
         {activeTab === 'education' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
-            <Text style={styles.pageTitleCenter}>Education &amp; Learning</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <Text style={styles.pageTitleCenter}>Education &amp; Learning</Text>
+              <TouchableOpacity
+                onPress={() => setTuitionModalOpen(true)}
+                style={{ backgroundColor: THEME.primarySoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: THEME.primaryBorder }}
+              >
+                <Text style={{ color: THEME.primary, fontSize: 12, fontWeight: '700' }}>Tuition</Text>
+              </TouchableOpacity>
+            </View>
 
             <View style={styles.segmentedControl}>
               <TouchableOpacity
@@ -2239,7 +2250,7 @@ export default function App() {
                 .map((c) => {
                   const isEnrolled = myEnrollments.some((e) => e.courseId === c._id);
                   return (
-                    <View key={c._id} style={styles.eduVisualCard}>
+                    <TouchableOpacity key={c._id} style={styles.eduVisualCard} activeOpacity={0.85} onPress={() => setSelectedCourse(c)}>
                       <View style={styles.eduDarkThumb}>
                         <Text style={styles.eduThumbCode}>{'</>'}</Text>
                         <View style={styles.freeTagOverlay}>
@@ -2263,7 +2274,7 @@ export default function App() {
                           </TouchableOpacity>
                         </View>
                       </View>
-                    </View>
+                    </TouchableOpacity>
                   );
                 })
             ) : educationSubTab === 'live' ? (
@@ -2389,6 +2400,28 @@ export default function App() {
               activeRole={activeRole}
               currentUser={currentUser}
             />
+
+            <CourseDetailModal
+              visible={!!selectedCourse}
+              course={selectedCourse}
+              onClose={() => setSelectedCourse(null)}
+            />
+
+            <ProfileEditModal
+              visible={profileEditOpen}
+              currentUser={currentUser}
+              onClose={() => setProfileEditOpen(false)}
+              onUpdated={(u) => setCurrentUser(u)}
+            />
+
+            <TuitionModal
+              visible={tuitionModalOpen}
+              onClose={() => setTuitionModalOpen(false)}
+            />
+
+            <TouchableOpacity onPress={() => setProfileEditOpen(true)} style={[styles.logoutButton, { backgroundColor: THEME.primary, marginBottom: 10 }]}>
+              <Text style={styles.logoutButtonText}>Edit Profile & Password</Text>
+            </TouchableOpacity>
 
             <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
               <Text style={styles.logoutButtonText}>Sign Out of Business Hub</Text>

@@ -16,6 +16,11 @@ import {
 import { adminApi } from './src/services/api';
 import { ADMIN_THEME } from './src/theme';
 import { AdminDetailModal, AdminDetailScreen } from './src/screens/AdminExtraModules';
+import {
+  AdminDocumentReviewModal,
+  AdminQuotationDetailModal,
+  AdminServiceRequestsModal,
+} from './src/screens/AdminWorkflowModals';
 
 export default function App() {
   // --- Admin Session State ---
@@ -28,6 +33,10 @@ export default function App() {
   // Active Admin Tab
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'quotations' | 'orders' | 'more' | 'jobs' | 'education'>('overview');
   const [detailScreen, setDetailScreen] = useState<AdminDetailScreen | null>(null);
+  const [docReviewUserId, setDocReviewUserId] = useState<string | null>(null);
+  const [docReviewOpen, setDocReviewOpen] = useState(false);
+  const [selectedRfqId, setSelectedRfqId] = useState<string | null>(null);
+  const [serviceRequestsOpen, setServiceRequestsOpen] = useState(false);
 
   // --- KPI Metrics ---
   const [metrics, setMetrics] = useState<any>(null);
@@ -464,6 +473,26 @@ export default function App() {
         quotationRequests={quotationRequests}
       />
 
+      <AdminDocumentReviewModal
+        visible={docReviewOpen}
+        initialUserId={docReviewUserId}
+        onClose={() => {
+          setDocReviewOpen(false);
+          setDocReviewUserId(null);
+        }}
+      />
+
+      <AdminQuotationDetailModal
+        visible={!!selectedRfqId}
+        requestId={selectedRfqId}
+        onClose={() => setSelectedRfqId(null)}
+      />
+
+      <AdminServiceRequestsModal
+        visible={serviceRequestsOpen}
+        onClose={() => setServiceRequestsOpen(false)}
+      />
+
       {/* Main Tab Content */}
       <View style={{ flex: 1, backgroundColor: ADMIN_THEME.screenBg }}>
         {/* TAB 1: HOME (Welcome + 2x2 Pastel KPIs + Platform Activity) */}
@@ -632,12 +661,10 @@ export default function App() {
 
                           <View style={[styles.userActionsRowDark, { gap: 8 }]}>
                             <TouchableOpacity
-                              onPress={() =>
-                                Alert.alert(
-                                  `Verification Docs: ${u.fullName || 'User'}`,
-                                  `Status: ${u.isVerified !== false ? '18+ Verified' : 'Pending Verification'}\nRoles: ${(u.roles || ['normal']).join(', ')}\nID / Documents: ${u.documents?.length ? `${u.documents.length} file(s) uploaded` : 'Standard profile verification'}`
-                                )
-                              }
+                              onPress={() => {
+                                setDocReviewUserId(u._id);
+                                setDocReviewOpen(true);
+                              }}
                               style={[styles.actionBtnSmallDark, { backgroundColor: ADMIN_THEME.purpleSoft }]}
                             >
                               <Text style={[styles.actionBtnSmallTextDark, { color: '#7C3AED' }]}>
@@ -802,12 +829,7 @@ export default function App() {
 
                   {q.status === 'new' && (
                     <TouchableOpacity
-                      onPress={() =>
-                        Alert.alert(
-                          'Invite Companies',
-                          'Admin matching workflow invites verified businesses in this category.'
-                        )
-                      }
+                      onPress={() => setSelectedRfqId(q._id)}
                       style={styles.adminPrimaryButtonSmall}
                     >
                       <Text style={styles.adminPrimaryButtonTextSmall}>Coordinate Quotes</Text>
@@ -1008,7 +1030,7 @@ export default function App() {
             {[
               { title: 'User Management', sub: 'Manage users & roles', icon: '👥', bg: ADMIN_THEME.accentSoft, action: () => setActiveTab('users') },
               { title: 'Business Approvals', sub: 'Approve businesses', icon: '🛡️', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('approvals') },
-              { title: 'Service Requests', sub: 'View & manage requests', icon: '📋', bg: ADMIN_THEME.purpleSoft, action: () => setActiveTab('quotations') },
+              { title: 'Service Requests', sub: 'View & manage requests', icon: '📋', bg: ADMIN_THEME.purpleSoft, action: () => setServiceRequestsOpen(true) },
               { title: 'Business Connections', sub: 'Track connections', icon: '🤝', bg: ADMIN_THEME.warningSoft, action: () => setDetailScreen('connections') },
               { title: 'Categories & Subcategories', sub: 'Service & Material categories', icon: '🗂️', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('categories') },
               { title: 'Marketplace Products', sub: 'Manage listed products', icon: '🛒', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('marketplace') },
