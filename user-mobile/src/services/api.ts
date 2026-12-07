@@ -373,6 +373,19 @@ class ApiClient {
     });
   }
 
+  initiateAdvancePayment(orderId: string) {
+    return this.request(`/deliveries/customer/orders/${orderId}/initiate-advance`, {
+      method: 'POST',
+    });
+  }
+
+  verifyAdvancePayment(orderId: string, data: any) {
+    return this.request(`/deliveries/customer/orders/${orderId}/verify-advance`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   // Education Course Update
   updateCourse(courseId: string, data: any) {
     return this.request(`/education/courses/${courseId}`, {

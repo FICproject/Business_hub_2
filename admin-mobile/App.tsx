@@ -1353,7 +1353,7 @@ const styles = StyleSheet.create({
   sectionHeaderTitle: {
     fontSize: 17,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#0F172A',
   },
   refreshBtn: {
     backgroundColor: '#334155',
@@ -1427,11 +1427,11 @@ const styles = StyleSheet.create({
 
   // User Cards
   userCardDark: {
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E2E8F0',
     gap: 8,
   },
   userCardTop: {
@@ -1442,11 +1442,11 @@ const styles = StyleSheet.create({
   userNameDark: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#0F172A',
   },
   userContactDark: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: '#64748B',
     marginTop: 2,
   },
   statusBadgeDark: {

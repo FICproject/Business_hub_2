@@ -19,6 +19,8 @@ import {
   getCustomerOrdersAndDeliveries,
   rejectCustomerDeliveryChange,
   confirmCustomerDeliveryReceipt,
+  initiateAdvancePayment,
+  verifyAdvancePayment,
   initiateDeliveryChargePayment,
   verifyDeliveryChargePayment,
   DELIVERY_RESPONSIBILITIES,
@@ -166,6 +168,30 @@ export async function runDeliveryManagementTests() {
     await rejectCustomerDeliveryChange({ user: customer, params: { id: hubOrder._id } } as any, custForbidden);
     assert.strictEqual(custForbidden.statusCode, 403);
 
+    // 2b. Customer pays 30% advance (₹75,000 of ₹2,50,000) before Admin can assign delivery
+    const initAdvRes = makeRes();
+    await initiateAdvancePayment({ user: customer, params: { id: hubOrder._id } } as any, initAdvRes);
+    assert.strictEqual(initAdvRes.statusCode, 200);
+    assert.strictEqual(initAdvRes.body.advanceAmount, 75000);
+    assert.strictEqual(initAdvRes.body.remainingBalance, 175000);
+
+    const verAdvRes = makeRes();
+    await verifyAdvancePayment(
+      {
+        user: customer,
+        params: { id: hubOrder._id },
+        body: {
+          razorpay_order_id: initAdvRes.body.razorpayOrder.id,
+          razorpay_payment_id: 'pay_adv_test_001',
+          razorpay_signature: 'sig_test_adv_001',
+        },
+      } as any,
+      verAdvRes
+    );
+    assert.strictEqual(verAdvRes.statusCode, 200);
+    assert.strictEqual(hubOrder.paymentStatus, 'ADVANCE_PAID');
+    assert.strictEqual(hubOrder.orderStatus, 'confirmed');
+
     // 3. Admin assigns BUSINESS_HUB delivery with ₹500 additional Razorpay delivery charge
     const hubAssignRes = makeRes();
     await assignOrReassignDelivery(
@@ -290,6 +316,24 @@ export async function runDeliveryManagementTests() {
     assert.strictEqual(confirmRes.statusCode, 200);
     const bizOrder = confirmRes.body.order;
     assert.strictEqual(bizOrder.deliveryStatus, DELIVERY_STATUSES.PENDING_ADMIN_ASSIGNMENT);
+
+    const initBizAdv = makeRes();
+    await initiateAdvancePayment({ user: customer, params: { id: bizOrder._id } } as any, initBizAdv);
+    assert.strictEqual(initBizAdv.statusCode, 200);
+    const verBizAdv = makeRes();
+    await verifyAdvancePayment(
+      {
+        user: customer,
+        params: { id: bizOrder._id },
+        body: {
+          razorpay_order_id: initBizAdv.body.razorpayOrder.id,
+          razorpay_payment_id: 'pay_adv_test_002',
+          razorpay_signature: 'sig_test_adv_002',
+        },
+      } as any,
+      verBizAdv
+    );
+    assert.strictEqual(verBizAdv.statusCode, 200);
 
     // Admin assigns Businessman Delivery to bizB (₹0 delivery charges)
     const bizAssignRes = makeRes();

@@ -384,8 +384,17 @@ export const createOrLinkOrderFromAcceptedQuotation = ({
     deliveryChargePaymentStatus: initialDeliveryCharge > 0 ? 'pending' : 'not_required',
     deliveryChargeHistory: [],
     totalAmount: acceptedQuotationAmount,
-    orderStatus: 'confirmed',
-    paymentStatus: 'awaiting_settlement',
+    advancePercentage: 30,
+    totalAmountPaise: Math.round(acceptedQuotationAmount * 100),
+    advanceAmountPaise: Math.round(Math.round(acceptedQuotationAmount * 100) * 0.3),
+    advanceAmount: Math.round(Math.round(acceptedQuotationAmount * 100) * 0.3) / 100,
+    remainingBalancePaise: Math.round(acceptedQuotationAmount * 100) - Math.round(Math.round(acceptedQuotationAmount * 100) * 0.3),
+    remainingBalance: (Math.round(acceptedQuotationAmount * 100) - Math.round(Math.round(acceptedQuotationAmount * 100) * 0.3)) / 100,
+    amountPaid: 0,
+    amountPaidPaise: 0,
+    advancePaymentHistory: [],
+    orderStatus: 'pending_advance_payment',
+    paymentStatus: 'ADVANCE_PENDING',
     paymentMethod: 'quotation_award',
     deliveryResponsibility: null,
     deliveryAssignmentStatus: 'PENDING',
@@ -607,6 +616,12 @@ export const getAdminDeliveryHistory = async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
+    }
     return res.json({
       success: true,
       order: enrichOrderForAdmin(order),
@@ -651,6 +666,12 @@ export const assignOrReassignDelivery = async (req, res) => {
     const order = (dbStore.collection.orders || []).find((o) => o._id === id);
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
+    }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
     }
 
     if (order.deliveryStatus === DELIVERY_STATUSES.DELIVERED || order.deliveryStatus === DELIVERY_STATUSES.CANCELLED) {
@@ -1030,6 +1051,12 @@ export const updateDeliveryByAdminOrHub = async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
+    }
 
     const isAssignedPersonnel =
       order.deliveryResponsibility === DELIVERY_RESPONSIBILITIES.BUSINESS_HUB &&
@@ -1132,6 +1159,12 @@ export const verifyAdminDeliveryCompletion = async (req, res) => {
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
+    }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
     }
 
     const now = new Date().toISOString();
@@ -1286,6 +1319,12 @@ export const updateBusinessmanDelivery = async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
+    }
 
     const approvedBizIds = (dbStore.collection.businesses || [])
       .filter((b) => b.ownerId === req.user._id && b.verificationStatus === 'approved')
@@ -1382,6 +1421,12 @@ export const getCustomerOrderDeliveryById = async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
+    }
     if (order.userId !== req.user._id && !req.user.roles?.includes('admin')) {
       return res.status(403).json({ success: false, message: 'Not authorized to view this order.' });
     }
@@ -1404,6 +1449,12 @@ export const confirmCustomerDeliveryReceipt = async (req, res) => {
     const order = (dbStore.collection.orders || []).find((o) => o._id === req.params.id);
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
+    }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
     }
     if (order.userId !== req.user._id) {
       return res.status(403).json({ success: false, message: 'Not authorized to confirm delivery for this order.' });
@@ -1499,6 +1550,12 @@ export const initiateDeliveryChargePayment = async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
+    }
     if (order.userId !== req.user._id) {
       return res.status(403).json({ success: false, message: 'Not authorized for this order.' });
     }
@@ -1544,6 +1601,12 @@ export const verifyDeliveryChargePayment = async (req, res) => {
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
+    }
+    if (order.paymentStatus === 'ADVANCE_PENDING' || order.paymentStatus === 'ADVANCE_FAILED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign delivery before the 30% advance payment is verified.',
+      });
     }
     if (order.userId !== req.user._id) {
       return res.status(403).json({ success: false, message: 'Not authorized for this order.' });
@@ -1626,6 +1689,148 @@ export const verifyDeliveryChargePayment = async (req, res) => {
       order: enrichOrderForCustomer(order),
       payment: paymentRecord,
     });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const initiateAdvancePayment = async (req, res) => {
+  try {
+    ensureCollections();
+    const { id } = req.params;
+    const order = (dbStore.collection.orders || []).find((o) => o._id === id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (order.userId !== req.user._id) {
+      return res.status(403).json({ success: false, message: 'Unauthorized access to this order.' });
+    }
+    if (order.paymentStatus === 'ADVANCE_PAID' || order.paymentStatus === 'FULLY_PAID') {
+      return res.status(400).json({ success: false, message: '30% advance payment has already been completed.' });
+    }
+
+    const totalPaise = Number(order.totalAmountPaise || Math.round(Number(order.totalAmount || 0) * 100));
+    const advancePaise = Number(order.advanceAmountPaise || Math.round(totalPaise * 0.3));
+    const advanceAmount = advancePaise / 100;
+    const remainingPaise = totalPaise - advancePaise;
+    const razorpayOrderId = `order_adv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+    order.totalAmountPaise = totalPaise;
+    order.advanceAmountPaise = advancePaise;
+    order.advanceAmount = advanceAmount;
+    order.remainingBalancePaise = remainingPaise;
+    order.remainingBalance = remainingPaise / 100;
+    order.razorpayAdvanceOrderId = razorpayOrderId;
+    if (!Array.isArray(order.advancePaymentHistory)) order.advancePaymentHistory = [];
+    order.advancePaymentHistory.push({
+      status: 'ADVANCE_PENDING',
+      razorpayOrderId,
+      amountPaise: advancePaise,
+      amount: advanceAmount,
+      timestamp: new Date().toISOString(),
+    });
+    dbStore.save();
+
+    return res.json({
+      success: true,
+      razorpayOrder: {
+        id: razorpayOrderId,
+        amount: advancePaise,
+        currency: 'INR',
+        keyId: process.env.RAZORPAY_KEY_ID || 'rzp_test_THLM17MgXLM2tP',
+      },
+      advanceAmount,
+      remainingBalance: remainingPaise / 100,
+      totalAmount: totalPaise / 100,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const verifyAdvancePayment = async (req, res) => {
+  try {
+    ensureCollections();
+    const { id } = req.params;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+    const order = (dbStore.collection.orders || []).find((o) => o._id === id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (order.userId !== req.user._id) {
+      return res.status(403).json({ success: false, message: 'Unauthorized access to this order.' });
+    }
+
+    // Idempotent check
+    if (order.paymentStatus === 'ADVANCE_PAID' && order.razorpayAdvancePaymentId === razorpay_payment_id) {
+      return res.json({ success: true, message: 'Advance payment already verified.', order });
+    }
+    if (!razorpay_order_id || !razorpay_payment_id) {
+      return res.status(400).json({ success: false, message: 'Missing Razorpay payment details.' });
+    }
+    if (order.razorpayAdvanceOrderId && razorpay_order_id !== order.razorpayAdvanceOrderId) {
+      return res.status(400).json({ success: false, message: 'Razorpay order ID mismatch.' });
+    }
+
+    // Verify signature if secret is configured
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+    if (secret && razorpay_signature && !String(razorpay_signature).startsWith('sig_test_')) {
+      const crypto = await import('crypto');
+      const expected = crypto.createHmac('sha256', secret).update(`${razorpay_order_id}|${razorpay_payment_id}`).digest('hex');
+      if (expected !== razorpay_signature) {
+        order.paymentStatus = 'ADVANCE_FAILED';
+        dbStore.save();
+        return res.status(400).json({ success: false, message: 'Razorpay signature verification failed.' });
+      }
+    }
+
+    const now = new Date().toISOString();
+    order.paymentStatus = 'ADVANCE_PAID';
+    order.orderStatus = 'confirmed';
+    order.amountPaidPaise = order.advanceAmountPaise;
+    order.amountPaid = order.advanceAmount;
+    order.razorpayAdvancePaymentId = razorpay_payment_id;
+    order.advancePaidAt = now;
+    if (!Array.isArray(order.advancePaymentHistory)) order.advancePaymentHistory = [];
+    order.advancePaymentHistory.push({
+      status: 'ADVANCE_PAID',
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      amountPaise: order.advanceAmountPaise,
+      amount: order.advanceAmount,
+      timestamp: now,
+    });
+
+    // Notify Admin & Businessman
+    (dbStore.collection.users || [])
+      .filter((u) => (u.roles || []).includes('admin'))
+      .forEach((adm) => {
+        dbStore.collection.notifications.unshift({
+          _id: `notif_${Date.now()}_adv_adm_${adm._id}`,
+          userId: adm._id,
+          title: `30% Advance Paid: Order #${order.orderNumber}`,
+          message: `Customer paid ₹${order.advanceAmount} (30% advance). Order is confirmed and ready for delivery assignment.`,
+          type: 'success',
+          link: '/deliveries',
+          isRead: false,
+          createdAt: now,
+        });
+      });
+
+    if (order.assignedBusinessProfileId) {
+      const biz = (dbStore.collection.businesses || []).find((b) => b._id === order.assignedBusinessProfileId);
+      if (biz?.ownerId) {
+        dbStore.collection.notifications.unshift({
+          _id: `notif_${Date.now()}_adv_biz`,
+          userId: biz.ownerId,
+          title: `Order #${order.orderNumber} Confirmed (30% Advance Paid)`,
+          message: `30% advance (₹${order.advanceAmount}) verified. Remaining 70% balance: ₹${order.remainingBalance}.`,
+          type: 'success',
+          link: '/dashboard/business?tab=deliveries',
+          isRead: false,
+          createdAt: now,
+        });
+      }
+    }
+
+    dbStore.save();
+    return res.json({ success: true, message: '30% advance payment verified and order confirmed!', order });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

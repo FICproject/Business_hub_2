@@ -13,6 +13,8 @@ import {
   getCustomerOrderDeliveryById,
   rejectCustomerDeliveryChange,
   confirmCustomerDeliveryReceipt,
+  initiateAdvancePayment,
+  verifyAdvancePayment,
   initiateDeliveryChargePayment,
   verifyDeliveryChargePayment,
 } from './deliveries.controller';
@@ -44,6 +46,8 @@ router.get('/customer/orders', authenticateToken, getCustomerOrdersAndDeliveries
 router.get('/customer/orders/:id', authenticateToken, getCustomerOrderDeliveryById);
 router.put('/customer/orders/:id/assign', authenticateToken, rejectCustomerDeliveryChange);
 router.post('/customer/orders/:id/confirm-receipt', authenticateToken, confirmCustomerDeliveryReceipt);
+router.post('/customer/orders/:id/initiate-advance', authenticateToken, initiateAdvancePayment);
+router.post('/customer/orders/:id/verify-advance', authenticateToken, verifyAdvancePayment);
 router.post('/customer/orders/:id/pay-delivery-charge', authenticateToken, initiateDeliveryChargePayment);
 router.post('/customer/orders/:id/verify-delivery-charge', authenticateToken, verifyDeliveryChargePayment);
 

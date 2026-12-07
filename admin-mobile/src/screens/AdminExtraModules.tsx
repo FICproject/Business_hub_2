@@ -365,18 +365,24 @@ export const AdminDetailModal: React.FC<Props> = ({
                     <Text style={styles.metaText}>{b.email || b.ownerEmail || 'No email'} • {b.mobile || b.phone || 'No phone'}</Text>
                     {b._id && (
                       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                        <TouchableOpacity
-                          onPress={() => handleReviewBusiness(b._id, 'approved')}
-                          style={{ flex: 1, backgroundColor: ADMIN_THEME.successSoft, paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
-                        >
-                          <Text style={{ color: ADMIN_THEME.successText, fontWeight: '700', fontSize: 12 }}>Approve</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          onPress={() => handleReviewBusiness(b._id, 'rejected')}
-                          style={{ flex: 1, backgroundColor: '#FEE2E2', paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
-                        >
-                          <Text style={{ color: '#B91C1C', fontWeight: '700', fontSize: 12 }}>Reject</Text>
-                        </TouchableOpacity>
+                        {b.status !== 'approved' && b.status !== 'active' && (
+                          <TouchableOpacity
+                            onPress={() => handleReviewBusiness(b._id, 'approved')}
+                            style={{ flex: 1, backgroundColor: ADMIN_THEME.successSoft, paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
+                          >
+                            <Text style={{ color: ADMIN_THEME.successText, fontWeight: '700', fontSize: 12 }}>Approve</Text>
+                          </TouchableOpacity>
+                        )}
+                        {b.status !== 'rejected' && (
+                          <TouchableOpacity
+                            onPress={() => handleReviewBusiness(b._id, 'rejected')}
+                            style={{ flex: 1, backgroundColor: '#FEE2E2', paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
+                          >
+                            <Text style={{ color: '#B91C1C', fontWeight: '700', fontSize: 12 }}>
+                              {b.status === 'approved' || b.status === 'active' ? 'Suspend / Reject' : 'Reject'}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     )}
                   </View>

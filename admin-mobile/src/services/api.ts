@@ -85,8 +85,16 @@ class AdminApiClient {
 
   // User Management
   getUsers(params?: Record<string, any>) {
-    const query = params ? '?' + new URLSearchParams(params).toString() : '';
-    return this.request(`/users${query}`);
+    const cleanParams: Record<string, string> = {};
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') {
+          cleanParams[k] = String(v);
+        }
+      });
+    }
+    const qs = new URLSearchParams(cleanParams).toString();
+    return this.request(`/users${qs ? `?${qs}` : ''}`);
   }
 
   updateUserStatus(id: string, status: string, reason?: string) {
