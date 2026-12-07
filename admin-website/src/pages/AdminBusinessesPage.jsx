@@ -64,11 +64,23 @@ export const AdminBusinessesPage = () => {
     }
   };
 
-  const filteredBusinesses = businesses.filter((b) => {
-    if (!roleFilter) return true;
-    const rType = b.roleType || (b.businessType === 'unregistered_startup' ? 'entrepreneur' : 'businessman');
-    return rType === roleFilter;
-  });
+  const filteredBusinesses = (() => {
+    if (!roleFilter) {
+      const seen = new Map();
+      for (const b of businesses) {
+        const key = `${b.ownerId || ''}_${(b.businessName || '').toLowerCase()}`;
+        const existing = seen.get(key);
+        if (!existing || b.roleType === 'businessman') {
+          seen.set(key, b);
+        }
+      }
+      return Array.from(seen.values());
+    }
+    return businesses.filter((b) => {
+      const rType = b.roleType || (b.businessType === 'unregistered_startup' ? 'entrepreneur' : 'businessman');
+      return rType === roleFilter;
+    });
+  })();
 
   const businessmanCount = businesses.filter(
     (b) => (b.roleType || (b.businessType === 'unregistered_startup' ? 'entrepreneur' : 'businessman')) === 'businessman'

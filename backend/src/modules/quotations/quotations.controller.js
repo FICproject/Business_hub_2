@@ -401,6 +401,12 @@ export const requesterSelectQuotation = async (req, res) => {
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
     }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
+    }
 
     if (request.requesterId !== req.user._id) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
@@ -478,6 +484,12 @@ export const requesterDecisionOnSelectedQuotation = async (req, res) => {
     const request = (dbStore.collection.quotationRequests || []).find((r) => r._id === id);
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
+    }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
     }
     if (request.requesterId !== req.user._id) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
@@ -629,6 +641,12 @@ export const cancelQuotationRequest = async (req, res) => {
     const request = (dbStore.collection.quotationRequests || []).find((r) => r._id === id);
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
+    }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
     }
     if (request.requesterId !== req.user._id && !req.user.roles?.includes('admin')) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
@@ -1142,6 +1160,12 @@ export const inviteCompaniesToRequest = async (req, res) => {
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
     }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
+    }
 
     if (!Array.isArray(businessIds) || businessIds.length === 0) {
       return res.status(400).json({ success: false, message: 'Please select at least one company to invite.' });
@@ -1256,6 +1280,12 @@ export const updateQuotationVisibilitySettings = async (req, res) => {
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
     }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
+    }
 
     const isEnabled = Boolean(allowRequesterViewAndSelect);
     const now = new Date().toISOString();
@@ -1320,6 +1350,12 @@ export const adminSelectQuotation = async (req, res) => {
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
     }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
+    }
 
     const quotation = (dbStore.collection.quotations || []).find(
       (q) => q._id === quotationId && q.requestId === id
@@ -1382,6 +1418,12 @@ export const adminConfirmSelection = async (req, res) => {
     const request = (dbStore.collection.quotationRequests || []).find((r) => r._id === id);
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
+    }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
     }
 
     if (!request.selectedQuotationId) {
@@ -1541,6 +1583,12 @@ export const adminReopenRequest = async (req, res) => {
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
     }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
+    }
 
     const now = new Date().toISOString();
     request.status = 'under_review';
@@ -1580,6 +1628,12 @@ export const adminUpdateRequestStatus = async (req, res) => {
     const request = (dbStore.collection.quotationRequests || []).find((r) => r._id === id);
     if (!request) {
       return res.status(404).json({ success: false, message: 'Request not found.' });
+    }
+    if (request.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quotation visibility cannot be changed after a quotation has been selected.',
+      });
     }
 
     const now = new Date().toISOString();

@@ -397,19 +397,21 @@ export const AdminQuotationDetailsPage = () => {
                 </h3>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-indigo-300">
-                Module 7 Configuration
+                {request?.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request?.status)
+                  ? 'Locked After Selection'
+                  : 'Module 7 Configuration'}
               </span>
             </div>
 
             {/* THE MANDATORY CHECKBOX */}
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-              <label className="flex items-start gap-3 cursor-pointer">
+              <label className={`flex items-start gap-3 ${request?.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request?.status) ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'}`}>
                 <input
                   type="checkbox"
                   checked={allowRequesterViewAndSelect}
                   onChange={(e) => handleToggleVisibility(e.target.checked)}
-                  disabled={visibilitySaving}
-                  className="mt-0.5 rounded text-indigo-500 focus:ring-indigo-400 w-5 h-5 shrink-0 cursor-pointer"
+                  disabled={visibilitySaving || Boolean(request?.selectedQuotationId || ['selected', 'in_progress', 'completed'].includes(request?.status))}
+                  className="mt-0.5 rounded text-indigo-500 focus:ring-indigo-400 w-5 h-5 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                 />
                 <div>
                   <span className="font-extrabold text-sm text-white block">
