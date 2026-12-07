@@ -106,7 +106,7 @@ android {
 
     namespace 'com.businesshub.usersmobile'
     defaultConfig {
-        applicationId 'com.businesshub.usersmobile'
+        applicationId 'com.businesshub.adminmobile'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
