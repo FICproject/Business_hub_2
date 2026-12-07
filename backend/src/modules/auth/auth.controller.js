@@ -7,6 +7,7 @@ import { dbStore } from '../../services/storage';
 import { processRegistrationReferral } from '../referrals/referrals.service';
 import { logAudit } from '../../middleware/audit.middleware';
 import { buildApplicantVerificationSummary } from '../documents/documents.controller';
+import { validateRegistrationField } from '../../utils/registrationValidation';
 // Helper to calculate age
 const calculateAge = (dobString) => {
     const birthDate = new Date(dobString);
@@ -176,12 +177,42 @@ export const register = async (req, res) => {
         if (!termsAccepted) {
             return res.status(400).json({ success: false, message: 'You must accept the Terms and Privacy Policy.' });
         }
+
+        // Strict field-specific regex & 18+ DOB validation
+        const fieldChecks = [
+            ['fullName', fullName],
+            ['email', email],
+            ['mobile', mobile, { countryCode: req.body.countryCode || '+91' }],
+            ['dob', dob],
+            ['password', password],
+            ['pincode', personalAddress?.pincode || businessmanProfile?.pincode || entrepreneurProfile?.pincode],
+            ['aadhaar', govIdDetails?.aadhaarNumber],
+            ['pan', govIdDetails?.panNumber || businessmanProfile?.panNumber],
+            ['gst', businessmanProfile?.gstNumber || entrepreneurProfile?.gstNumber],
+            ['website', businessmanProfile?.website || entrepreneurProfile?.website],
+            ['address', personalAddress?.street || businessmanProfile?.address],
+        ];
+        for (const [fName, fVal, fCtx] of fieldChecks) {
+            if (fVal !== undefined && fVal !== null && String(fVal).trim() !== '') {
+                const err = validateRegistrationField(fName, fVal, fCtx || {});
+                if (err) {
+                    return res.status(400).json({ success: false, field: fName, message: err });
+                }
+            } else if (['fullName', 'email', 'mobile', 'dob', 'password'].includes(fName)) {
+                const err = validateRegistrationField(fName, fVal, fCtx || {});
+                if (err) {
+                    return res.status(400).json({ success: false, field: fName, message: err });
+                }
+            }
+        }
+
         // 18+ Age Validation
         const age = calculateAge(dob);
         if (age < config.minAge) {
             return res.status(400).json({
                 success: false,
-                message: `Registration rejected. You must be at least 18 years old to join Business Hub. Current age calculated: ${age} years.`,
+                field: 'dob',
+                message: 'You must be at least 18 years old to register.',
             });
         }
         // Check duplicate email or mobile

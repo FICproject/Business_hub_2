@@ -14,6 +14,7 @@ import {
   Platform,
 } from 'react-native';
 import { api } from './src/services/api';
+import { validateRegistrationField } from './src/utils/registrationValidation';
 import { THEME as SHARED_THEME } from './src/theme';
 import { ScreenName, RouteEntry } from './src/types/navigation';
 import {
@@ -397,13 +398,20 @@ export default function App() {
   };
 
   const handleRegister = async () => {
-    if (!regFullName || !regEmail || !regMobile || !regPassword) {
-      Alert.alert('Required', 'Please fill in all personal information fields.');
-      return;
-    }
-    if (regPassword !== regConfirmPassword) {
-      Alert.alert('Mismatch', 'Passwords do not match.');
-      return;
+    const checks: [string, any, any?][] = [
+      ['fullName', regFullName],
+      ['email', regEmail],
+      ['mobile', regMobile, { countryCode: '+91' }],
+      ['dob', regDob],
+      ['password', regPassword],
+      ['confirmPassword', regConfirmPassword, { password: regPassword }],
+    ];
+    for (const [f, v, ctx] of checks) {
+      const err = validateRegistrationField(f, v, ctx || {});
+      if (err) {
+        Alert.alert('Validation Error', err);
+        return;
+      }
     }
     if (!regTerms) {
       Alert.alert('Terms of Service', 'You must accept the Terms of Service and certify 18+ legal age.');

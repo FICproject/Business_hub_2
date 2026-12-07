@@ -8,6 +8,8 @@ import {
   getApplicationById,
   getMyApplications,
   getBusinessApplications,
+  getMyBusinessJobs,
+  updateBusinessJob,
   updateApplicationStatus,
   updateJobStatus,
   deleteJob,
@@ -24,6 +26,8 @@ const router = Router();
 router.get('/applications/all', authenticateToken, requireRoles('admin'), getAllApplications);
 router.get('/applications/my', authenticateToken, getMyApplications);
 router.get('/applications/business', authenticateToken, getBusinessApplications);
+router.get('/my-business', authenticateToken, getMyBusinessJobs);
+router.put('/:id', authenticateToken, requireRoles('admin', 'businessman', 'entrepreneur'), updateBusinessJob);
 router.get('/applications/:id', authenticateToken, getApplicationById);
 router.put('/applications/:id/status', authenticateToken, updateApplicationStatus);
 

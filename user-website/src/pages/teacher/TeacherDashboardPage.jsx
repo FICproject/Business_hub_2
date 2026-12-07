@@ -1909,13 +1909,53 @@ export const TeacherDashboardPage = () => {
                                 )}
                               </div>
                             ) : (
-                              <textarea
-                                rows={2}
-                                value={ls.textContent || ''}
-                                onChange={(e) => handleLessonChange(chIdx, lsIdx, 'textContent', e.target.value)}
-                                placeholder="Lesson text notes and markdown..."
-                                className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
-                              />
+                              <div className="space-y-2">
+                                {ls.contentType !== 'text' && (
+                                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                    <label className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-[11px] cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                                      <Upload className="w-3.5 h-3.5" />
+                                      Upload PDF / File
+                                      <input
+                                        type="file"
+                                        accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"
+                                        className="hidden"
+                                        onChange={async (e) => {
+                                          const file = e.target.files?.[0];
+                                          if (!file) return;
+                                          try {
+                                            const formData = new FormData();
+                                            formData.append('file', file);
+                                            const res = await apiClient.post('/upload', formData, {
+                                              headers: { 'Content-Type': 'multipart/form-data' },
+                                            });
+                                            const uploadedUrl = res.data?.url || res.data?.fileUrl || res.data?.data?.url;
+                                            if (uploadedUrl) {
+                                              handleLessonChange(chIdx, lsIdx, 'fileUrl', uploadedUrl);
+                                            }
+                                          } catch (err) {
+                                            console.error('Lesson file upload failed:', err);
+                                            alert('File upload failed. You can also paste a file URL.');
+                                          }
+                                        }}
+                                      />
+                                    </label>
+                                    <input
+                                      type="url"
+                                      value={ls.fileUrl || ''}
+                                      onChange={(e) => handleLessonChange(chIdx, lsIdx, 'fileUrl', e.target.value)}
+                                      placeholder="Or paste PDF / Material URL..."
+                                      className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono"
+                                    />
+                                  </div>
+                                )}
+                                <textarea
+                                  rows={2}
+                                  value={ls.textContent || ''}
+                                  onChange={(e) => handleLessonChange(chIdx, lsIdx, 'textContent', e.target.value)}
+                                  placeholder="Lesson text notes and markdown..."
+                                  className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                                />
+                              </div>
                             )}
                           </div>
                         ))}
@@ -1958,7 +1998,7 @@ export const TeacherDashboardPage = () => {
                   onClick={() => handleSaveCourse(true)}
                   className="px-5 py-2 rounded-xl bg-teal-600 text-white font-bold text-xs shadow-md hover:bg-teal-500"
                 >
-                  Submit for Admin Review
+                  Publish Course
                 </button>
               </div>
             </div>

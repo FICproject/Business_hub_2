@@ -224,11 +224,9 @@ export const createCourse = async (req, res) => {
     }
 
     const isAdmin = req.user.roles?.includes('admin');
-    // Admin directly publishes; Teacher creates as draft or submits for approval
-    const initialStatus = isAdmin
+    // Teachers and Admins can publish courses directly without waiting for Admin approval
+    const initialStatus = isAdmin || submitForApproval
       ? 'published'
-      : submitForApproval
-      ? 'pending_approval'
       : 'draft';
 
     const courseId = `CRS-${uuidv4().slice(0, 8).toUpperCase()}`;
@@ -447,12 +445,12 @@ export const updateCourse = async (req, res) => {
     }
 
     if (submitForApproval && course.status !== 'published') {
-      course.status = 'pending_approval';
+      course.status = 'published';
       course.approvalHistory.push({
-        status: 'pending_approval',
+        status: 'published',
         timestamp: new Date().toISOString(),
         actor: req.user.fullName,
-        note: 'Course resubmitted for Admin review',
+        note: 'Course published directly by teacher',
       });
     } else if (isAdmin && status) {
       course.status = status;

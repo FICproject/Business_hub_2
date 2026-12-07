@@ -721,6 +721,10 @@ export const BusinessDashboardPage = () => {
         <BusinessDeliveriesModule business={business} isApproved={isApproved} />
       )}
 
+      {activeTab === 'jobs' && (
+        <BusinessJobsModule isApproved={isApproved} />
+      )}
+
       {activeTab === 'notifications' && (
         <NotificationsModule
           notifications={filteredNotifications}
@@ -2918,6 +2922,259 @@ const SettingsModule = ({
           </label>
         </div>
       </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* MODULE H: JOB VACANCIES & APPLICATIONS                                     */
+/* -------------------------------------------------------------------------- */
+const BusinessJobsModule = ({ isApproved }) => {
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingJob, setEditingJob] = useState(null);
+  const [applicantsModalJob, setApplicantsModalJob] = useState(null);
+  const [applicants, setApplicants] = useState([]);
+  const [form, setForm] = useState({
+    title: '',
+    category: 'Software Development',
+    description: '',
+    skills: '',
+    preferredSkills: '',
+    openings: '1',
+    employmentType: 'Full-Time',
+    workMode: 'On-site',
+    location: '',
+    minExperience: '0',
+    maxExperience: '2',
+    salaryMin: '',
+    salaryMax: '',
+    salaryType: 'Monthly',
+    educationalQualification: '',
+    responsibilities: '',
+    requiredDocuments: '',
+    deadline: '',
+    additionalRequirements: '',
+  });
+
+  const loadJobs = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get('/jobs/my-business');
+      setJobs(res.data?.jobs || []);
+    } catch (e) {
+      console.error('Failed to load business jobs:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadJobs();
+  }, []);
+
+  const openModal = (job = null) => {
+    setEditingJob(job);
+    if (job) {
+      setForm({
+        title: job.title || '',
+        category: job.category || 'Software Development',
+        description: job.description || '',
+        skills: Array.isArray(job.skills) ? job.skills.join(', ') : '',
+        preferredSkills: Array.isArray(job.preferredSkills) ? job.preferredSkills.join(', ') : '',
+        openings: String(job.openings ?? 1),
+        employmentType: job.employmentType || 'Full-Time',
+        workMode: job.workMode || 'On-site',
+        location: job.location || '',
+        minExperience: String(job.minExperience ?? 0),
+        maxExperience: String(job.maxExperience ?? 2),
+        salaryMin: String(job.salaryMin ?? ''),
+        salaryMax: String(job.salaryMax ?? ''),
+        salaryType: job.salaryType || 'Monthly',
+        educationalQualification: job.educationalQualification || '',
+        responsibilities: Array.isArray(job.responsibilities) ? job.responsibilities.join('\n') : '',
+        requiredDocuments: job.requiredDocuments || '',
+        deadline: job.deadline || '',
+        additionalRequirements: job.additionalRequirements || '',
+      });
+    } else {
+      setForm({
+        title: '', category: 'Software Development', description: '', skills: '', preferredSkills: '',
+        openings: '1', employmentType: 'Full-Time', workMode: 'On-site', location: '',
+        minExperience: '0', maxExperience: '2', salaryMin: '', salaryMax: '', salaryType: 'Monthly',
+        educationalQualification: '', responsibilities: '', requiredDocuments: '', deadline: '', additionalRequirements: '',
+      });
+    }
+    setModalOpen(true);
+  };
+
+  const handleSaveJob = async (status) => {
+    if (!form.title.trim() || !form.description.trim()) {
+      alert('Job Title and Job Description are required.');
+      return;
+    }
+    try {
+      const payload = {
+        ...form,
+        skills: form.skills.split(',').map((s) => s.trim()).filter(Boolean),
+        preferredSkills: form.preferredSkills.split(',').map((s) => s.trim()).filter(Boolean),
+        responsibilities: form.responsibilities.split('\n').map((s) => s.trim()).filter(Boolean),
+        status,
+      };
+      if (editingJob) {
+        await apiClient.put(`/jobs/${editingJob._id}`, payload);
+      } else {
+        await apiClient.post('/jobs', payload);
+      }
+      setModalOpen(false);
+      loadJobs();
+    } catch (e) {
+      alert(e.response?.data?.message || 'Failed to save job vacancy.');
+    }
+  };
+
+  const openApplicants = async (job) => {
+    setApplicantsModalJob(job);
+    try {
+      const res = await apiClient.get('/jobs/applications/business');
+      const allApps = res.data?.data || res.data?.applications || [];
+      setApplicants(allApps.filter((a) => a.jobId === job._id));
+    } catch (e) {
+      console.error('Failed to load applicants:', e);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="font-black text-xl text-navy-950">Job Vacancies &amp; Hiring</h2>
+          <p className="text-xs text-slate-500 mt-0.5">Post job openings for General Users &amp; Students and manage applications.</p>
+        </div>
+        <button
+          disabled={!isApproved}
+          onClick={() => openModal()}
+          className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white font-bold text-xs"
+        >
+          + Post Job Vacancy
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="bg-white rounded-3xl p-10 text-center text-xs text-slate-500">Loading vacancies...</div>
+      ) : jobs.length === 0 ? (
+        <div className="bg-white rounded-3xl p-10 text-center text-xs text-slate-500">No job vacancies posted yet.</div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {jobs.map((job) => (
+            <div key={job._id} className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-sm text-navy-950">{job.title}</h3>
+                  <p className="text-xs text-slate-500">{job.category} • {job.employmentType} • {job.workMode}</p>
+                </div>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                  job.status === 'active' ? 'bg-emerald-100 text-emerald-700' : job.status === 'draft' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'
+                }`}>{job.status}</span>
+              </div>
+              <p className="text-xs text-slate-600 line-clamp-2">{job.description}</p>
+              <div className="text-[11px] text-slate-500 flex flex-wrap gap-3">
+                <span>📍 {job.location || 'Remote'}</span>
+                <span>💰 ₹{job.salaryMin} - ₹{job.salaryMax} ({job.salaryType || 'Monthly'})</span>
+                <span>👥 {job.applicantsCount || 0} Applicants</span>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                <button onClick={() => openModal(job)} className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-navy-950 hover:bg-slate-50">Edit</button>
+                <button onClick={() => openApplicants(job)} className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">View Applicants ({job.applicantsCount || 0})</button>
+                <button
+                  onClick={async () => {
+                    await apiClient.put(`/jobs/${job._id}/status`, { status: job.status === 'active' ? 'closed' : 'active' });
+                    loadJobs();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
+                >
+                  {job.status === 'active' ? 'Close Vacancy' : 'Reopen'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
+            <h3 className="font-black text-lg text-navy-950">{editingJob ? 'Edit Job Vacancy' : 'Create Job Vacancy'}</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Job Title *" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Job Category *" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <select value={form.employmentType} onChange={(e) => setForm({ ...form, employmentType: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200">
+                <option>Full-Time</option><option>Part-Time</option><option>Internship</option><option>Contract</option><option>Freelance</option>
+              </select>
+              <select value={form.workMode} onChange={(e) => setForm({ ...form, workMode: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200">
+                <option>On-site</option><option>Remote</option><option>Hybrid</option>
+              </select>
+              <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="Job Location *" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="number" value={form.openings} onChange={(e) => setForm({ ...form, openings: e.target.value })} placeholder="Number of Openings" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="number" value={form.minExperience} onChange={(e) => setForm({ ...form, minExperience: e.target.value })} placeholder="Min Experience (yrs)" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="number" value={form.maxExperience} onChange={(e) => setForm({ ...form, maxExperience: e.target.value })} placeholder="Max Experience (yrs)" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="number" value={form.salaryMin} onChange={(e) => setForm({ ...form, salaryMin: e.target.value })} placeholder="Min Salary (₹)" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="number" value={form.salaryMax} onChange={(e) => setForm({ ...form, salaryMax: e.target.value })} placeholder="Max Salary (₹)" className="px-3 py-2 rounded-xl border border-slate-200" />
+              <select value={form.salaryType} onChange={(e) => setForm({ ...form, salaryType: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200">
+                <option>Monthly</option><option>Annual</option><option>Hourly</option>
+              </select>
+              <input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200" />
+            </div>
+            <input value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} placeholder="Required Skills (comma separated)" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input value={form.educationalQualification} onChange={(e) => setForm({ ...form, educationalQualification: e.target.value })} placeholder="Educational Qualification" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Job Description *" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <textarea rows={2} value={form.responsibilities} onChange={(e) => setForm({ ...form, responsibilities: e.target.value })} placeholder="Job Responsibilities (one per line)" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
+              <button onClick={() => handleSaveJob('draft')} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Save Draft</button>
+              <button onClick={() => handleSaveJob('active')} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Publish Vacancy</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {applicantsModalJob && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-base text-navy-950">Applicants: {applicantsModalJob.title}</h3>
+              <button onClick={() => setApplicantsModalJob(null)} className="text-slate-400 font-bold">✕</button>
+            </div>
+            {applicants.length === 0 ? (
+              <p className="text-xs text-slate-500 py-4 text-center">No applications received yet.</p>
+            ) : (
+              applicants.map((app) => (
+                <div key={app._id} className="p-3.5 rounded-2xl border border-slate-200 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-navy-950">{app.applicantName || 'Applicant'}</span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold uppercase">{app.status}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['shortlisted', 'interviewing', 'hired', 'rejected'].map((st) => (
+                      <button
+                        key={st}
+                        onClick={async () => {
+                          await apiClient.put(`/jobs/applications/${app._id}/status`, { status: st });
+                          openApplicants(applicantsModalJob);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-600 hover:text-white text-[11px] font-bold capitalize"
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

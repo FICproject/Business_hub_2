@@ -63,35 +63,66 @@ export const createJob = async (req, res) => {
       responsibilities,
       requirements,
       skills,
+      preferredSkills,
       experienceLevel,
+      minExperience,
+      maxExperience,
       employmentType,
       location,
       workMode,
       salaryMin,
       salaryMax,
+      salaryType,
+      openings,
+      educationalQualification,
+      requiredDocuments,
+      additionalRequirements,
       deadline,
+      status,
     } = req.body;
+
+    if (!title || !String(title).trim() || !description || !String(description).trim()) {
+      return res.status(400).json({ success: false, message: 'Job Title and Job Description are required.' });
+    }
+    const minSal = Number(salaryMin || 0);
+    const maxSal = Number(salaryMax || 0);
+    if (minSal > 0 && maxSal > 0 && minSal > maxSal) {
+      return res.status(400).json({ success: false, message: 'Minimum salary cannot exceed maximum salary.' });
+    }
+    const minExp = Number(minExperience || 0);
+    const maxExp = Number(maxExperience || 0);
+    if (minExp > 0 && maxExp > 0 && minExp > maxExp) {
+      return res.status(400).json({ success: false, message: 'Minimum experience cannot exceed maximum experience.' });
+    }
 
     const newJob = {
       _id: uuidv4(),
       businessId: business ? business._id : 'admin-system',
       businessName: business ? business.businessName : 'Business Hub Central',
       postedBy: req.user._id,
-      title,
-      description,
+      title: String(title).trim(),
+      description: String(description).trim(),
       category: category || 'Software Development',
       responsibilities: Array.isArray(responsibilities) ? responsibilities : [responsibilities].filter(Boolean),
       requirements: Array.isArray(requirements) ? requirements : [requirements].filter(Boolean),
-      skills: Array.isArray(skills) ? skills : skills ? skills.split(',').map((s) => s.trim()) : [],
+      skills: Array.isArray(skills) ? skills : skills ? String(skills).split(',').map((s) => s.trim()).filter(Boolean) : [],
+      preferredSkills: Array.isArray(preferredSkills) ? preferredSkills : preferredSkills ? String(preferredSkills).split(',').map((s) => s.trim()).filter(Boolean) : [],
       experienceLevel: experienceLevel || 'Mid Level',
+      minExperience: minExp,
+      maxExperience: maxExp,
       employmentType: employmentType || 'full-time',
       location: location || 'Remote',
       workMode: workMode || 'remote',
-      salaryMin: parseFloat(salaryMin || '50000'),
-      salaryMax: parseFloat(salaryMax || '80000'),
+      salaryMin: minSal || 50000,
+      salaryMax: maxSal || 80000,
+      salaryType: salaryType || 'Monthly',
+      openings: Number(openings || 1),
+      educationalQualification: educationalQualification || '',
+      requiredDocuments: requiredDocuments || '',
+      additionalRequirements: additionalRequirements || '',
       currency: 'INR',
       deadline: deadline || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
-      status: 'active',
+      status: status === 'draft' ? 'draft' : 'active',
       applicantsCount: 0,
       createdAt: new Date().toISOString(),
     };
@@ -552,6 +583,57 @@ export const deleteJob = async (req, res) => {
     dbStore.save();
     logAudit(req.user._id, req.user.fullName, 'admin', 'DELETE_JOB', 'Job', id, `Deleted job "${removed?.title}"`);
     return res.json({ success: true, message: 'Job deleted successfully.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getMyBusinessJobs = async (req, res) => {
+  try {
+    const myBizIds = (dbStore.collection.businesses || [])
+      .filter((b) => b.ownerId === req.user._id)
+      .map((b) => b._id);
+    const jobs = (dbStore.collection.jobs || [])
+      .filter((j) => j.postedBy === req.user._id || myBizIds.includes(j.businessId))
+      .map((j) => ({
+        ...j,
+        applicantsCount: (dbStore.collection.jobApplications || []).filter((a) => a.jobId === j._id).length,
+      }));
+    return res.json({ success: true, count: jobs.length, jobs });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateBusinessJob = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const job = (dbStore.collection.jobs || []).find((j) => j._id === id);
+    if (!job) return res.status(404).json({ success: false, message: 'Job not found.' });
+
+    const isAdmin = req.user.roles?.includes('admin');
+    const myBizIds = (dbStore.collection.businesses || [])
+      .filter((b) => b.ownerId === req.user._id)
+      .map((b) => b._id);
+    if (!isAdmin && job.postedBy !== req.user._id && !myBizIds.includes(job.businessId)) {
+      return res.status(403).json({ success: false, message: 'Unauthorized to edit this job vacancy.' });
+    }
+
+    const allowedFields = [
+      'title', 'description', 'category', 'responsibilities', 'requirements', 'skills',
+      'preferredSkills', 'experienceLevel', 'minExperience', 'maxExperience',
+      'employmentType', 'location', 'workMode', 'salaryMin', 'salaryMax', 'salaryType',
+      'openings', 'educationalQualification', 'requiredDocuments', 'additionalRequirements',
+      'deadline', 'status',
+    ];
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        job[key] = req.body[key];
+      }
+    }
+    job.updatedAt = new Date().toISOString();
+    dbStore.save();
+    return res.json({ success: true, message: 'Job vacancy updated.', job });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

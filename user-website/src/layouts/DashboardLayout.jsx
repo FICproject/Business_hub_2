@@ -86,6 +86,10 @@ export const DashboardLayout = () => {
     const studentNav = [
         { label: 'Dashboard', tab: 'overview', icon: LayoutDashboard },
         { label: 'Explore Courses', tab: 'browse', icon: Layers },
+        { label: 'Marketplace', path: '/marketplace', icon: Store },
+        { label: 'My Quotation Requests', path: '/dashboard/user?tab=quotations', icon: FileText },
+        { label: 'My Cart', path: '/dashboard/user?tab=cart', icon: CreditCard },
+        { label: 'My Orders', path: '/dashboard/user?tab=orders', icon: Store },
         { label: 'My Courses', tab: 'courses', icon: GraduationCap },
         { label: 'Study Materials', tab: 'materials', icon: FileText },
         { label: 'Live Classes', tab: 'live-classes', icon: Video },
@@ -106,6 +110,10 @@ export const DashboardLayout = () => {
     // 2. TEACHER NAVIGATION (PRD Section 2)
     const teacherNav = [
         { label: 'Dashboard', tab: 'overview', icon: LayoutDashboard },
+        { label: 'Marketplace', path: '/marketplace', icon: Store },
+        { label: 'My Quotation Requests', path: '/dashboard/user?tab=quotations', icon: FileText },
+        { label: 'My Cart', path: '/dashboard/user?tab=cart', icon: CreditCard },
+        { label: 'My Orders', path: '/dashboard/user?tab=orders', icon: Store },
         { label: 'My Courses', tab: 'courses', icon: GraduationCap },
         { label: 'Study Materials', tab: 'materials', icon: FileText },
         { label: 'Live Classes', tab: 'live-classes', icon: Video },
@@ -130,6 +138,7 @@ export const DashboardLayout = () => {
         { label: 'Delivery Orders', tab: 'deliveries', icon: Truck },
         { label: 'Business Connections', tab: 'connections', icon: UsersIcon },
         { label: 'Products & Services', tab: 'products', icon: Store },
+        { label: 'Job Vacancies', tab: 'jobs', icon: Briefcase },
         { label: 'Notifications', tab: 'notifications', icon: Bell },
         { label: 'Subscription & Billing', path: '/dashboard/subscription', icon: CreditCard },
         { label: 'Referral & Rewards', path: '/dashboard/referrals', icon: Award },
