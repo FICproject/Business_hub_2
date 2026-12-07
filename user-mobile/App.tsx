@@ -123,6 +123,15 @@ export default function App() {
   // --- Global App State ---
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [justSignedIn, setJustSignedIn] = useState(false);
+
+  useEffect(() => {
+    if (!justSignedIn) return;
+    const timer = setTimeout(() => {
+      setJustSignedIn(false);
+      setActiveTab('home');
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [justSignedIn]);
   const [activeRole, setActiveRole] = useState<UserRole>('student');
   const [selectedSwitchRole, setSelectedSwitchRole] = useState<'normal' | 'student' | 'teacher' | 'business'>('student');
   const [activeTab, setActiveTab] = useState<MainTab>('home');
@@ -1299,30 +1308,11 @@ export default function App() {
           <TouchableOpacity
             onPress={() => {
               setJustSignedIn(false);
-              setActiveTab('profile');
-            }}
-            style={styles.welcomeRolePillCard}
-          >
-            <View style={styles.roleIconCircle}>
-              <Text style={{ fontSize: 18 }}>
-                {activeRole === 'business' ? '💼' : activeRole === 'teacher' ? '👨‍🏫' : activeRole === 'normal' ? '👤' : '🎓'}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.welcomeRoleTitle}>{ROLE_DISPLAY_NAMES[activeRole] || 'Student'}</Text>
-              <Text style={styles.welcomeRoleSub}>Active Role</Text>
-            </View>
-            <Text style={styles.chevronText}>›</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => {
-              setJustSignedIn(false);
               setActiveTab('home');
             }}
-            style={[styles.primaryButton, { width: '100%', marginTop: 12 }]}
+            style={[styles.primaryButton, { width: '100%', marginTop: 20 }]}
           >
-            <Text style={styles.primaryButtonText}>Go to Home</Text>
+            <Text style={styles.primaryButtonText}>Continue</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -1440,8 +1430,6 @@ export default function App() {
         {/* ================================================================ */}
         {activeTab === 'home' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
-            <Text style={styles.pageTitleCenter}>My Dashboard</Text>
-
             {/* Soft Lavender Hero Greeting Card */}
             <View style={styles.helloCard}>
               <View style={styles.helloIconBox}>
@@ -1461,12 +1449,6 @@ export default function App() {
                       : 'Explore more opportunities today'}
                 </Text>
               </View>
-              <TouchableOpacity
-                onPress={() => setActiveTab('profile')}
-                style={styles.switchMiniPill}
-              >
-                <Text style={styles.switchMiniPillText}>Switch</Text>
-              </TouchableOpacity>
             </View>
 
             {/* Overview Stats (matching user-website StatCard layout) */}
@@ -2407,46 +2389,6 @@ export default function App() {
               activeRole={activeRole}
               currentUser={currentUser}
             />
-
-            {/* Switch Your Role Card matching Mockup Screen 12 */}
-            <View style={styles.whiteCard}>
-              <Text style={styles.cardSectionTitle}>Switch Your Role</Text>
-              <Text style={styles.roleRadioSub}>Choose a different role to tailor your workspace</Text>
-
-              <View style={styles.roleRadioList}>
-                {ROLE_OPTIONS.map((r) => {
-                  const isSel = selectedSwitchRole === r.key;
-                  return (
-                    <TouchableOpacity
-                      key={r.key}
-                      onPress={() => setSelectedSwitchRole(r.key)}
-                      style={[styles.roleRadioCard, isSel && styles.roleRadioCardActive]}
-                    >
-                      <View style={[styles.roleIconCircle, { backgroundColor: r.tint }]}>
-                        <Text style={{ fontSize: 16 }}>{r.icon}</Text>
-                      </View>
-                      <Text style={[styles.roleRadioTitle, { flex: 1 }, isSel && styles.roleRadioTitleActive]}>
-                        {r.label}
-                      </Text>
-                      <View style={[styles.radioOuter, isSel && styles.radioOuterActive]}>
-                        {isSel && <View style={styles.radioInner} />}
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <TouchableOpacity
-                onPress={() => {
-                  setActiveRole(selectedSwitchRole);
-                  setActiveTab('home');
-                  Alert.alert('Role Switched', `Active workspace switched to ${ROLE_DISPLAY_NAMES[selectedSwitchRole]}.`);
-                }}
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryButtonText}>Switch Role</Text>
-              </TouchableOpacity>
-            </View>
 
             <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
               <Text style={styles.logoutButtonText}>Sign Out of Business Hub</Text>

@@ -33,19 +33,38 @@ class AdminApiClient {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
-    const config: RequestInit = {
-      ...options,
-      headers,
+    const attemptFetch = async (): Promise<any> => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
+      try {
+        const response = await fetch(`${this.baseUrl}${endpoint}`, {
+          ...options,
+          headers,
+          signal: controller.signal,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.message || `Request failed with status ${response.status}`);
+        }
+        return data;
+      } finally {
+        clearTimeout(timeoutId);
+      }
     };
 
     try {
-      const response = await fetch(`${this.baseUrl}${endpoint}`, config);
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || `Request failed with status ${response.status}`);
-      }
-      return data;
+      return await attemptFetch();
     } catch (error: any) {
+      const msg = (error?.message || '').toLowerCase();
+      if (msg.includes('network request failed') || msg.includes('aborted')) {
+        await new Promise((r) => setTimeout(r, 2000));
+        try {
+          return await attemptFetch();
+        } catch (retryError: any) {
+          console.log(`Admin API Retry Error on ${endpoint}:`, retryError.message);
+          throw retryError;
+        }
+      }
       console.log(`Admin API Error on ${endpoint}:`, error.message);
       throw error;
     }
@@ -257,6 +276,36 @@ class AdminApiClient {
     return this.request('/subscriptions/admin/student-policy/override', {
       method: 'POST',
       body: JSON.stringify(data),
+    });
+  }
+
+  // Categories Management
+  getCategories(type?: 'service' | 'material') {
+    const query = type ? `?type=${encodeURIComponent(type)}` : '';
+    return this.request(`/categories${query}`);
+  }
+
+  createCategory(data: { name: string; type: 'service' | 'material'; description?: string; subcategories?: string[] }) {
+    return this.request('/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  deleteCategory(id: string) {
+    return this.request(`/categories/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Marketplace Products
+  getProducts() {
+    return this.request('/marketplace/products');
+  }
+
+  deleteProduct(id: string) {
+    return this.request(`/marketplace/products/${id}`, {
+      method: 'DELETE',
     });
   }
 }

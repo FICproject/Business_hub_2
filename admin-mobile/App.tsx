@@ -38,6 +38,7 @@ export default function App() {
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'student' | 'teacher' | 'businessman' | 'entrepreneur' | 'normal' | 'pending' | 'suspended'>('all');
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearch, setUserSearch] = useState('');
+  const [showUserSearch, setShowUserSearch] = useState(false);
 
   // --- Job Applications ---
   const [jobApplications, setJobApplications] = useState<any[]>([]);
@@ -399,18 +400,57 @@ export default function App() {
       )}
 
       {activeTab !== 'overview' && activeTab !== 'orders' && (
-        <View style={{ backgroundColor: ADMIN_THEME.cardBg, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: ADMIN_THEME.cardBorder }}>
+        <View style={{ backgroundColor: ADMIN_THEME.cardBg, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: ADMIN_THEME.cardBorder, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ color: ADMIN_THEME.textDark, fontSize: 18, fontWeight: '800' }}>
             {activeTab === 'users'
               ? 'User Management'
               : activeTab === 'quotations'
-              ? 'Quotations & Requests'
-              : activeTab === 'jobs'
-              ? 'Job Management'
-              : activeTab === 'education'
-              ? 'Courses & Education'
-              : 'Quick Management'}
+                ? 'Quotations & Requests'
+                : activeTab === 'jobs'
+                  ? 'Job Management'
+                  : activeTab === 'education'
+                    ? 'Courses & Education'
+                    : 'Quick Management'}
           </Text>
+          <TouchableOpacity
+            onPress={() => {
+              if (showUserSearch) setUserSearch('');
+              setShowUserSearch(!showUserSearch);
+            }}
+            style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: showUserSearch ? ADMIN_THEME.accentSoft : ADMIN_THEME.screenBg, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ fontSize: 16 }}>{showUserSearch ? '✕' : '🔍'}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {activeTab !== 'overview' && showUserSearch && (
+        <View style={{ backgroundColor: ADMIN_THEME.cardBg, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: ADMIN_THEME.cardBorder }}>
+          <TextInput
+            value={userSearch}
+            onChangeText={setUserSearch}
+            placeholder={
+              activeTab === 'users'
+                ? 'Search users by name, email, or mobile...'
+                : activeTab === 'quotations'
+                ? 'Search quotations by code, item, or status...'
+                : activeTab === 'orders'
+                ? 'Search orders by ID or status...'
+                : 'Search...'
+            }
+            placeholderTextColor={ADMIN_THEME.textMuted}
+            autoFocus
+            style={{
+              backgroundColor: ADMIN_THEME.screenBg,
+              borderColor: ADMIN_THEME.cardBorder,
+              borderWidth: 1,
+              borderRadius: 12,
+              paddingHorizontal: 14,
+              paddingVertical: 9,
+              color: ADMIN_THEME.textDark,
+              fontSize: 13,
+            }}
+          />
         </View>
       )}
 
@@ -493,25 +533,6 @@ export default function App() {
         {/* TAB 2: USER DIRECTORY & MANAGEMENT */}
         {activeTab === 'users' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
-            {/* Search Bar */}
-            <View style={{ marginBottom: 10 }}>
-              <TextInput
-                value={userSearch}
-                onChangeText={setUserSearch}
-                placeholder="Search by name, email, or mobile..."
-                placeholderTextColor={ADMIN_THEME.textMuted}
-                style={{
-                  backgroundColor: ADMIN_THEME.cardBg,
-                  borderColor: ADMIN_THEME.cardBorder,
-                  borderWidth: 1,
-                  borderRadius: 12,
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
-                  color: ADMIN_THEME.textDark,
-                  fontSize: 13,
-                }}
-              />
-            </View>
 
             {/* Role & Status Filter Chips */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRowDark}>
@@ -571,6 +592,18 @@ export default function App() {
                             <View style={{ flex: 1 }}>
                               <Text style={styles.userNameDark}>{u.fullName}</Text>
                               <Text style={styles.userContactDark}>{u.email} • {u.mobile}</Text>
+                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                                {(u.roles && u.roles.length > 0 ? u.roles : ['normal']).map((r: string) => (
+                                  <View key={r} style={{ backgroundColor: ADMIN_THEME.purpleSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+                                    <Text style={{ color: '#7C3AED', fontSize: 10, fontWeight: '700' }}>{r.toUpperCase()}</Text>
+                                  </View>
+                                ))}
+                                <View style={{ backgroundColor: u.isVerified !== false ? ADMIN_THEME.successSoft : ADMIN_THEME.warningSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+                                  <Text style={{ color: u.isVerified !== false ? ADMIN_THEME.successText : ADMIN_THEME.warningText, fontSize: 10, fontWeight: '700' }}>
+                                    {u.isVerified !== false ? '✓ 18+ Verified' : 'Pending Docs'}
+                                  </Text>
+                                </View>
+                              </View>
                             </View>
                             <View
                               style={[
@@ -599,6 +632,19 @@ export default function App() {
 
                           <View style={[styles.userActionsRowDark, { gap: 8 }]}>
                             <TouchableOpacity
+                              onPress={() =>
+                                Alert.alert(
+                                  `Verification Docs: ${u.fullName || 'User'}`,
+                                  `Status: ${u.isVerified !== false ? '18+ Verified' : 'Pending Verification'}\nRoles: ${(u.roles || ['normal']).join(', ')}\nID / Documents: ${u.documents?.length ? `${u.documents.length} file(s) uploaded` : 'Standard profile verification'}`
+                                )
+                              }
+                              style={[styles.actionBtnSmallDark, { backgroundColor: ADMIN_THEME.purpleSoft }]}
+                            >
+                              <Text style={[styles.actionBtnSmallTextDark, { color: '#7C3AED' }]}>
+                                Documents
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
                               onPress={() => handleToggleUserStatus(u)}
                               style={[
                                 styles.actionBtnSmallDark,
@@ -606,7 +652,7 @@ export default function App() {
                               ]}
                             >
                               <Text style={styles.actionBtnSmallTextDark}>
-                                {u.status === 'active' ? 'Suspend Access' : 'Activate User'}
+                                {u.status === 'active' ? 'Suspend' : 'Activate'}
                               </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
@@ -619,7 +665,7 @@ export default function App() {
                               style={[styles.actionBtnSmallDark, { backgroundColor: ADMIN_THEME.accentSoft }]}
                             >
                               <Text style={[styles.actionBtnSmallTextDark, { color: ADMIN_THEME.accent }]}>
-                                View Details
+                                Details
                               </Text>
                             </TouchableOpacity>
                           </View>
@@ -879,8 +925,14 @@ export default function App() {
                 <TouchableOpacity onPress={loadOrders} style={{ backgroundColor: ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
                   <Text style={{ color: ADMIN_THEME.textDark, fontWeight: '700', fontSize: 12 }}>Refresh</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => setDetailScreen('delivery')} style={{ backgroundColor: ADMIN_THEME.accentSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 }}>
-                  <Text style={{ color: ADMIN_THEME.accent, fontWeight: '700', fontSize: 12 }}>Delivery Hub →</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    if (showUserSearch) setUserSearch('');
+                    setShowUserSearch(!showUserSearch);
+                  }}
+                  style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: showUserSearch ? ADMIN_THEME.accentSoft : ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text style={{ fontSize: 16 }}>{showUserSearch ? '✕' : '🔍'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -958,6 +1010,8 @@ export default function App() {
               { title: 'Business Approvals', sub: 'Approve businesses', icon: '🛡️', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('approvals') },
               { title: 'Service Requests', sub: 'View & manage requests', icon: '📋', bg: ADMIN_THEME.purpleSoft, action: () => setActiveTab('quotations') },
               { title: 'Business Connections', sub: 'Track connections', icon: '🤝', bg: ADMIN_THEME.warningSoft, action: () => setDetailScreen('connections') },
+              { title: 'Categories & Subcategories', sub: 'Service & Material categories', icon: '🗂️', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('categories') },
+              { title: 'Marketplace Products', sub: 'Manage listed products', icon: '🛒', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('marketplace') },
               { title: 'Marketplace & Quotations', sub: 'Manage quotations', icon: '🛍️', bg: ADMIN_THEME.successSoft, action: () => setActiveTab('quotations') },
               { title: 'Orders & Delivery', sub: 'Monitor orders & delivery', icon: '🚚', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('delivery') },
               { title: 'Courses & Education', sub: 'Manage courses', icon: '🎓', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('courses') },

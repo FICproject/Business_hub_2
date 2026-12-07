@@ -10,6 +10,7 @@ import {
   Alert,
   ActivityIndicator,
   Switch,
+  TextInput,
 } from 'react-native';
 import { ADMIN_THEME } from '../theme';
 import { adminApi } from '../services/api';
@@ -27,7 +28,9 @@ export type AdminDetailScreen =
   | 'referrals'
   | 'security-audit'
   | 'settings'
-  | 'support';
+  | 'support'
+  | 'categories'
+  | 'marketplace';
 
 interface Props {
   visible: boolean;
@@ -57,6 +60,13 @@ export const AdminDetailModal: React.FC<Props> = ({
   const [connections, setConnections] = useState<any[]>([]);
   const [deliveries, setDeliveries] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [catTab, setCatTab] = useState<'service' | 'material'>('service');
+  const [catSearch, setCatSearch] = useState('');
+  const [showAddCat, setShowAddCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatSub, setNewCatSub] = useState('');
+  const [products, setProducts] = useState<any[]>([]);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [autoApproveCourses, setAutoApproveCourses] = useState(false);
   const [emailAlerts, setEmailAlerts] = useState(true);
@@ -85,6 +95,16 @@ export const AdminDetailModal: React.FC<Props> = ({
           const res = await adminApi.getAllPayments();
           if (res.success && res.data) {
             setPayments(res.data.payments || (Array.isArray(res.data) ? res.data : []));
+          }
+        } else if (screen === 'categories') {
+          const res = await adminApi.getCategories();
+          if (res.success && res.data) {
+            setCategories(res.data.categories || (Array.isArray(res.data) ? res.data : []));
+          }
+        } else if (screen === 'marketplace') {
+          const res = await adminApi.getProducts();
+          if (res.success && res.data) {
+            setProducts(res.data.products || (Array.isArray(res.data) ? res.data : []));
           }
         }
       } catch {
@@ -140,6 +160,8 @@ export const AdminDetailModal: React.FC<Props> = ({
     'security-audit': 'Security & Audit',
     settings: 'Settings',
     support: 'Need Help? Contact Support',
+    categories: 'Categories & Subcategories',
+    marketplace: 'Marketplace Products',
   };
 
   return (
@@ -360,6 +382,199 @@ export const AdminDetailModal: React.FC<Props> = ({
                   </View>
                 ));
               })()}
+            </>
+          )}
+
+          {screen === 'categories' && (
+            <>
+              <View style={[styles.card, { marginBottom: 12 }]}>
+                <View style={styles.rowBetween}>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: ADMIN_THEME.successText, letterSpacing: 0.6 }}>DATABASE-DRIVEN • DYNAMIC</Text>
+                    <Text style={[styles.cardTitle, { marginTop: 2 }]}>Categories & Subcategories</Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setShowAddCat(!showAddCat)}
+                    style={{ backgroundColor: ADMIN_THEME.accent, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
+                      {showAddCat ? 'Close' : '+ Add New'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {showAddCat && (
+                  <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: ADMIN_THEME.cardBorder }}>
+                    <TextInput
+                      value={newCatName}
+                      onChangeText={setNewCatName}
+                      placeholder="Category Name (e.g. Cloud Services)"
+                      placeholderTextColor={ADMIN_THEME.textMuted}
+                      style={{ backgroundColor: ADMIN_THEME.screenBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: ADMIN_THEME.textDark, fontSize: 13, marginBottom: 8 }}
+                    />
+                    <TextInput
+                      value={newCatSub}
+                      onChangeText={setNewCatSub}
+                      placeholder="Subcategories (comma separated)"
+                      placeholderTextColor={ADMIN_THEME.textMuted}
+                      style={{ backgroundColor: ADMIN_THEME.screenBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: ADMIN_THEME.textDark, fontSize: 13, marginBottom: 10 }}
+                    />
+                    <TouchableOpacity
+                      onPress={async () => {
+                        if (!newCatName.trim()) {
+                          Alert.alert('Validation', 'Please enter a category name');
+                          return;
+                        }
+                        const subs = newCatSub.split(',').map((s) => s.trim()).filter(Boolean);
+                        const res = await adminApi.createCategory({ name: newCatName.trim(), type: catTab, subcategories: subs });
+                        if (res.success) {
+                          setNewCatName('');
+                          setNewCatSub('');
+                          setShowAddCat(false);
+                          const refreshed = await adminApi.getCategories();
+                          if (refreshed.success && refreshed.data) {
+                            setCategories(refreshed.data.categories || (Array.isArray(refreshed.data) ? refreshed.data : []));
+                          }
+                          Alert.alert('Success', 'Category created');
+                        } else {
+                          Alert.alert('Error', res.message || 'Failed to create category');
+                        }
+                      }}
+                      style={{ backgroundColor: ADMIN_THEME.accent, paddingVertical: 10, borderRadius: 10, alignItems: 'center' }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Save {catTab === 'service' ? 'Service' : 'Material'} Category</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.pillRow}>
+                {[
+                  { key: 'service', label: `Service Categories (${categories.filter((c) => (c.type || 'service') === 'service').length})` },
+                  { key: 'material', label: `Material Categories (${categories.filter((c) => c.type === 'material').length})` },
+                ].map((t) => (
+                  <TouchableOpacity
+                    key={t.key}
+                    onPress={() => setCatTab(t.key as any)}
+                    style={[styles.pill, catTab === t.key && styles.pillActive]}
+                  >
+                    <Text style={[styles.pillText, catTab === t.key && styles.pillTextActive]}>{t.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                <TextInput
+                  value={catSearch}
+                  onChangeText={setCatSearch}
+                  placeholder={`Search ${catTab} categories...`}
+                  placeholderTextColor={ADMIN_THEME.textMuted}
+                  style={{ flex: 1, backgroundColor: ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: ADMIN_THEME.textDark, fontSize: 13 }}
+                />
+                <TouchableOpacity
+                  onPress={async () => {
+                    setLoading(true);
+                    const res = await adminApi.getCategories();
+                    if (res.success && res.data) {
+                      setCategories(res.data.categories || (Array.isArray(res.data) ? res.data : []));
+                    }
+                    setLoading(false);
+                  }}
+                  style={{ backgroundColor: ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, justifyContent: 'center' }}
+                >
+                  <Text style={{ color: ADMIN_THEME.accent, fontWeight: '700', fontSize: 12 }}>Refresh</Text>
+                </TouchableOpacity>
+              </View>
+
+              {loading ? (
+                <ActivityIndicator size="large" color={ADMIN_THEME.accent} style={{ marginTop: 24 }} />
+              ) : (() => {
+                const q = catSearch.trim().toLowerCase();
+                const filtered = categories.filter((c) => {
+                  const typeMatch = (c.type || 'service') === catTab;
+                  if (!typeMatch) return false;
+                  if (q && !(c.name || '').toLowerCase().includes(q)) return false;
+                  return true;
+                });
+                if (filtered.length === 0) {
+                  return (
+                    <View style={styles.card}>
+                      <Text style={styles.cardTitle}>No {catTab} categories found</Text>
+                      <Text style={styles.bodyText}>Tap "+ Add New" above to create one.</Text>
+                    </View>
+                  );
+                }
+                return filtered.map((c: any, idx: number) => (
+                  <View key={c._id || idx} style={styles.card}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.cardTitle}>{c.name}</Text>
+                      <View style={[styles.badge, { backgroundColor: c.isActive !== false ? ADMIN_THEME.successSoft : ADMIN_THEME.warningSoft }]}>
+                        <Text style={[styles.badgeText, { color: c.isActive !== false ? ADMIN_THEME.successText : ADMIN_THEME.warningText }]}>
+                          {c.isActive !== false ? 'ACTIVE' : 'INACTIVE'}
+                        </Text>
+                      </View>
+                    </View>
+                    {Array.isArray(c.subcategories) && c.subcategories.length > 0 && (
+                      <Text style={styles.bodyText}>Subcategories: {c.subcategories.join(', ')}</Text>
+                    )}
+                    {c._id && (
+                      <TouchableOpacity
+                        onPress={async () => {
+                          const res = await adminApi.deleteCategory(c._id);
+                          if (res.success) {
+                            setCategories((prev) => prev.filter((item) => item._id !== c._id));
+                          } else {
+                            Alert.alert('Error', res.message || 'Failed to delete');
+                          }
+                        }}
+                        style={{ marginTop: 10, alignSelf: 'flex-start', backgroundColor: '#FEE2E2', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}
+                      >
+                        <Text style={{ color: '#B91C1C', fontWeight: '700', fontSize: 11 }}>Delete</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ));
+              })()}
+            </>
+          )}
+
+          {screen === 'marketplace' && (
+            <>
+              {loading ? (
+                <ActivityIndicator size="large" color={ADMIN_THEME.accent} style={{ marginTop: 24 }} />
+              ) : products.length === 0 ? (
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>No Marketplace Products</Text>
+                  <Text style={styles.bodyText}>Products listed by businesses will appear here.</Text>
+                </View>
+              ) : (
+                products.map((p: any, idx: number) => (
+                  <View key={p._id || idx} style={styles.card}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.cardTitle}>{p.name || p.title}</Text>
+                      <Text style={{ color: ADMIN_THEME.accent, fontWeight: '800', fontSize: 13 }}>
+                        {p.price != null ? `₹${p.price}` : '—'}
+                      </Text>
+                    </View>
+                    <Text style={styles.metaText}>{p.category || 'General'} • Stock: {p.stock ?? 'N/A'}</Text>
+                    {p._id && (
+                      <TouchableOpacity
+                        onPress={async () => {
+                          const res = await adminApi.deleteProduct(p._id);
+                          if (res.success) {
+                            setProducts((prev) => prev.filter((item) => item._id !== p._id));
+                          } else {
+                            Alert.alert('Error', res.message || 'Failed to remove product');
+                          }
+                        }}
+                        style={{ marginTop: 10, alignSelf: 'flex-start', backgroundColor: '#FEE2E2', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}
+                      >
+                        <Text style={{ color: '#B91C1C', fontWeight: '700', fontSize: 11 }}>Remove Product</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ))
+              )}
             </>
           )}
 
