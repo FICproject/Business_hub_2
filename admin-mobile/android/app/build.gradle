@@ -107,6 +107,7 @@ android {
     namespace 'com.businesshub.usersmobile'
     defaultConfig {
         applicationId 'com.businesshub.adminmobile'
+        resValue "integer", "react_native_dev_server_port", "8082"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
