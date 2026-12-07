@@ -63,34 +63,34 @@ export const ReferralsRewardsView = () => {
       </div>
 
       {/* Referral Code & Link Card */}
-      <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-5 space-y-4">
+      <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Your Referral Code</p>
-            <p className="text-2xl font-extrabold text-gray-900 mt-1">{summary?.referralCode || '—'}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">Your Referral Code</p>
+            <p className="text-2xl font-extrabold text-[#0B1E3F] mt-1">{summary?.referralCode || '—'}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => copyText(summary?.referralCode, 'code')}
-              className="px-3 py-2 text-xs font-semibold rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+              className="px-3 py-2 text-xs font-semibold rounded-lg bg-white border border-amber-200 text-[#0B1E3F] hover:bg-amber-50"
             >
               {copied === 'code' ? 'Copied Code!' : 'Copy Code'}
             </button>
             <button
               onClick={() => copyText(summary?.referralLink, 'link')}
-              className="px-3 py-2 text-xs font-semibold rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+              className="px-3 py-2 text-xs font-semibold rounded-lg bg-white border border-amber-200 text-[#0B1E3F] hover:bg-amber-50"
             >
               {copied === 'link' ? 'Copied Link!' : 'Copy Link'}
             </button>
             <button
               onClick={shareReferral}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
+              className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#0B1E3F] text-white hover:bg-[#132B57]"
             >
               Share Referral
             </button>
           </div>
         </div>
-        <div className="text-xs text-gray-600 bg-white rounded-lg px-3 py-2 border border-indigo-100 break-all">
+        <div className="text-xs text-gray-700 bg-white rounded-lg px-3 py-2 border border-amber-100 break-all">
           {summary?.referralLink || '—'}
         </div>
       </div>

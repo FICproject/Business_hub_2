@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  ActivityIndicator,
+  Switch,
 } from 'react-native';
 import { ADMIN_THEME } from '../theme';
+import { adminApi } from '../services/api';
 
 export type AdminDetailScreen =
   | 'connections'
@@ -48,6 +51,78 @@ export const AdminDetailModal: React.FC<Props> = ({
   const [connFilter, setConnFilter] = useState<'all' | 'active' | 'completed'>('all');
   const [delFilter, setDelFilter] = useState<'all' | 'transit' | 'delivered'>('all');
   const [courseFilter, setCourseFilter] = useState<'all' | 'published' | 'draft'>('all');
+
+  const [loading, setLoading] = useState(false);
+  const [businesses, setBusinesses] = useState<any[]>([]);
+  const [connections, setConnections] = useState<any[]>([]);
+  const [deliveries, setDeliveries] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [autoApproveCourses, setAutoApproveCourses] = useState(false);
+  const [emailAlerts, setEmailAlerts] = useState(true);
+
+  useEffect(() => {
+    if (!visible || !screen) return;
+    const loadData = async () => {
+      setLoading(true);
+      try {
+        if (screen === 'approvals') {
+          const res = await adminApi.getBusinesses();
+          if (res.success && res.data) {
+            setBusinesses(res.data.businesses || (Array.isArray(res.data) ? res.data : []));
+          }
+        } else if (screen === 'connections') {
+          const res = await adminApi.getBusinessConnections();
+          if (res.success && res.data) {
+            setConnections(res.data.connections || (Array.isArray(res.data) ? res.data : []));
+          }
+        } else if (screen === 'delivery' || screen === 'order-tracking') {
+          const res = await adminApi.getDeliveriesOverview();
+          if (res.success && res.data) {
+            setDeliveries(res.data.orders || res.data.deliveries || (Array.isArray(res.data) ? res.data : []));
+          }
+        } else if (screen === 'subscriptions') {
+          const res = await adminApi.getAllPayments();
+          if (res.success && res.data) {
+            setPayments(res.data.payments || (Array.isArray(res.data) ? res.data : []));
+          }
+        }
+      } catch {
+        // ignore network errors and keep fallback UI
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [visible, screen]);
+
+  const handleReviewBusiness = async (id: string, status: 'approved' | 'rejected') => {
+    try {
+      const res = await adminApi.reviewBusiness(id, status);
+      if (res.success) {
+        setBusinesses((prev) => prev.map((b) => (b._id === id ? { ...b, status } : b)));
+        Alert.alert('Success', `Business ${status}`);
+      } else {
+        Alert.alert('Error', res.message || 'Failed to update business');
+      }
+    } catch {
+      Alert.alert('Error', 'Network error updating business');
+    }
+  };
+
+  const handleUpdateDelivery = async (orderId: string, deliveryStatus: string) => {
+    try {
+      const res = await adminApi.updateAdminDeliveryStatus(orderId, { deliveryStatus });
+      if (res.success) {
+        setDeliveries((prev) => prev.map((d) => (d._id === orderId ? { ...d, deliveryStatus } : d)));
+        Alert.alert('Updated', `Delivery marked as ${deliveryStatus}`);
+      } else {
+        Alert.alert('Error', res.message || 'Failed to update delivery');
+      }
+    } catch {
+      Alert.alert('Error', 'Network error updating delivery');
+    }
+  };
 
   if (!screen) return null;
 
@@ -241,26 +316,50 @@ export const AdminDetailModal: React.FC<Props> = ({
 
           {screen === 'approvals' && (
             <>
-              {users.filter((u: any) => (u.roles || [u.role]).some((r: string) => ['business', 'businessman', 'entrepreneur'].includes((r || '').toLowerCase()))).length === 0 ? (
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>No Business Accounts Found</Text>
-                  <Text style={styles.bodyText}>Registered business accounts will appear here for approval.</Text>
-                </View>
-              ) : (
-                users
-                  .filter((u: any) => (u.roles || [u.role]).some((r: string) => ['business', 'businessman', 'entrepreneur'].includes((r || '').toLowerCase())))
-                  .map((b: any, idx: number) => (
-                    <View key={b.id || b._id || idx} style={styles.card}>
-                      <View style={styles.rowBetween}>
-                        <Text style={styles.cardTitle}>{b.fullName || b.businessName || b.email}</Text>
-                        <View style={[styles.badge, { backgroundColor: ADMIN_THEME.successSoft }]}>
-                          <Text style={[styles.badgeText, { color: ADMIN_THEME.successText }]}>{b.status || 'Active'}</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.metaText}>{b.email} • {b.mobile || 'No phone'}</Text>
+              {loading ? (
+                <ActivityIndicator size="large" color={ADMIN_THEME.accent} style={{ marginTop: 32 }} />
+              ) : (() => {
+                const list = businesses.length > 0
+                  ? businesses
+                  : users.filter((u: any) => (u.roles || [u.role]).some((r: string) => ['business', 'businessman', 'entrepreneur'].includes((r || '').toLowerCase())));
+                if (list.length === 0) {
+                  return (
+                    <View style={styles.card}>
+                      <Text style={styles.cardTitle}>No Business Accounts Found</Text>
+                      <Text style={styles.bodyText}>Registered business accounts will appear here for approval.</Text>
                     </View>
-                  ))
-              )}
+                  );
+                }
+                return list.map((b: any, idx: number) => (
+                  <View key={b.id || b._id || idx} style={styles.card}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.cardTitle}>{b.businessName || b.fullName || b.email}</Text>
+                      <View style={[styles.badge, { backgroundColor: b.status === 'approved' || b.status === 'active' ? ADMIN_THEME.successSoft : ADMIN_THEME.warningSoft }]}>
+                        <Text style={[styles.badgeText, { color: b.status === 'approved' || b.status === 'active' ? ADMIN_THEME.successText : ADMIN_THEME.warningText }]}>
+                          {(b.status || 'pending').toUpperCase()}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.metaText}>{b.email || b.ownerEmail || 'No email'} • {b.mobile || b.phone || 'No phone'}</Text>
+                    {b._id && (
+                      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                        <TouchableOpacity
+                          onPress={() => handleReviewBusiness(b._id, 'approved')}
+                          style={{ flex: 1, backgroundColor: ADMIN_THEME.successSoft, paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
+                        >
+                          <Text style={{ color: ADMIN_THEME.successText, fontWeight: '700', fontSize: 12 }}>Approve</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => handleReviewBusiness(b._id, 'rejected')}
+                          style={{ flex: 1, backgroundColor: '#FEE2E2', paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
+                        >
+                          <Text style={{ color: '#B91C1C', fontWeight: '700', fontSize: 12 }}>Reject</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+                ));
+              })()}
             </>
           )}
 

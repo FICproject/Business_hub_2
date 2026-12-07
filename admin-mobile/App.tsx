@@ -35,7 +35,7 @@ export default function App() {
 
   // --- Users Directory ---
   const [users, setUsers] = useState<any[]>([]);
-  const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'student' | 'teacher' | 'businessman' | 'entrepreneur' | 'normal'>('all');
+  const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'student' | 'teacher' | 'businessman' | 'entrepreneur' | 'normal' | 'pending' | 'suspended'>('all');
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearch, setUserSearch] = useState('');
 
@@ -60,6 +60,11 @@ export default function App() {
   const [stipendClass, setStipendClass] = useState<any>(null);
   const [customStipendAmount, setCustomStipendAmount] = useState('150');
 
+  // --- Orders & Deliveries ---
+  const [orders, setOrders] = useState<any[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'pending' | 'in_transit' | 'delivered'>('all');
+
   // ---------------------------------------------------------------------------
   // Load Admin Data on Authentication
   // ---------------------------------------------------------------------------
@@ -70,8 +75,23 @@ export default function App() {
       loadJobApplications();
       loadQuotationRequests();
       loadEducationAndPayments();
+      loadOrders();
     }
   }, [adminUser]);
+
+  const loadOrders = async () => {
+    setOrdersLoading(true);
+    try {
+      const res = await adminApi.getDeliveriesOverview();
+      if (res.success && res.data) {
+        setOrders(res.data.orders || res.data.deliveries || (Array.isArray(res.data) ? res.data : []));
+      }
+    } catch {
+      // ignore
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
 
   const loadMetrics = async () => {
     setMetricsLoading(true);
@@ -473,7 +493,27 @@ export default function App() {
         {/* TAB 2: USER DIRECTORY & MANAGEMENT */}
         {activeTab === 'users' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
-            {/* Role Filter Chips */}
+            {/* Search Bar */}
+            <View style={{ marginBottom: 10 }}>
+              <TextInput
+                value={userSearch}
+                onChangeText={setUserSearch}
+                placeholder="Search by name, email, or mobile..."
+                placeholderTextColor={ADMIN_THEME.textMuted}
+                style={{
+                  backgroundColor: ADMIN_THEME.cardBg,
+                  borderColor: ADMIN_THEME.cardBorder,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  color: ADMIN_THEME.textDark,
+                  fontSize: 13,
+                }}
+              />
+            </View>
+
+            {/* Role & Status Filter Chips */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRowDark}>
               {[
                 { key: 'all', label: 'All Users' },
@@ -482,6 +522,8 @@ export default function App() {
                 { key: 'businessman', label: 'Businessmen' },
                 { key: 'entrepreneur', label: 'Entrepreneurs' },
                 { key: 'normal', label: 'General Users' },
+                { key: 'pending', label: 'Pending' },
+                { key: 'suspended', label: 'Blocked / Suspended' },
               ].map((rf) => (
                 <TouchableOpacity
                   key={rf.key}
@@ -497,66 +539,97 @@ export default function App() {
               ))}
             </ScrollView>
 
-            <Text style={styles.listCountHeader}>
-              Showing {users.length} Platform Participants (Admins Excluded)
-            </Text>
+            {(() => {
+              const q = userSearch.trim().toLowerCase();
+              const filteredUsers = users.filter((u) => {
+                if (userRoleFilter === 'pending' && u.status !== 'pending') return false;
+                if (userRoleFilter === 'suspended' && u.status !== 'suspended' && u.status !== 'blocked') return false;
+                if (q) {
+                  const matchName = (u.fullName || '').toLowerCase().includes(q);
+                  const matchEmail = (u.email || '').toLowerCase().includes(q);
+                  const matchMobile = (u.mobile || '').toLowerCase().includes(q);
+                  if (!matchName && !matchEmail && !matchMobile) return false;
+                }
+                return true;
+              });
+              return (
+                <>
+                  <Text style={styles.listCountHeader}>
+                    Showing {filteredUsers.length} Platform Participants (Admins Excluded)
+                  </Text>
 
-            {usersLoading ? (
-              <ActivityIndicator size="large" color="#14B8A6" style={{ marginTop: 40 }} />
-            ) : users.length === 0 ? (
-              <Text style={styles.emptyTextDark}>No users found in this category.</Text>
-            ) : (
-              users.map((u) => {
-                const isStudent = (u.roles || []).includes('student');
-                return (
-                  <View key={u._id} style={styles.userCardDark}>
-                    <View style={styles.userCardTop}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.userNameDark}>{u.fullName}</Text>
-                        <Text style={styles.userContactDark}>{u.email} • {u.mobile}</Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.statusBadgeDark,
-                          u.status === 'active' ? styles.statusActiveDark : styles.statusSuspendedDark,
-                        ]}
-                      >
-                        <Text style={styles.statusBadgeTextDark}>{u.status?.toUpperCase()}</Text>
-                      </View>
-                    </View>
+                  {usersLoading ? (
+                    <ActivityIndicator size="large" color="#14B8A6" style={{ marginTop: 40 }} />
+                  ) : filteredUsers.length === 0 ? (
+                    <Text style={styles.emptyTextDark}>No users found in this category.</Text>
+                  ) : (
+                    filteredUsers.map((u) => {
+                      const isStudent = (u.roles || []).includes('student');
+                      return (
+                        <View key={u._id} style={styles.userCardDark}>
+                          <View style={styles.userCardTop}>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.userNameDark}>{u.fullName}</Text>
+                              <Text style={styles.userContactDark}>{u.email} • {u.mobile}</Text>
+                            </View>
+                            <View
+                              style={[
+                                styles.statusBadgeDark,
+                                u.status === 'active' ? styles.statusActiveDark : styles.statusSuspendedDark,
+                              ]}
+                            >
+                              <Text style={styles.statusBadgeTextDark}>{u.status?.toUpperCase()}</Text>
+                            </View>
+                          </View>
 
-                    {/* Student Course & Year Details */}
-                    {isStudent && (u.studentDetails || u.education) && (
-                      <View style={styles.studentDetailBadgeDark}>
-                        <Text style={styles.studentDetailTextDark}>
-                          🎓 {u.studentDetails?.course || u.education}
-                          {u.studentDetails?.year ? ` (${u.studentDetails.year})` : ''}
-                        </Text>
-                        {u.studentDetails?.institution && (
-                          <Text style={styles.studentInstTextDark}>
-                            🏛️ {u.studentDetails.institution}
-                          </Text>
-                        )}
-                      </View>
-                    )}
+                          {/* Student Course & Year Details */}
+                          {isStudent && (u.studentDetails || u.education) && (
+                            <View style={styles.studentDetailBadgeDark}>
+                              <Text style={styles.studentDetailTextDark}>
+                                🎓 {u.studentDetails?.course || u.education}
+                                {u.studentDetails?.year ? ` (${u.studentDetails.year})` : ''}
+                              </Text>
+                              {u.studentDetails?.institution && (
+                                <Text style={styles.studentInstTextDark}>
+                                  🏛️ {u.studentDetails.institution}
+                                </Text>
+                              )}
+                            </View>
+                          )}
 
-                    <View style={styles.userActionsRowDark}>
-                      <TouchableOpacity
-                        onPress={() => handleToggleUserStatus(u)}
-                        style={[
-                          styles.actionBtnSmallDark,
-                          u.status === 'active' ? styles.btnSuspendDark : styles.btnActivateDark,
-                        ]}
-                      >
-                        <Text style={styles.actionBtnSmallTextDark}>
-                          {u.status === 'active' ? 'Suspend Access' : 'Activate User'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })
-            )}
+                          <View style={[styles.userActionsRowDark, { gap: 8 }]}>
+                            <TouchableOpacity
+                              onPress={() => handleToggleUserStatus(u)}
+                              style={[
+                                styles.actionBtnSmallDark,
+                                u.status === 'active' ? styles.btnSuspendDark : styles.btnActivateDark,
+                              ]}
+                            >
+                              <Text style={styles.actionBtnSmallTextDark}>
+                                {u.status === 'active' ? 'Suspend Access' : 'Activate User'}
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              onPress={() =>
+                                Alert.alert(
+                                  u.fullName || 'User Details',
+                                  `Email: ${u.email || 'N/A'}\nMobile: ${u.mobile || 'N/A'}\nRoles: ${(u.roles || []).join(', ') || 'normal'}\nStatus: ${u.status || 'active'}`
+                                )
+                              }
+                              style={[styles.actionBtnSmallDark, { backgroundColor: ADMIN_THEME.accentSoft }]}
+                            >
+                              <Text style={[styles.actionBtnSmallTextDark, { color: ADMIN_THEME.accent }]}>
+                                View Details
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      );
+                    })
+                  )}
+                </>
+              );
+            })()}
           </ScrollView>
         )}
 
@@ -802,29 +875,78 @@ export default function App() {
           <ScrollView contentContainerStyle={{ padding: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <Text style={{ color: ADMIN_THEME.textDark, fontSize: 18, fontWeight: '800' }}>Orders & Delivery</Text>
-              <TouchableOpacity onPress={() => setDetailScreen('delivery')} style={{ backgroundColor: ADMIN_THEME.accentSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 }}>
-                <Text style={{ color: ADMIN_THEME.accent, fontWeight: '700', fontSize: 12 }}>Delivery Hub →</Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity onPress={loadOrders} style={{ backgroundColor: ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
+                  <Text style={{ color: ADMIN_THEME.textDark, fontWeight: '700', fontSize: 12 }}>Refresh</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setDetailScreen('delivery')} style={{ backgroundColor: ADMIN_THEME.accentSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 }}>
+                  <Text style={{ color: ADMIN_THEME.accent, fontWeight: '700', fontSize: 12 }}>Delivery Hub →</Text>
+                </TouchableOpacity>
+              </View>
             </View>
-            {[
-              { id: 'ORD-1025', status: 'In Transit', date: '2 Dec 2026 • 11:20 AM', amount: '₹54,000' },
-              { id: 'ORD-1024', status: 'Delivered', date: '1 Dec 2026 • 04:15 PM', amount: '₹18,500' },
-            ].map((ord) => (
-              <TouchableOpacity
-                key={ord.id}
-                onPress={() => setDetailScreen('order-tracking')}
-                style={{ backgroundColor: ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, borderRadius: 14, padding: 16, marginBottom: 12 }}
-              >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ color: ADMIN_THEME.textDark, fontSize: 15, fontWeight: '800' }}>Order #{ord.id}</Text>
-                  <View style={{ backgroundColor: ADMIN_THEME.successSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
-                    <Text style={{ color: ADMIN_THEME.successText, fontSize: 11, fontWeight: '700' }}>{ord.status}</Text>
-                  </View>
-                </View>
-                <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 12, marginTop: 4 }}>{ord.date} • {ord.amount}</Text>
-                <Text style={{ color: ADMIN_THEME.accent, fontSize: 13, fontWeight: '700', marginTop: 8 }}>Track Delivery →</Text>
-              </TouchableOpacity>
-            ))}
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+              {[
+                { key: 'all', label: 'All Orders' },
+                { key: 'pending', label: 'Pending' },
+                { key: 'in_transit', label: 'In Transit' },
+                { key: 'delivered', label: 'Delivered' },
+              ].map((f) => (
+                <TouchableOpacity
+                  key={f.key}
+                  onPress={() => setOrderStatusFilter(f.key as any)}
+                  style={[styles.filterChipDark, orderStatusFilter === f.key && styles.filterChipDarkActive]}
+                >
+                  <Text style={[styles.filterChipTextDark, orderStatusFilter === f.key && styles.filterChipTextDarkActive]}>
+                    {f.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {ordersLoading ? (
+              <ActivityIndicator size="large" color={ADMIN_THEME.accent} style={{ marginTop: 32 }} />
+            ) : (() => {
+              const filteredOrders = orders.filter((o) => {
+                if (orderStatusFilter === 'all') return true;
+                const st = (o.deliveryStatus || o.status || '').toLowerCase();
+                if (orderStatusFilter === 'in_transit') return st.includes('transit') || st.includes('shipped') || st.includes('out');
+                return st.includes(orderStatusFilter);
+              });
+              if (filteredOrders.length === 0) {
+                return <Text style={styles.emptyTextDark}>No orders found in this status.</Text>;
+              }
+              return filteredOrders.map((ord, idx) => {
+                const ordId = ord.orderNumber || ord._id?.slice(-6)?.toUpperCase() || `ORD-${idx + 1}`;
+                const statusLabel = ord.deliveryStatus || ord.status || 'Pending';
+                const amount = ord.totalAmount != null ? `₹${ord.totalAmount}` : ord.amount || '—';
+                const dateStr = ord.createdAt ? new Date(ord.createdAt).toLocaleDateString() : ord.date || 'Recent';
+                return (
+                  <TouchableOpacity
+                    key={ord._id || ordId}
+                    onPress={() => setDetailScreen('order-tracking')}
+                    style={{ backgroundColor: ADMIN_THEME.cardBg, borderColor: ADMIN_THEME.cardBorder, borderWidth: 1, borderRadius: 14, padding: 16, marginBottom: 12 }}
+                  >
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Text style={{ color: ADMIN_THEME.textDark, fontSize: 15, fontWeight: '800' }}>Order #{ordId}</Text>
+                      <View style={{ backgroundColor: ADMIN_THEME.successSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+                        <Text style={{ color: ADMIN_THEME.successText, fontSize: 11, fontWeight: '700' }}>{statusLabel}</Text>
+                      </View>
+                    </View>
+                    <Text style={{ color: ADMIN_THEME.textMuted, fontSize: 12, marginTop: 4 }}>{dateStr} • {amount}</Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+                      <Text style={{ color: ADMIN_THEME.accent, fontSize: 13, fontWeight: '700' }}>Track Delivery →</Text>
+                      <TouchableOpacity
+                        onPress={() => setDetailScreen('delivery')}
+                        style={{ backgroundColor: ADMIN_THEME.accentSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}
+                      >
+                        <Text style={{ color: ADMIN_THEME.accent, fontSize: 11, fontWeight: '700' }}>Manage</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                );
+              });
+            })()}
           </ScrollView>
         )}
 
@@ -839,8 +961,8 @@ export default function App() {
               { title: 'Marketplace & Quotations', sub: 'Manage quotations', icon: '🛍️', bg: ADMIN_THEME.successSoft, action: () => setActiveTab('quotations') },
               { title: 'Orders & Delivery', sub: 'Monitor orders & delivery', icon: '🚚', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('delivery') },
               { title: 'Courses & Education', sub: 'Manage courses', icon: '🎓', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('courses') },
-              { title: 'Teachers & Payments', sub: 'Manage teachers & stipends', icon: '👨‍🏫', bg: ADMIN_THEME.accentSoft, action: () => setDetailScreen('teachers-payments') },
-              { title: 'Jobs', sub: 'Review job postings & applications', icon: '💼', bg: ADMIN_THEME.successSoft, action: () => setDetailScreen('jobs') },
+              { title: 'Teachers & Payments', sub: 'Manage teachers & stipends', icon: '👨‍🏫', bg: ADMIN_THEME.accentSoft, action: () => { setEduSubTab('payments'); setActiveTab('education'); } },
+              { title: 'Jobs', sub: 'Review job postings & applications', icon: '💼', bg: ADMIN_THEME.successSoft, action: () => setActiveTab('jobs') },
               { title: 'Subscription & Pricing', sub: 'Manage plans & pricing', icon: '👑', bg: ADMIN_THEME.warningSoft, action: () => setDetailScreen('subscriptions') },
               { title: 'Referrals', sub: 'Referral codes & rewards', icon: '🎁', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('referrals') },
               { title: 'Reports & Analytics', sub: 'View detailed reports', icon: '📊', bg: ADMIN_THEME.purpleSoft, action: () => setDetailScreen('reports') },
