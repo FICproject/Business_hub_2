@@ -28,6 +28,7 @@ import {
 } from './src/screens/PublicScreens';
 import { DashboardModuleModal, DashboardModuleKey } from './src/screens/DashboardModules';
 import { CourseDetailModal, ProfileEditModal, TuitionModal } from './src/screens/CoreFeatureModals';
+import { UserSidebarDrawer } from './src/screens/UserSidebarDrawer';
 
 // --- Design Tokens (Royal Violet & Soft Lavender Theme) ---
 const THEME = {
@@ -227,6 +228,8 @@ export default function App() {
   const [selectedCourse, setSelectedCourse] = useState<any>(null);
   const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [tuitionModalOpen, setTuitionModalOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showMarketSearch, setShowMarketSearch] = useState(false);
 
   // --- Jobs State ---
   const [jobs, setJobs] = useState<any[]>([]);
@@ -851,9 +854,6 @@ export default function App() {
             </TouchableOpacity>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TouchableOpacity onPress={() => navigate('login')} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: THEME.primarySoft }}>
-              <Text style={{ color: THEME.primary, fontWeight: '700', fontSize: 13 }}>Sign In</Text>
-            </TouchableOpacity>
             <TouchableOpacity onPress={() => navigate('register')} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: THEME.primary }}>
               <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Join</Text>
             </TouchableOpacity>
@@ -1404,16 +1404,48 @@ export default function App() {
 
       {/* Crisp Top App Bar */}
       <View style={styles.appHeader}>
-        <TouchableOpacity onPress={() => navigate('landing')} style={styles.headerBrandRow}>
-          <View style={styles.headerLogoBadge}>
-            <Text style={styles.headerLogoText}>B</Text>
-          </View>
-          <Text style={styles.appTitle}>Business Hub</Text>
-        </TouchableOpacity>
+        <View style={styles.headerBrandRow}>
+          <TouchableOpacity onPress={() => setSidebarOpen(true)} style={{ paddingRight: 10, paddingVertical: 4 }}>
+            <Text style={{ fontSize: 22, color: THEME.textDark, fontWeight: '700' }}>☰</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => navigate('landing')} style={styles.headerBrandRow}>
+            <View style={styles.headerLogoBadge}>
+              <Text style={styles.headerLogoText}>B</Text>
+            </View>
+            <Text style={styles.appTitle}>Business Hub</Text>
+          </TouchableOpacity>
+        </View>
+
+      <UserSidebarDrawer
+        visible={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        currentUser={currentUser}
+        activeRole={activeRole}
+        roleDisplayName={ROLE_DISPLAY_NAMES[activeRole] || 'Member'}
+        onSelectTab={(tab) => setActiveTab(tab)}
+        onOpenModule={(key) => setActiveDashboardModule(key)}
+        onOpenTuition={() => setTuitionModalOpen(true)}
+        onOpenProfileEdit={() => setProfileEditOpen(true)}
+        onNavigateScreen={(screen) => navigate(screen as any)}
+        onLogout={handleLogout}
+      />
 
         <View style={styles.headerRight}>
           <TouchableOpacity onPress={() => setActiveTab('profile')} style={styles.roleBadge}>
             <Text style={styles.roleBadgeText}>{ROLE_DISPLAY_NAMES[activeRole] || 'Member'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              if (activeTab !== 'marketplace') {
+                setActiveTab('marketplace');
+                setShowMarketSearch(true);
+              } else {
+                setShowMarketSearch((prev) => !prev);
+              }
+            }}
+            style={styles.cartHeaderBtn}
+          >
+            <Text style={{ fontSize: 17 }}>🔍</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => setCartModalOpen(true)} style={styles.cartHeaderBtn}>
             <Text style={{ fontSize: 18 }}>🛒</Text>
@@ -1666,17 +1698,20 @@ export default function App() {
         {/* ================================================================ */}
         {activeTab === 'marketplace' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
-            {/* Pill Search Bar */}
-            <View style={styles.searchBarPill}>
-              <Text style={styles.searchIcon}>🔍</Text>
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search products..."
-                placeholderTextColor="#9CA3AF"
-                value={marketSearch}
-                onChangeText={setMarketSearch}
-              />
-            </View>
+            {/* Pill Search Bar (toggled from header 🔍 icon) */}
+            {showMarketSearch && (
+              <View style={styles.searchBarPill}>
+                <Text style={styles.searchIcon}>🔍</Text>
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search products..."
+                  placeholderTextColor="#9CA3AF"
+                  value={marketSearch}
+                  onChangeText={setMarketSearch}
+                  autoFocus
+                />
+              </View>
+            )}
 
             {/* Indigo Promo Banner */}
             <View style={styles.promoBanner}>
