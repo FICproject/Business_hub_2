@@ -386,6 +386,19 @@ class ApiClient {
     });
   }
 
+  initiateFinalPayment(orderId: string) {
+    return this.request(`/deliveries/customer/orders/${orderId}/initiate-final-payment`, {
+      method: 'POST',
+    });
+  }
+
+  verifyFinalPayment(orderId: string, data: any) {
+    return this.request(`/deliveries/customer/orders/${orderId}/verify-final-payment`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   // Education Course Update
   updateCourse(courseId: string, data: any) {
     return this.request(`/education/courses/${courseId}`, {

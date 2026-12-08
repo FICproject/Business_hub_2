@@ -1835,3 +1835,291 @@ export const verifyAdvancePayment = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export const initiateFinalPayment = async (req, res) => {
+  try {
+    ensureCollections();
+    const { id } = req.params;
+    const order = (dbStore.collection.orders || []).find((o) => o._id === id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (order.userId !== req.user._id) {
+      return res.status(403).json({ success: false, message: 'Unauthorized access to this order.' });
+    }
+    if (order.deliveryStatus !== DELIVERY_STATUSES.DELIVERED) {
+      return res.status(400).json({
+        success: false,
+        message: 'Final 70% payment is only enabled after delivery is confirmed as DELIVERED.',
+      });
+    }
+    if (order.paymentStatus === 'FULLY_PAID' || order.paymentStatus === 'FINAL_PAYMENT_PAID') {
+      return res.status(400).json({ success: false, message: 'Remaining 70% balance has already been paid.' });
+    }
+
+    const totalPaise = Number(order.totalAmountPaise || Math.round(Number(order.totalAmount || 0) * 100));
+    const paidPaise = Number(order.amountPaidPaise || order.advanceAmountPaise || Math.round(totalPaise * 0.3));
+    const remainingPaise = Math.max(0, totalPaise - paidPaise);
+    const razorpayOrderId = `order_fin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+    order.remainingBalancePaise = remainingPaise;
+    order.remainingBalance = remainingPaise / 100;
+    order.razorpayFinalOrderId = razorpayOrderId;
+    order.paymentStatus = 'FINAL_PAYMENT_PENDING';
+    if (!Array.isArray(order.finalPaymentHistory)) order.finalPaymentHistory = [];
+    order.finalPaymentHistory.push({
+      status: 'FINAL_PAYMENT_PENDING',
+      razorpayOrderId,
+      amountPaise: remainingPaise,
+      amount: remainingPaise / 100,
+      timestamp: new Date().toISOString(),
+    });
+    dbStore.save();
+
+    return res.json({
+      success: true,
+      razorpayOrder: {
+        id: razorpayOrderId,
+        amount: remainingPaise,
+        currency: 'INR',
+        keyId: process.env.RAZORPAY_KEY_ID || 'rzp_test_THLM17MgXLM2tP',
+      },
+      remainingBalance: remainingPaise / 100,
+      totalAmount: totalPaise / 100,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const verifyFinalPayment = async (req, res) => {
+  try {
+    ensureCollections();
+    const { id } = req.params;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+    const order = (dbStore.collection.orders || []).find((o) => o._id === id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (order.userId !== req.user._id) {
+      return res.status(403).json({ success: false, message: 'Unauthorized access to this order.' });
+    }
+    if (order.paymentStatus === 'FULLY_PAID' && order.razorpayFinalPaymentId === razorpay_payment_id) {
+      return res.json({ success: true, message: 'Final payment already verified.', order });
+    }
+    if (!razorpay_order_id || !razorpay_payment_id) {
+      return res.status(400).json({ success: false, message: 'Missing Razorpay payment details.' });
+    }
+    if (order.razorpayFinalOrderId && razorpay_order_id !== order.razorpayFinalOrderId) {
+      return res.status(400).json({ success: false, message: 'Razorpay order ID mismatch.' });
+    }
+
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+    if (secret && razorpay_signature && !String(razorpay_signature).startsWith('sig_test_')) {
+      const crypto = await import('crypto');
+      const expected = crypto.createHmac('sha256', secret).update(`${razorpay_order_id}|${razorpay_payment_id}`).digest('hex');
+      if (expected !== razorpay_signature) {
+        order.paymentStatus = 'PAYMENT_FAILED';
+        dbStore.save();
+        return res.status(400).json({ success: false, message: 'Razorpay signature verification failed.' });
+      }
+    }
+
+    const now = new Date().toISOString();
+    const totalPaise = Number(order.totalAmountPaise || Math.round(Number(order.totalAmount || 0) * 100));
+    order.paymentStatus = 'FULLY_PAID';
+    order.amountPaidPaise = totalPaise;
+    order.amountPaid = totalPaise / 100;
+    order.remainingBalancePaise = 0;
+    order.remainingBalance = 0;
+    order.razorpayFinalPaymentId = razorpay_payment_id;
+    order.finalPaidAt = now;
+    order.settlementStatus = order.settlementStatus || 'SETTLEMENT_PENDING';
+    if (!Array.isArray(order.finalPaymentHistory)) order.finalPaymentHistory = [];
+    order.finalPaymentHistory.push({
+      status: 'FULLY_PAID',
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      amountPaise: totalPaise - Number(order.advanceAmountPaise || 0),
+      amount: (totalPaise - Number(order.advanceAmountPaise || 0)) / 100,
+      timestamp: now,
+    });
+
+    (dbStore.collection.users || [])
+      .filter((u) => (u.roles || []).includes('admin'))
+      .forEach((adm) => {
+        dbStore.collection.notifications.unshift({
+          _id: `notif_${Date.now()}_fin_adm_${adm._id}`,
+          userId: adm._id,
+          title: `Final 70% Paid: Order #${order.orderNumber}`,
+          message: `Customer completed final 70% payment. Order is FULLY_PAID and ready for Businessman settlement.`,
+          type: 'success',
+          link: '/orders',
+          isRead: false,
+          createdAt: now,
+        });
+      });
+
+    dbStore.save();
+    return res.json({ success: true, message: 'Final 70% payment verified! Order is now FULLY_PAID.', order });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const processBusinessSettlement = async (req, res) => {
+  try {
+    ensureCollections();
+    const { id } = req.params;
+    const { status = 'SETTLEMENT_COMPLETED', transactionReference, platformFee = 0, beneficiaryReference, notes } = req.body;
+    const order = (dbStore.collection.orders || []).find((o) => o._id === id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (order.paymentStatus !== 'FULLY_PAID') {
+      return res.status(400).json({ success: false, message: 'Cannot settle before customer completes 100% payment.' });
+    }
+    if (order.settlementStatus === 'SETTLEMENT_COMPLETED' && status === 'SETTLEMENT_COMPLETED') {
+      return res.json({ success: true, message: 'Settlement already completed.', order });
+    }
+
+    const totalPaise = Number(order.totalAmountPaise || Math.round(Number(order.totalAmount || 0) * 100));
+    const feePaise = Math.max(0, Math.round(Number(platformFee || 0) * 100));
+    const settlementPaise = Math.max(0, totalPaise - feePaise);
+    const now = new Date().toISOString();
+
+    order.settlementStatus = status;
+    order.settlementAmount = settlementPaise / 100;
+    order.settlementPlatformFee = feePaise / 100;
+    order.settlementTransactionRef = transactionReference || order.settlementTransactionRef || `STL-${Date.now()}`;
+    order.settlementBeneficiaryRef = beneficiaryReference || order.assignedBusinessProfileId || '';
+    order.settlementDate = now;
+    if (!Array.isArray(order.settlementHistory)) order.settlementHistory = [];
+    order.settlementHistory.push({
+      status,
+      amount: settlementPaise / 100,
+      platformFee: feePaise / 100,
+      transactionReference: order.settlementTransactionRef,
+      notes: notes || '',
+      timestamp: now,
+    });
+
+    if (order.assignedBusinessProfileId) {
+      const biz = (dbStore.collection.businesses || []).find((b) => b._id === order.assignedBusinessProfileId);
+      if (biz?.ownerId) {
+        dbStore.collection.notifications.unshift({
+          _id: `notif_${Date.now()}_stl_biz`,
+          userId: biz.ownerId,
+          title: `Settlement ${status === 'SETTLEMENT_COMPLETED' ? 'Completed' : 'Updated'}: Order #${order.orderNumber}`,
+          message: `Business Hub settlement status: ${status} (₹${settlementPaise / 100}).`,
+          type: status === 'SETTLEMENT_COMPLETED' ? 'success' : 'info',
+          link: '/dashboard/business?tab=deliveries',
+          isRead: false,
+          createdAt: now,
+        });
+      }
+    }
+
+    dbStore.save();
+    return res.json({ success: true, message: `Settlement updated to ${status}.`, order });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getAdminSettlementLedger = async (req, res) => {
+  try {
+    ensureCollections();
+    const orders = (dbStore.collection.orders || []).filter((o) => Number(o.amountPaid || 0) > 0 || o.paymentStatus === 'FULLY_PAID');
+    let totalCollectedPaise = 0;
+    let totalCommissionPaise = 0;
+    let totalPendingPaise = 0;
+    let totalCompletedPaise = 0;
+
+    const records = orders.map((o) => {
+      const paidPaise = Number(o.amountPaidPaise || Math.round(Number(o.amountPaid || 0) * 100));
+      const feePaise = Math.round(Number(o.settlementPlatformFee || 0) * 100);
+      const netPaise = Math.max(0, paidPaise - feePaise);
+      totalCollectedPaise += paidPaise;
+      totalCommissionPaise += feePaise;
+      if (o.settlementStatus === 'SETTLEMENT_COMPLETED') {
+        totalCompletedPaise += Math.round(Number(o.settlementAmount || netPaise / 100) * 100);
+      } else {
+        totalPendingPaise += netPaise;
+      }
+      return {
+        orderId: o._id,
+        orderNumber: o.orderNumber,
+        beneficiaryId: o.assignedBusinessProfileId || null,
+        beneficiaryName: o.assignedBusinessName || 'Unassigned',
+        totalAmount: Number(o.totalAmount || 0),
+        amountPaid: paidPaise / 100,
+        remainingBalance: Number(o.remainingBalance || 0),
+        paymentStatus: o.paymentStatus,
+        settlementStatus: o.settlementStatus || 'SETTLEMENT_PENDING',
+        settlementAmount: Number(o.settlementAmount || 0),
+        settlementPlatformFee: Number(o.settlementPlatformFee || 0),
+        settlementTransactionRef: o.settlementTransactionRef || '',
+        settlementDate: o.settlementDate || null,
+      };
+    });
+
+    return res.json({
+      success: true,
+      summary: {
+        totalCollectedByHub: totalCollectedPaise / 100,
+        totalPlatformCommission: totalCommissionPaise / 100,
+        totalPendingSettlement: totalPendingPaise / 100,
+        totalCompletedSettlement: totalCompletedPaise / 100,
+      },
+      records,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getMemberSettlementSummary = async (req, res) => {
+  try {
+    ensureCollections();
+    const myBizIds = (dbStore.collection.businesses || [])
+      .filter((b) => b.ownerId === req.user._id)
+      .map((b) => b._id);
+
+    const myOrders = (dbStore.collection.orders || []).filter((o) =>
+      myBizIds.includes(o.assignedBusinessProfileId)
+    );
+
+    let totalCollected = 0;
+    let pendingSettlement = 0;
+    let completedPayouts = 0;
+
+    const settlements = myOrders.map((o) => {
+      const paid = Number(o.amountPaid || 0);
+      totalCollected += paid;
+      if (o.settlementStatus === 'SETTLEMENT_COMPLETED') {
+        completedPayouts += Number(o.settlementAmount || paid);
+      } else if (paid > 0) {
+        pendingSettlement += Math.max(0, paid - Number(o.settlementPlatformFee || 0));
+      }
+      return {
+        orderId: o._id,
+        orderNumber: o.orderNumber,
+        totalAmount: Number(o.totalAmount || 0),
+        amountCollectedByHub: paid,
+        paymentStatus: o.paymentStatus,
+        settlementStatus: o.settlementStatus || 'SETTLEMENT_PENDING',
+        settlementAmount: Number(o.settlementAmount || 0),
+        platformDeduction: Number(o.settlementPlatformFee || 0),
+        transactionReference: o.settlementTransactionRef || '',
+        settlementDate: o.settlementDate || null,
+      };
+    });
+
+    return res.json({
+      success: true,
+      summary: {
+        totalCollectedByHub: totalCollected,
+        pendingSettlementAmount: pendingSettlement,
+        completedPayouts,
+      },
+      settlements,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

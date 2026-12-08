@@ -15,6 +15,11 @@ import {
   confirmCustomerDeliveryReceipt,
   initiateAdvancePayment,
   verifyAdvancePayment,
+  initiateFinalPayment,
+  verifyFinalPayment,
+  processBusinessSettlement,
+  getAdminSettlementLedger,
+  getMemberSettlementSummary,
   initiateDeliveryChargePayment,
   verifyDeliveryChargePayment,
 } from './deliveries.controller';
@@ -48,6 +53,11 @@ router.put('/customer/orders/:id/assign', authenticateToken, rejectCustomerDeliv
 router.post('/customer/orders/:id/confirm-receipt', authenticateToken, confirmCustomerDeliveryReceipt);
 router.post('/customer/orders/:id/initiate-advance', authenticateToken, initiateAdvancePayment);
 router.post('/customer/orders/:id/verify-advance', authenticateToken, verifyAdvancePayment);
+router.post('/customer/orders/:id/initiate-final-payment', authenticateToken, initiateFinalPayment);
+router.post('/customer/orders/:id/verify-final-payment', authenticateToken, verifyFinalPayment);
+router.post('/admin/orders/:id/settle', authenticateToken, requireRoles('admin'), processBusinessSettlement);
+router.get('/admin/settlements/ledger', authenticateToken, requireRoles('admin'), getAdminSettlementLedger);
+router.get('/business/settlements', authenticateToken, getMemberSettlementSummary);
 router.post('/customer/orders/:id/pay-delivery-charge', authenticateToken, initiateDeliveryChargePayment);
 router.post('/customer/orders/:id/verify-delivery-charge', authenticateToken, verifyDeliveryChargePayment);
 

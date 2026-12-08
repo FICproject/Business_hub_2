@@ -121,6 +121,8 @@ export const TeacherDashboardPage = () => {
   const [lTime, setLTime] = useState('10:00');
   const [lEndTime, setLEndTime] = useState('11:00');
   const [lTimezone, setLTimezone] = useState('IST (UTC+5:30)');
+  const [lMeetingPlatform, setLMeetingPlatform] = useState('Google Meet');
+  const [lMeetingLink, setLMeetingLink] = useState('');
   const [lCapacity, setLCapacity] = useState(100);
   const [lRelatedCourse, setLRelatedCourse] = useState('');
   const [endingClassId, setEndingClassId] = useState(null);
@@ -396,7 +398,9 @@ export const TeacherDashboardPage = () => {
         timezone: lTimezone,
         durationMinutes,
         courseId: lRelatedCourse || undefined,
-        meetingProvider: 'Jitsi Meet (WebRTC)',
+        meetingPlatform: lMeetingPlatform,
+        meetingLink: lMeetingLink.trim() || undefined,
+        meetingProvider: lMeetingLink.trim() ? lMeetingPlatform : 'Jitsi Meet (WebRTC)',
         maxParticipants: parseInt(lCapacity) || 100,
         isFree: true,
       });
@@ -2074,6 +2078,32 @@ export const TeacherDashboardPage = () => {
                     <option value="GST (UTC+4:00)">GST (UTC+4:00) - Dubai</option>
                     <option value="SGT (UTC+8:00)">SGT (UTC+8:00) - Singapore</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">Meeting Platform</label>
+                  <select
+                    value={lMeetingPlatform}
+                    onChange={(e) => setLMeetingPlatform(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  >
+                    <option value="Google Meet">Google Meet</option>
+                    <option value="Zoom">Zoom</option>
+                    <option value="Microsoft Teams">Microsoft Teams</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">Meeting Link (URL)</label>
+                  <input
+                    type="url"
+                    value={lMeetingLink}
+                    onChange={(e) => setLMeetingLink(e.target.value)}
+                    placeholder="https://meet.google.com/xxx-yyyy-zzz"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
                 </div>
               </div>
 

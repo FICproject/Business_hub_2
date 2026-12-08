@@ -422,22 +422,40 @@ export const Navbar = () => {
                     <p className="text-xs text-slate-500 truncate">{user.email}</p>
                   </div>
 
-                  {user.roles && user.roles.length > 1 && (<div className="px-4 py-2 border-b border-slate-100">
-                      <p className="text-[11px] uppercase font-bold text-slate-400 mb-1.5 tracking-wider">
-                        Switch Active Role
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {user.roles.map((r) => (<button key={r} type="button" onClick={(e) => {
-                            e.stopPropagation();
-                            dispatch(setActiveRole(r));
-                            navigate(getDashboardPath(r));
-                        }} className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize transition-colors ${activeRole === r
-                            ? 'bg-amber-500 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
-                            {r}
-                          </button>))}
+                  {(() => {
+                    const normalizedRoles = Array.from(
+                      new Set((user.roles || []).map((r) => (r === 'businessman' || r === 'entrepreneur' ? 'business' : r)))
+                    );
+                    if (normalizedRoles.length <= 1) return null;
+                    return (
+                      <div className="px-4 py-2 border-b border-slate-100">
+                        <p className="text-[11px] uppercase font-bold text-slate-400 mb-1.5 tracking-wider">
+                          Switch Active Role
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {normalizedRoles.map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const targetRole = r === 'business' ? 'businessman' : r;
+                                dispatch(setActiveRole(targetRole));
+                                navigate(getDashboardPath(targetRole));
+                              }}
+                              className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize transition-colors ${
+                                (r === 'business' ? activeRole === 'businessman' || activeRole === 'entrepreneur' : activeRole === r)
+                                  ? 'bg-amber-500 text-white'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              {r}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>)}
+                    );
+                  })()}
 
                   <div className="py-1">
                     <Link to={getDashboardPath(activeRole || user.roles[0])} className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium">

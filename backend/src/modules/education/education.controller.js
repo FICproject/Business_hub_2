@@ -984,6 +984,8 @@ export const createLiveClass = async (req, res) => {
       studentCapacity = 100,
       registrationDeadline,
       additionalInstructions,
+      meetingPlatform = 'Google Meet',
+      meetingLink,
     } = req.body;
 
     if (!title || !scheduledDate || !startTime) {
@@ -991,6 +993,28 @@ export const createLiveClass = async (req, res) => {
         success: false,
         message: 'Class title, scheduled date, and start time are required.',
       });
+    }
+
+    // Validate external meeting link if provided
+    let validatedMeetingLink = '';
+    if (meetingLink && String(meetingLink).trim()) {
+      const trimmedLink = String(meetingLink).trim();
+      if (!/^https:\/\/.+/.test(trimmedLink)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Meeting link must be a valid https:// URL.',
+        });
+      }
+      if (meetingPlatform === 'Google Meet' && !trimmedLink.includes('meet.google.com')) {
+        return res.status(400).json({ success: false, message: 'Invalid Google Meet URL (must contain meet.google.com).' });
+      }
+      if (meetingPlatform === 'Zoom' && !trimmedLink.includes('zoom.us')) {
+        return res.status(400).json({ success: false, message: 'Invalid Zoom URL (must contain zoom.us).' });
+      }
+      if (meetingPlatform === 'Microsoft Teams' && !trimmedLink.includes('teams.microsoft.com') && !trimmedLink.includes('teams.live.com')) {
+        return res.status(400).json({ success: false, message: 'Invalid Microsoft Teams URL.' });
+      }
+      validatedMeetingLink = trimmedLink;
     }
 
     const timeMatchRegex = /^([01]\d|2[0-3]):([0-5]\d)/;
@@ -1010,14 +1034,16 @@ export const createLiveClass = async (req, res) => {
     // Cryptographically unique Jitsi WebRTC Room Name
     const roomName = `BusinessHub_Class_${classId}_${Math.random().toString(36).substring(2, 8)}`;
 
-    const hostLink = `https://meet.jit.si/${roomName}#userInfo.displayName=${encodeURIComponent(
+    const hostLink = validatedMeetingLink || `https://meet.jit.si/${roomName}#userInfo.displayName=${encodeURIComponent(
       req.user.fullName + ' (Teacher)'
     )}&config.prejoinPageEnabled=false`;
 
-    const participantLink = `https://meet.jit.si/${roomName}#config.prejoinPageEnabled=false`;
+    const participantLink = validatedMeetingLink || `https://meet.jit.si/${roomName}#config.prejoinPageEnabled=false`;
 
     const newClass = {
       _id: classId,
+      meetingPlatform: validatedMeetingLink ? meetingPlatform : 'Jitsi Meet',
+      meetingLink: validatedMeetingLink || participantLink,
       instructorId: req.user._id,
       instructorName: req.user.fullName,
       teacherId: req.user._id,
