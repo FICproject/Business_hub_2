@@ -3,6 +3,7 @@ import {
   authenticateToken,
   requireRoles,
   requireApprovedTeacher,
+  requireApprovedRole,
   requireStudentSubscriptionAccess,
 } from '../../middleware/auth.middleware';
 import {
@@ -49,11 +50,11 @@ const router = Router();
 router.get('/courses', getCourses);
 router.get('/courses/:id', getCourseById);
 router.post('/courses', authenticateToken, requireApprovedTeacher, createCourse);
-router.put('/courses/:id', authenticateToken, updateCourse);
+router.put('/courses/:id', authenticateToken, requireApprovedTeacher, updateCourse);
 router.put('/courses/:id/review', authenticateToken, requireRoles('admin'), adminReviewCourse);
 router.get('/teacher/my-courses', authenticateToken, requireApprovedTeacher, getMyTeacherCourses);
 router.get('/teacher/students', authenticateToken, requireApprovedTeacher, getTeacherStudents);
-router.post('/courses/:courseId/enroll', authenticateToken, requireStudentSubscriptionAccess, enrollCourse);
+router.post('/courses/:courseId/enroll', authenticateToken, requireApprovedRole('student'), requireStudentSubscriptionAccess, enrollCourse);
 router.get('/enrollments/my', authenticateToken, getMyEnrollments);
 router.put('/courses/:courseId/progress', authenticateToken, updateCourseProgress);
 // Live Classes
@@ -71,8 +72,8 @@ router.post('/materials/:id/access', recordMaterialAccess);
 // ============================================================================
 router.get('/live-classes', getLiveClasses);
 router.post('/live-classes', authenticateToken, requireApprovedTeacher, createLiveClass);
-router.post('/live-classes/:id/register', authenticateToken, requireStudentSubscriptionAccess, registerForLiveClass);
-router.post('/live-classes/:id/join', authenticateToken, requireStudentSubscriptionAccess, joinLiveClass);
+router.post('/live-classes/:id/register', authenticateToken, requireApprovedRole('student'), requireStudentSubscriptionAccess, registerForLiveClass);
+router.post('/live-classes/:id/join', authenticateToken, requireApprovedRole('student'), requireStudentSubscriptionAccess, joinLiveClass);
 // Study Materials (Notes)
 router.get('/materials', getStudyMaterials);
 router.post('/materials', authenticateToken, requireApprovedTeacher, uploadStudyMaterial);
@@ -80,8 +81,8 @@ router.post('/materials', authenticateToken, requireApprovedTeacher, uploadStudy
 router.get('/tuitions', getTuitions);
 router.post('/tuitions', authenticateToken, requireApprovedTeacher, createTuition);
 // Teacher Compensation
-router.post('/live-classes/:id/end', authenticateToken, endLiveClass);
-router.get('/live-classes/:id/roster', authenticateToken, getClassRoster);
+router.post('/live-classes/:id/end', authenticateToken, requireApprovedTeacher, endLiveClass);
+router.get('/live-classes/:id/roster', authenticateToken, requireApprovedTeacher, getClassRoster);
 
 // ============================================================================
 // 4. DYNAMIC EDUCATION CATEGORIES
@@ -94,7 +95,7 @@ router.delete('/categories/:id', authenticateToken, requireRoles('admin'), delet
 // ============================================================================
 // 5. TEACHER STIPENDS & COMPENSATION
 // ============================================================================
-router.get('/teacher-payments', authenticateToken, getTeacherPayments);
+router.get('/teacher-payments', authenticateToken, requireApprovedTeacher, getTeacherPayments);
 router.post('/teacher-payments/approve', authenticateToken, requireRoles('admin'), approveTeacherPayment);
 router.put('/teacher-payments/:id/pay', authenticateToken, requireRoles('admin'), markTeacherPaymentPaid);
 // Admin Moderation

@@ -93,10 +93,17 @@ export const requireApprovedTeacher = (req, res, next) => {
         return next();
     }
     if (req.user.roles.includes('teacher')) {
-        if (req.user.status === 'pending' || (req.user.verificationStatus && req.user.verificationStatus !== 'approved')) {
+        const teachingStatus =
+            req.user.teachingApprovalStatus ||
+            req.user.roleApprovals?.teacher ||
+            (req.user.verificationStatus === 'approved' ? 'approved' : 'pending');
+        if (teachingStatus !== 'approved') {
             return res.status(403).json({
                 success: false,
-                message: 'Your teacher application and mandatory documents are currently pending Admin verification and approval.',
+                message: teachingStatus === 'rejected'
+                    ? 'Your teaching application was not approved. You can still access Referral & Rewards.'
+                    : 'Your teaching application is currently pending Admin verification and approval. You can still access Referral & Rewards.',
+                teachingApprovalStatus: teachingStatus,
                 verificationStatus: req.user.verificationStatus || 'pending_approval',
             });
         }
@@ -106,6 +113,49 @@ export const requireApprovedTeacher = (req, res, next) => {
         success: false,
         message: 'Teacher authorization required to publish courses, schedule classes, or upload notes.',
     });
+};
+
+/**
+ * Enforce independent role-based Admin approval on operational endpoints.
+ * Admin users always bypass. Existing legacy users with verificationStatus === 'approved'
+ * and no explicit roleApprovals entry are treated as approved.
+ */
+export const requireApprovedRole = (...allowedRoles) => (req, res, next) => {
+    if (!req.user) {
+        return res.status(401).json({ success: false, message: 'Unauthorized.' });
+    }
+    if (req.user.roles?.includes('admin')) {
+        return next();
+    }
+    const matchingRoles = (req.user.roles || []).filter((r) => allowedRoles.includes(r));
+    if (matchingRoles.length === 0) {
+        return res.status(403).json({
+            success: false,
+            message: 'Access denied for your account role.',
+        });
+    }
+    const isApproved = matchingRoles.some((r) => {
+        if (r === 'teacher') {
+            const ts = req.user.teachingApprovalStatus || req.user.roleApprovals?.teacher;
+            return ts ? ts === 'approved' : req.user.verificationStatus === 'approved';
+        }
+        const rs = req.user.roleApprovals?.[r];
+        return rs ? rs === 'approved' : req.user.verificationStatus === 'approved';
+    });
+    if (!isApproved) {
+        const firstRole = matchingRoles[0];
+        const status = req.user.roleApprovals?.[firstRole] || 'pending';
+        return res.status(403).json({
+            success: false,
+            message: status === 'rejected'
+                ? `Your ${firstRole} application was not approved. Please review Admin remarks.`
+                : status === 'correction_required'
+                ? `Admin requested corrections on your ${firstRole} profile. Please update and resubmit.`
+                : `Your ${firstRole} profile is pending Admin approval. Complete and submit your profile to unlock operational features.`,
+            approvalStatus: status,
+        });
+    }
+    return next();
 };
 
 /**

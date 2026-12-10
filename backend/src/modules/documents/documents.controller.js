@@ -1018,6 +1018,9 @@ export const decideApplicantApplication = async (req, res) => {
 
       const userVerifiableRoles = (user.roles || []).filter((r) => ['teacher', 'businessman', 'entrepreneur'].includes(r));
       const allRolesApproved = userVerifiableRoles.every((r) => user.roleApprovals[r] === 'approved');
+      if (user.roles.includes('teacher') && user.roleApprovals['teacher'] === 'approved') {
+        user.teachingApprovalStatus = 'approved';
+      }
 
       user.status = 'active';
       user.verificationStatus = allRolesApproved ? 'approved' : 'partially_approved';
@@ -1100,6 +1103,9 @@ export const decideApplicantApplication = async (req, res) => {
 
       const userVerifiableRoles = (user.roles || []).filter((r) => ['teacher', 'businessman', 'entrepreneur'].includes(r));
       const allRolesRejected = userVerifiableRoles.every((r) => user.roleApprovals[r] === 'rejected');
+      if (user.roles.includes('teacher') && user.roleApprovals['teacher'] === 'rejected') {
+        user.teachingApprovalStatus = 'rejected';
+      }
 
       if (allRolesRejected) {
         user.verificationStatus = 'rejected';

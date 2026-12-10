@@ -583,7 +583,11 @@ export const TeacherDashboardPage = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* Pending Approval / Verification Alert */}
-      {(user?.status === 'pending' || docChecklist?.summary?.rejectedOrReplacementCount > 0) && activeTab !== 'verification' && (
+      {(() => {
+        const teachingStatus = user?.teachingApprovalStatus || user?.roleApprovals?.teacher || (user?.verificationStatus === 'approved' ? 'approved' : 'pending');
+        const isTeachingPendingOrRejected = teachingStatus !== 'approved';
+        if (!(isTeachingPendingOrRejected || docChecklist?.summary?.rejectedOrReplacementCount > 0) || activeTab === 'verification') return null;
+        return (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -591,21 +595,35 @@ export const TeacherDashboardPage = () => {
               <p className="text-xs font-extrabold text-amber-950">
                 {docChecklist?.summary?.rejectedOrReplacementCount > 0
                   ? 'Action Required: Document Replacement Requested by Admin'
-                  : 'Teacher Profile Under Admin Verification'}
+                  : teachingStatus === 'rejected'
+                  ? 'Teaching Application Not Approved'
+                  : 'Teaching Approval Pending — Referral & Rewards Active'}
               </p>
               <p className="text-xs text-amber-800 mt-0.5">
-                Your profile credentials and KYC documents are under review ({docChecklist?.summary?.verifiedMandatory || 0}/{docChecklist?.summary?.totalMandatory || 0} verified). Publishing privileges unlock once approved.
+                {teachingStatus === 'rejected'
+                  ? 'Your teaching access is currently locked, but you can still refer Students and earn 50 reward points per registration.'
+                  : `Your teaching credentials are under review (${docChecklist?.summary?.verifiedMandatory || 0}/${docChecklist?.summary?.totalMandatory || 0} verified). Teaching features unlock once approved, while Referral & Rewards are already active!`}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => handleTabChange('verification')}
-            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 shadow-xs transition-colors"
-          >
-            Review Verification Docs →
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/dashboard/referrals"
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors"
+            >
+              Referral &amp; Rewards →
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleTabChange('verification')}
+              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-colors"
+            >
+              Review Docs →
+            </button>
+          </div>
         </div>
+        );
+      })()}
       )}
 
       {/* =========================================================================

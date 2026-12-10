@@ -78,6 +78,7 @@ export const LandingPage = () => {
         recurringIntervalMonths: 1,
         currency: 'INR',
     });
+    const [activeQuickService, setActiveQuickService] = useState(null);
     const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
     const [categoriesData, setCategoriesData] = useState(null);
     const [categoriesLoading, setCategoriesLoading] = useState(false);
@@ -225,7 +226,26 @@ export const LandingPage = () => {
         <div className="mt-12 sm:mt-16 bg-white rounded-full p-2.5 sm:p-3 shadow-[0_10px_35px_rgba(0,0,0,0.06)] border border-slate-100">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
             {/* 1. Marketplace */}
-            <Link to="/marketplace" className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group">
+            <button type="button" onClick={() => setActiveQuickService({
+              title: 'Marketplace',
+              subtitle: 'Shop & Buy',
+              description: 'Browse verified products, services, and digital goods from trusted businesses across Business Hub. Compare listings, read reviews, and order with full buyer protection.',
+              stats: [
+                { label: 'Listings', value: '10,000+' },
+                { label: 'Verified Sellers', value: '500+' },
+                { label: 'Buyer Protection', value: '100%' },
+              ],
+              tags: ['Hardware & Tech', 'Software & SaaS', 'Office Essentials', 'Digital Services'],
+              highlights: [
+                'Curated hardware, software, and business essentials from verified vendors',
+                'Secure checkout with real-time order tracking and digital invoices',
+                'Direct messaging with sellers for custom quotes and bulk orders',
+                'Transparent ratings, verified buyer reviews, and easy returns',
+              ],
+              ctaLabel: 'Go to Marketplace',
+              ctaTo: '/marketplace',
+              badgeBg: 'bg-blue-600 text-white',
+            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-1">
                 <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <ShoppingBag className="w-5 h-5"/>
@@ -238,10 +258,29 @@ export const LandingPage = () => {
               <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
                 <ArrowRight className="w-3.5 h-3.5"/>
               </div>
-            </Link>
+            </button>
 
             {/* 2. Business */}
-            <Link to="/dashboard/business" className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group">
+            <button type="button" onClick={() => setActiveQuickService({
+              title: 'Business',
+              subtitle: 'Grow & Sell',
+              description: 'Launch your storefront, list products or services, post job openings, and manage customer orders and hiring in one unified dashboard.',
+              stats: [
+                { label: 'Active Businesses', value: '2,500+' },
+                { label: 'Commission', value: 'Low Fees' },
+                { label: 'Payouts', value: 'Fast & Direct' },
+              ],
+              tags: ['Storefront', 'Job Posting', 'Order Management', 'Analytics'],
+              highlights: [
+                'Create a verified business profile and publish your product or service catalog',
+                'Post job openings, review applicants, and hire skilled talent',
+                'Track sales, customer inquiries, and revenue analytics in real time',
+                'Reach thousands of active buyers and learners across Business Hub',
+              ],
+              ctaLabel: 'Open Business Dashboard',
+              ctaTo: '/dashboard/business',
+              badgeBg: 'bg-[#FFB800] text-slate-950',
+            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-[#FFB800] text-slate-950 flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <Crown className="w-5 h-5"/>
@@ -254,10 +293,29 @@ export const LandingPage = () => {
               <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
                 <ArrowRight className="w-3.5 h-3.5"/>
               </div>
-            </Link>
+            </button>
 
             {/* 3. Student */}
-            <Link to="/education" className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group">
+            <button type="button" onClick={() => setActiveQuickService({
+              title: 'Student',
+              subtitle: 'Free Learning',
+              description: 'Access free courses, live classes, study materials, and career-ready certifications to build practical skills and land your next opportunity.',
+              stats: [
+                { label: 'Free Courses', value: '150+' },
+                { label: 'Students', value: '50K+' },
+                { label: 'Cost', value: '100% Free' },
+              ],
+              tags: ['Video Courses', 'Live Classes', 'Study Notes', 'Certificates'],
+              highlights: [
+                'Self-paced video courses and structured learning paths across top skills',
+                'Join live doubt-clearing sessions and interactive workshops with teachers',
+                'Download study materials, practice quizzes, and earn completion certificates',
+                'Connect your profile with job openings and internships on Business Hub',
+              ],
+              ctaLabel: 'Explore Free Courses',
+              ctaTo: '/education',
+              badgeBg: 'bg-[#0A255C] text-white',
+            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-[#0A255C] text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <GraduationCap className="w-5 h-5"/>
@@ -270,10 +328,29 @@ export const LandingPage = () => {
               <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
                 <ArrowRight className="w-3.5 h-3.5"/>
               </div>
-            </Link>
+            </button>
 
             {/* 4. Teacher */}
-            <Link to="/dashboard/teacher" className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group">
+            <button type="button" onClick={() => setActiveQuickService({
+              title: 'Teacher',
+              subtitle: 'Teach & Live Classes',
+              description: 'Host live classes, publish courses, share study materials, and mentor thousands of eager students on Business Hub.',
+              stats: [
+                { label: 'Educators', value: '300+' },
+                { label: 'Live Sessions', value: 'Daily' },
+                { label: 'Reach', value: '50K+ Learners' },
+              ],
+              tags: ['Live Streaming', 'Course Builder', 'Assignments', 'Student Analytics'],
+              highlights: [
+                'Schedule and run live interactive classes with built-in student Q&A',
+                'Upload recorded video lessons, PDFs, notes, and practice assignments',
+                'Monitor student attendance, progress, and course completion rates',
+                'Build your educator profile and grow your teaching community',
+              ],
+              ctaLabel: 'Open Teacher Dashboard',
+              ctaTo: '/dashboard/teacher',
+              badgeBg: 'bg-purple-600 text-white',
+            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <Users className="w-5 h-5"/>
@@ -286,13 +363,32 @@ export const LandingPage = () => {
               <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
                 <ArrowRight className="w-3.5 h-3.5"/>
               </div>
-            </Link>
+            </button>
 
             {/* 5. All Services */}
-            <button onClick={() => {
-            const elem = document.getElementById('explore-services');
-            elem?.scrollIntoView({ behavior: 'smooth' });
-        }} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group col-span-2 md:col-span-1 text-left">
+            <button type="button" onClick={() => setActiveQuickService({
+              title: 'All Services',
+              subtitle: 'Explore Everything',
+              description: 'Business Hub brings together Marketplace, Business tools, Free Education, Live Teaching, and Job Opportunities in one unified platform.',
+              stats: [
+                { label: 'Core Pillars', value: '5 in 1' },
+                { label: 'Happy Users', value: '50K+' },
+                { label: 'Support', value: '24/7' },
+              ],
+              tags: ['Marketplace', 'Business Hub', 'Free Education', 'Live Teaching', 'Jobs'],
+              highlights: [
+                'Marketplace: Shop & sell verified products, software, and services',
+                'Business: Manage your storefront, orders, and job postings',
+                'Student & Teacher: Free learning, live classes, and certifications',
+                'Careers: Discover job openings and connect directly with employers',
+              ],
+              ctaLabel: 'Browse All Categories',
+              onCta: () => {
+                setActiveQuickService(null);
+                handleOpenCategoriesModal();
+              },
+              badgeBg: 'bg-slate-800 text-white',
+            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group col-span-2 md:col-span-1 text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <Layers className="w-5 h-5"/>
@@ -310,6 +406,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
+      {false && (<>
       {/* =========================================================================
             3. EXPLORE OUR SERVICES SECTION (4 Pastel Cards with 3D Icons)
         ========================================================================== */}
@@ -925,12 +1022,108 @@ export const LandingPage = () => {
             <a href="mailto:support@businesshub.com" className="px-6 py-3.5 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs text-center transition-all shadow-md">
               Email support@businesshub.com
             </a>
-            <Link to="/terms" className="px-6 py-3.5 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs text-center border border-slate-700 transition-all">
-              Read Terms &amp; Policies
-            </Link>
           </div>
         </div>
       </section>
+      </>)}
+
+      {/* Quick Service Details Popup Modal */}
+      {activeQuickService && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A255C]/60 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setActiveQuickService(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-sm ${activeQuickService.badgeBg}`}>
+                  <Sparkles className="w-5 h-5"/>
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-[#0A255C] leading-tight">{activeQuickService.title}</h3>
+                  <p className="text-xs text-slate-500 font-semibold">{activeQuickService.subtitle}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveQuickService(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
+                aria-label="Close popup"
+              >
+                <X className="w-4 h-4"/>
+              </button>
+            </div>
+            <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
+              <p className="text-sm text-slate-600 leading-relaxed font-medium">
+                {activeQuickService.description}
+              </p>
+
+              {activeQuickService.stats && (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {activeQuickService.stats.map((stat) => (
+                    <div key={stat.label} className="rounded-2xl bg-slate-50 border border-slate-100 p-3 text-center">
+                      <div className="text-sm font-black text-[#0A255C]">{stat.value}</div>
+                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeQuickService.tags && (
+                <div className="flex flex-wrap gap-1.5">
+                  {activeQuickService.tags.map((tag) => (
+                    <span key={tag} className="px-3 py-1 rounded-full bg-blue-50 text-[#0A255C] text-[11px] font-bold">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2.5 pt-1">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Key Highlights</h4>
+                <ul className="space-y-2.5">
+                  {activeQuickService.highlights.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-[#0A255C]">
+                      <CheckCircle2 className="w-4 h-4 text-[#FFB800] flex-shrink-0 mt-0.5"/>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveQuickService(null)}
+                className="px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeQuickService.onCta) {
+                    activeQuickService.onCta();
+                  } else if (activeQuickService.ctaTo) {
+                    const target = activeQuickService.ctaTo;
+                    setActiveQuickService(null);
+                    navigate(target);
+                  }
+                }}
+                className="px-5 py-2 rounded-full bg-[#0A255C] hover:bg-[#071B42] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span>{activeQuickService.ctaLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5"/>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Explore All Categories Popup Modal */}
       {categoriesModalOpen && (

@@ -265,10 +265,10 @@ export const register = async (req, res) => {
         // Role approvals tracking for independent review
         const roleApprovals = {};
         userRoles.forEach((r) => {
-            if (VERIFICATION_ROLES.includes(r)) {
-                roleApprovals[r] = 'pending';
-            } else {
+            if (r === 'admin') {
                 roleApprovals[r] = 'approved';
+            } else {
+                roleApprovals[r] = 'pending';
             }
         });
 
@@ -282,6 +282,8 @@ export const register = async (req, res) => {
         const effectiveStudentDetails = studentDetails || effectiveContext.studentDetails || null;
         const effectiveEducation = education || (effectiveStudentDetails?.course ? `${effectiveStudentDetails.course} (${effectiveStudentDetails.year || ''})${effectiveStudentDetails.institution ? ` • ${effectiveStudentDetails.institution}` : ''}` : null);
 
+        const needsBusinessVerification = userRoles.some((r) => ['businessman', 'entrepreneur'].includes(r));
+        const isTeacher = userRoles.includes('teacher');
         const newUser = {
             _id: uuidv4(),
             fullName,
@@ -294,8 +296,10 @@ export const register = async (req, res) => {
             avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(fullName)}`,
             isEmailVerified: false,
             isMobileVerified: false,
-            status: needsDocVerification ? 'pending' : 'active',
-            verificationStatus: needsDocVerification ? 'pending_approval' : 'approved',
+            status: 'active',
+            verificationStatus: needsDocVerification ? 'pending_approval' : 'pending_approval',
+            profileCompletionStatus: 'incomplete',
+            ...(isTeacher ? { teachingApprovalStatus: 'pending' } : {}),
             personalAddress: personalAddress || effectiveContext.personalAddress || null,
             govIdDetails: govIdDetails || effectiveContext.govIdDetails || null,
             studentDetails: effectiveStudentDetails,

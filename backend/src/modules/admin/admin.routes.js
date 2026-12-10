@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getDashboardMetrics, getAuditLogs, getPlatformSettings, updatePlatformSettings, } from './admin.controller';
+import { getDashboardMetrics, getAuditLogs, getPlatformSettings, updatePlatformSettings, getAdminTeachers, updateTeacherTeachingApproval, updateUserRoleApproval } from './admin.controller';
 import { authenticateToken, requireRoles } from '../../middleware/auth.middleware';
 const router = Router();
 router.use(authenticateToken, requireRoles('admin'));
@@ -7,6 +7,9 @@ router.get('/metrics', getDashboardMetrics);
 router.get('/audit-logs', getAuditLogs);
 router.get('/settings', getPlatformSettings);
 router.put('/settings', updatePlatformSettings);
+router.get('/teachers', getAdminTeachers);
+router.patch('/teachers/:id/teaching-approval', updateTeacherTeachingApproval);
+router.patch('/users/:id/role-approval', updateUserRoleApproval);
 import {
   adminGetReferrals,
   adminGetReferralsSummary,
