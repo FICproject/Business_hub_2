@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ApprovalStatusBanner from '../../components/common/ApprovalStatusBanner';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { ShoppingBag, Store, GraduationCap, Briefcase, Share2, ArrowRight, Bookmark, Sparkles, } from 'lucide-react';
@@ -64,6 +65,7 @@ export const NormalUserDashboardPage = () => {
         });
     }, []);
     return (<div className="space-y-6 max-w-7xl mx-auto">
+      <ApprovalStatusBanner user={user} role="user" />
       {/* =========================================================================
             OVERVIEW DASHBOARD
         ========================================================================= */}

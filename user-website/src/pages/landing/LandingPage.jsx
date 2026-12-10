@@ -223,8 +223,8 @@ export const LandingPage = () => {
         {/* =========================================================================
             2. QUICK CATEGORY NAVIGATION RIBBON BAR (Clean White Pill Container)
         ========================================================================== */}
-        <div className="mt-12 sm:mt-16 bg-white rounded-full p-2.5 sm:p-3 shadow-[0_10px_35px_rgba(0,0,0,0.06)] border border-slate-100">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+        <div className="mt-8 sm:mt-16 bg-white rounded-3xl md:rounded-full p-3 shadow-[0_10px_35px_rgba(0,0,0,0.06)] border border-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 md:divide-x divide-slate-100">
             {/* 1. Marketplace */}
             <button type="button" onClick={() => setActiveQuickService({
               title: 'Marketplace',
@@ -255,9 +255,7 @@ export const LandingPage = () => {
                   <p className="text-[11px] text-slate-500 font-medium">Shop & Buy</p>
                 </div>
               </div>
-              <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
-                <ArrowRight className="w-3.5 h-3.5"/>
-              </div>
+
             </button>
 
             {/* 2. Business */}
@@ -290,9 +288,7 @@ export const LandingPage = () => {
                   <p className="text-[11px] text-slate-500 font-medium">Grow & Sell</p>
                 </div>
               </div>
-              <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
-                <ArrowRight className="w-3.5 h-3.5"/>
-              </div>
+
             </button>
 
             {/* 3. Student */}
@@ -325,9 +321,7 @@ export const LandingPage = () => {
                   <p className="text-[11px] text-slate-500 font-medium">Free Learning</p>
                 </div>
               </div>
-              <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
-                <ArrowRight className="w-3.5 h-3.5"/>
-              </div>
+
             </button>
 
             {/* 4. Teacher */}
@@ -360,9 +354,7 @@ export const LandingPage = () => {
                   <p className="text-[11px] text-slate-500 font-medium">Teach & Live Classes</p>
                 </div>
               </div>
-              <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
-                <ArrowRight className="w-3.5 h-3.5"/>
-              </div>
+
             </button>
 
             {/* 5. All Services */}
@@ -388,7 +380,7 @@ export const LandingPage = () => {
                 handleOpenCategoriesModal();
               },
               badgeBg: 'bg-slate-800 text-white',
-            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group col-span-2 md:col-span-1 text-left cursor-pointer">
+            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-2xl md:rounded-full hover:bg-slate-50 transition-colors group sm:col-span-2 md:col-span-1 text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <Layers className="w-5 h-5"/>
@@ -398,11 +390,20 @@ export const LandingPage = () => {
                   <p className="text-[11px] text-slate-500 font-medium">Explore Everything</p>
                 </div>
               </div>
-              <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-[#0A255C] group-hover:text-white transition-colors mr-1">
-                <ArrowRight className="w-3.5 h-3.5"/>
-              </div>
+
             </button>
           </div>
+        </div>
+
+        {/* Register Here CTA */}
+        <div className="mt-8 flex justify-center">
+          <Link
+            to="/register"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#0A255C] hover:bg-[#071B42] text-white text-sm font-extrabold shadow-lg shadow-[#0A255C]/20 transition-all hover:scale-[1.02]"
+          >
+            <span>Register Here</span>
+            <ArrowRight className="w-4 h-4"/>
+          </Link>
         </div>
       </section>
 
@@ -1030,7 +1031,7 @@ export const LandingPage = () => {
       {/* Quick Service Details Popup Modal */}
       {activeQuickService && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A255C]/60 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A255C]/30 backdrop-blur-[2px] animate-in fade-in"
           onClick={() => setActiveQuickService(null)}
           role="dialog"
           aria-modal="true"

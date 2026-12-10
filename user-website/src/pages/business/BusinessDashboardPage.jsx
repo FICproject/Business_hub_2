@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import ApprovalStatusBanner from '../../components/common/ApprovalStatusBanner';
 import { useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
@@ -556,6 +557,7 @@ export const BusinessDashboardPage = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      <ApprovalStatusBanner user={user} role={user?.roles?.includes('entrepreneur') ? 'entrepreneur' : 'businessman'} verifyPath="/dashboard/business?tab=verification" />
       {/* 1. TOP HEADER */}
       <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

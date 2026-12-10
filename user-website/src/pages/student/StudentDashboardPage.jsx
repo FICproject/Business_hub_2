@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ApprovalStatusBanner from '../../components/common/ApprovalStatusBanner';
 import { useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
@@ -310,6 +311,7 @@ export const StudentDashboardPage = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      <ApprovalStatusBanner user={user} role="student" />
       {/* =========================================================================
           MODULE 1: STUDENT DASHBOARD OVERVIEW (PRD Section 6.1)
       ========================================================================= */}
