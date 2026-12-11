@@ -144,7 +144,7 @@ export const LandingPage = () => {
     {/* =========================================================================
             1. HERO SECTION (Balanced Equal 50/50 Layout - Pure White Background)
         ========================================================================== */}
-    <section className="relative pt-6 sm:pt-10 pb-8 sm:pb-12 px-4 sm:px-6 lg:px-12 max-w-[1320px] mx-auto overflow-visible bg-white">
+    <section className="relative pt-2 sm:pt-6 pb-8 sm:pb-12 px-4 sm:px-6 lg:px-12 max-w-[1320px] mx-auto overflow-visible bg-white">
       {/* Equal 50 / 50 Grid with Centered Vertical Alignment */}
       <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
         {/* Mobile-only blurred background image behind hero content */}
@@ -168,7 +168,7 @@ export const LandingPage = () => {
         </div>
 
         {/* Left Column: Heading, Subheading, CTAs & Social Proof */}
-        <div className="space-y-5 lg:space-y-6 z-10 flex flex-col justify-center lg:min-h-[460px]">
+        <div className="space-y-5 lg:space-y-6 z-10 flex flex-col justify-center items-center text-center lg:items-start lg:text-left lg:min-h-[460px]">
           {/* Pill Badge */}
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFF8E7] border border-[#FDE68A] text-[#92400E] text-xs font-bold tracking-wide shadow-sm w-fit">
             <Star className="w-3.5 h-3.5 fill-[#FFB800] text-[#FFB800]" />
@@ -176,14 +176,14 @@ export const LandingPage = () => {
           </div>
 
           {/* Main Headline */}
-          <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-black text-[#0A255C] tracking-tight leading-[1.08]">
+          <h1 className="text-[44px] sm:text-5xl lg:text-[58px] font-black text-[#0A255C] tracking-tight leading-[1.08]">
             Your Complete <br />
             <span className="text-[#D97706]">Business</span>{' '}
             <span className="text-[#0A255C]">Hub</span>
           </h1>
 
           {/* Subheading */}
-          <p className="text-base sm:text-lg text-slate-600 font-medium max-w-lg leading-relaxed">
+          <p className="text-lg sm:text-xl text-slate-600 font-medium max-w-lg leading-relaxed">
             Shop, Learn, Find Jobs and Grow Your Career <br className="hidden sm:inline" />
             — All in One Platform
           </p>
@@ -206,7 +206,7 @@ export const LandingPage = () => {
           </div>
 
           {/* Social Proof Row */}
-          <div className="flex items-center gap-3.5 pt-2">
+          <div className="flex items-center justify-center lg:justify-start gap-3.5 pt-2">
             <div className="flex -space-x-2.5 overflow-hidden">
               <img className="inline-block h-9 w-9 rounded-full ring-2 ring-white object-cover shadow-sm" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="User 1" />
               <img className="inline-block h-9 w-9 rounded-full ring-2 ring-white object-cover shadow-sm" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt="User 2" />
@@ -244,7 +244,7 @@ export const LandingPage = () => {
             2. QUICK CATEGORY NAVIGATION RIBBON BAR (Clean White Pill Container)
         ========================================================================== */}
       <div className="mt-8 sm:mt-16 md:bg-white md:rounded-full md:p-3 md:shadow-[0_10px_35px_rgba(0,0,0,0.06)] md:border md:border-slate-100">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 md:gap-2 md:divide-x divide-slate-100">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-2 md:divide-x divide-slate-100">
           {/* 1. Marketplace */}
           <button type="button" onClick={() => setActiveQuickService({
             title: 'Marketplace',
@@ -400,7 +400,7 @@ export const LandingPage = () => {
               handleOpenCategoriesModal();
             },
             badgeBg: 'bg-slate-800 text-white',
-          })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-2xl md:rounded-full hover:bg-slate-50 transition-colors group sm:col-span-2 md:col-span-1 text-left cursor-pointer">
+          })} className="flex items-center justify-between bg-white md:bg-transparent rounded-2xl md:rounded-full p-3.5 md:p-2.5 lg:p-3 shadow-[0_6px_20px_rgba(0,0,0,0.05)] md:shadow-none border border-slate-100 md:border-0 hover:bg-slate-50 transition-colors group col-span-2 md:col-span-1 justify-self-center w-[calc(50%-6px)] md:w-full text-left cursor-pointer">
             <div className="flex items-center gap-3 pl-2 sm:pl-3">
               <div className="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                 <Layers className="w-5 h-5" />
@@ -1201,8 +1201,8 @@ export const LandingPage = () => {
                   type="button"
                   onClick={() => setActiveCategoryTab(tab.key)}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${isActive
-                      ? 'bg-[#0A255C] text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-[#0A255C]'
+                    ? 'bg-[#0A255C] text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-[#0A255C]'
                     }`}
                 >
                   <TabIcon className="w-3.5 h-3.5" />

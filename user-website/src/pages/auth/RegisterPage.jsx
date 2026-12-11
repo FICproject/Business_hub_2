@@ -102,6 +102,9 @@ export const RegisterPage = () => {
 
   // Role Selection (student, teacher, business, normal)
   const [selectedRole, setSelectedRole] = useState(defaultRole);
+  const selectedRoles = [selectedRole];
+  const setSelectedRoles = (roles) => setSelectedRole(Array.isArray(roles) && roles.length > 0 ? roles[0] : defaultRole);
+  const [referralCode, setReferralCode] = useState('');
 
   // Common Personal Information
   const [fullName, setFullName] = useState('');
@@ -661,26 +664,17 @@ export const RegisterPage = () => {
               <label className="block text-xs font-extrabold text-[#0A255C] uppercase tracking-wider">
                 Select Role *
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {basicRoles.map((r) => {
-                  const active = selectedRoles.includes(r.id);
-                  return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setSelectedRoles([r.id])}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                        active
-                          ? 'border-[#0A255C] bg-blue-50/70 ring-2 ring-[#0A255C]/20'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div className="text-xs font-extrabold text-[#0A255C]">{r.label}</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">{r.desc}</div>
-                    </button>
-                  );
-                })}
-              </div>
+              <select
+                value={selectedRoles[0] || ''}
+                onChange={(e) => setSelectedRoles([e.target.value])}
+                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#0A255C] focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C] cursor-pointer"
+              >
+                {basicRoles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label} — {r.desc}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -919,26 +913,17 @@ export const RegisterPage = () => {
               <label className="block text-xs font-extrabold text-[#0A255C] uppercase tracking-wider">
                 Select Role *
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {basicRoles.map((r) => {
-                  const active = selectedRoles.includes(r.id);
-                  return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setSelectedRoles([r.id])}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                        active
-                          ? 'border-[#0A255C] bg-blue-50/70 ring-2 ring-[#0A255C]/20'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div className="text-xs font-extrabold text-[#0A255C]">{r.label}</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">{r.desc}</div>
-                    </button>
-                  );
-                })}
-              </div>
+              <select
+                value={selectedRoles[0] || ''}
+                onChange={(e) => setSelectedRoles([e.target.value])}
+                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#0A255C] focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C] cursor-pointer"
+              >
+                {basicRoles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label} — {r.desc}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

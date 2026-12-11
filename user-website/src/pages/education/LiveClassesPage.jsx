@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { Video, Mic, MicOff, VideoOff, Share2, Users, MessageSquare, Send, X, PhoneOff, Calendar, Clock, Sparkles, Link as LinkIcon, Copy, ExternalLink, Check, } from 'lucide-react';
+import { Video, Mic, MicOff, VideoOff, Share2, Users, MessageSquare, Send, X, PhoneOff, Calendar, Clock, Sparkles, Link as LinkIcon, Copy, ExternalLink, Check, Search, PlayCircle, User } from 'lucide-react';
 import { educationApi } from '../../services/api';
 export const LiveClassesPage = () => {
     const [classes, setClasses] = useState([]);
@@ -16,6 +16,9 @@ export const LiveClassesPage = () => {
     ]);
     const [messageInput, setMessageInput] = useState('');
     const [copiedId, setCopiedId] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedTeacher, setSelectedTeacher] = useState('all');
+    const [activeTab, setActiveTab] = useState('upcoming');
     const { user, isAuthenticated } = useSelector((state) => state.auth);
     const navigate = useNavigate();
 
@@ -82,10 +85,92 @@ export const LiveClassesPage = () => {
         </p>
       </div>
 
+      {/* Filter Bar: Search by Class / Teacher, Teacher Dropdown & Live/Recorded Tabs */}
+      {(() => {
+        const getTeacherName = (cls) =>
+          cls.teacherName || cls.instructorName || cls.teacher?.fullName || cls.instructor?.fullName || 'Instructor';
+        const teacherNames = Array.from(new Set(classes.map(getTeacherName))).filter(Boolean);
+
+        return (
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('upcoming')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === 'upcoming'
+                    ? 'bg-navy-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Live & Upcoming
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('recorded')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  activeTab === 'recorded'
+                    ? 'bg-navy-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <PlayCircle className="w-3.5 h-3.5" />
+                Missed / Recorded Classes
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search class, subject, or teacher..."
+                  className="w-full sm:w-64 pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-navy-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                />
+              </div>
+
+              <select
+                value={selectedTeacher}
+                onChange={(e) => setSelectedTeacher(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-navy-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 cursor-pointer"
+              >
+                <option value="all">All Teachers</option>
+                {teacherNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        );
+      })()}
+
       {loading ? (<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[1, 2].map((n) => (<div key={n} className="h-64 bg-slate-100 rounded-3xl animate-pulse"></div>))}
         </div>) : (<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {classes.map((cls) => (<div key={cls._id} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-6">
+          {classes
+            .filter((cls) => {
+              const isEnded = cls.status === 'completed' || cls.status === 'ended' || cls.status === 'cancelled';
+              if (activeTab === 'upcoming' && isEnded) return false;
+              if (activeTab === 'recorded' && !isEnded) return false;
+
+              const teacherName =
+                cls.teacherName || cls.instructorName || cls.teacher?.fullName || cls.instructor?.fullName || 'Instructor';
+              if (selectedTeacher !== 'all' && teacherName !== selectedTeacher) return false;
+
+              if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                const matchesTitle = (cls.title || '').toLowerCase().includes(q);
+                const matchesSubject = (cls.subject || '').toLowerCase().includes(q);
+                const matchesTeacher = teacherName.toLowerCase().includes(q);
+                if (!matchesTitle && !matchesSubject && !matchesTeacher) return false;
+              }
+              return true;
+            })
+            .map((cls) => (<div key={cls._id} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-teal-600 uppercase bg-teal-50 px-3 py-1 rounded-md">
@@ -127,10 +212,23 @@ export const LiveClassesPage = () => {
                   const isLive = cls.status === 'live';
 
                   if (isEnded) {
+                    const recUrl = cls.recordingUrl || cls.recordingLink || cls.videoUrl;
                     return (
-                      <div className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 text-xs font-semibold flex items-center justify-between">
-                        <span>Session has concluded and is no longer joinable.</span>
-                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Concluded</span>
+                      <div className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold flex items-center justify-between gap-2">
+                        <span>{recUrl ? 'Recording available for this session.' : 'Session has concluded and is no longer joinable.'}</span>
+                        {recUrl ? (
+                          <a
+                            href={recUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-900 text-white text-[11px] font-bold hover:bg-navy-800 transition-colors shrink-0"
+                          >
+                            <PlayCircle className="w-3.5 h-3.5" />
+                            Watch Recording
+                          </a>
+                        ) : (
+                          <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Concluded</span>
+                        )}
                       </div>
                     );
                   }
