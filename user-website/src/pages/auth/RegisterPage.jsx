@@ -105,6 +105,7 @@ export const RegisterPage = () => {
   const selectedRoles = [selectedRole];
   const setSelectedRoles = (roles) => setSelectedRole(Array.isArray(roles) && roles.length > 0 ? roles[0] : defaultRole);
   const [referralCode, setReferralCode] = useState('');
+  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
 
   // Common Personal Information
   const [fullName, setFullName] = useState('');
@@ -664,17 +665,58 @@ export const RegisterPage = () => {
               <label className="block text-xs font-extrabold text-[#0A255C] uppercase tracking-wider">
                 Select Role *
               </label>
-              <select
-                value={selectedRoles[0] || ''}
-                onChange={(e) => setSelectedRoles([e.target.value])}
-                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#0A255C] focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C] cursor-pointer"
-              >
-                {basicRoles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label} — {r.desc}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setRoleDropdownOpen((prev) => !prev)}
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#0A255C] flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C] cursor-pointer text-left"
+                >
+                  <span>
+                    {(() => {
+                      const current = basicRoles.find((r) => r.id === selectedRoles[0]) || basicRoles[0];
+                      return `${current.label} — ${current.desc}`;
+                    })()}
+                  </span>
+                  <svg
+                    className={`w-4 h-4 text-slate-500 transition-transform ${roleDropdownOpen ? 'rotate-180' : ''}`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                {roleDropdownOpen && (
+                  <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl z-30 overflow-hidden">
+                    {basicRoles.map((r) => {
+                      const active = selectedRoles[0] === r.id;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedRoles([r.id]);
+                            setRoleDropdownOpen(false);
+                          }}
+                          className={`w-full px-4 py-2.5 text-left flex items-center justify-between transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-blue-50/80 text-[#0A255C]'
+                              : 'hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-xs font-extrabold text-[#0A255C]">{r.label}</div>
+                            <div className="text-[11px] text-slate-500">{r.desc}</div>
+                          </div>
+                          {active && <CheckCircle2 className="w-4 h-4 text-[#0A255C] shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -913,17 +955,58 @@ export const RegisterPage = () => {
               <label className="block text-xs font-extrabold text-[#0A255C] uppercase tracking-wider">
                 Select Role *
               </label>
-              <select
-                value={selectedRoles[0] || ''}
-                onChange={(e) => setSelectedRoles([e.target.value])}
-                className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#0A255C] focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C] cursor-pointer"
-              >
-                {basicRoles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label} — {r.desc}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setRoleDropdownOpen((prev) => !prev)}
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#0A255C] flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C] cursor-pointer text-left"
+                >
+                  <span>
+                    {(() => {
+                      const current = basicRoles.find((r) => r.id === selectedRoles[0]) || basicRoles[0];
+                      return `${current.label} — ${current.desc}`;
+                    })()}
+                  </span>
+                  <svg
+                    className={`w-4 h-4 text-slate-500 transition-transform ${roleDropdownOpen ? 'rotate-180' : ''}`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                {roleDropdownOpen && (
+                  <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl z-30 overflow-hidden">
+                    {basicRoles.map((r) => {
+                      const active = selectedRoles[0] === r.id;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedRoles([r.id]);
+                            setRoleDropdownOpen(false);
+                          }}
+                          className={`w-full px-4 py-2.5 text-left flex items-center justify-between transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-blue-50/80 text-[#0A255C]'
+                              : 'hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-xs font-extrabold text-[#0A255C]">{r.label}</div>
+                            <div className="text-[11px] text-slate-500">{r.desc}</div>
+                          </div>
+                          {active && <CheckCircle2 className="w-4 h-4 text-[#0A255C] shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

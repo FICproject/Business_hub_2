@@ -60,18 +60,20 @@ export const initRegistration = async (req, res) => {
             education,
             applicationContext,
         } = req.body;
-        if (!fullName || !email || !mobile || !dob || !password || !roles) {
+        if (!fullName || !email || !mobile || !password || !roles) {
             return res.status(400).json({ success: false, message: 'All registration fields are required.' });
         }
         if (!termsAccepted) {
             return res.status(400).json({ success: false, message: 'You must accept the Terms and Privacy Policy.' });
         }
-        const age = calculateAge(dob);
-        if (age < config.minAge) {
-            return res.status(400).json({
-                success: false,
-                message: `Registration rejected. You must be at least 18 years old to join Business Hub. Current age calculated: ${age} years.`,
-            });
+        if (dob) {
+            const age = calculateAge(dob);
+            if (age < config.minAge) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Registration rejected. You must be at least 18 years old to join Business Hub. Current age calculated: ${age} years.`,
+                });
+            }
         }
         const existingEmail = dbStore.collection.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
         if (existingEmail) {
