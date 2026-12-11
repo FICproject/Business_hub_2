@@ -2,30 +2,30 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Facebook, Youtube, Linkedin, Instagram } from 'lucide-react';
 export const Footer = () => {
-    return (<footer className="relative bg-navy-950 text-slate-300 pt-16 pb-12 overflow-hidden border-t border-navy-800">
+    return (<footer className="relative bg-navy-950 text-slate-300 py-6 sm:py-8 overflow-hidden border-t border-navy-800">
       {/* Decorative Golden Accent Waves */}
       <div className="absolute top-0 right-0 w-96 h-40 bg-gradient-to-l from-amber-500/10 via-amber-400/5 to-transparent rounded-full blur-3xl pointer-events-none"/>
       <div className="absolute bottom-0 left-0 w-96 h-40 bg-gradient-to-r from-amber-500/10 via-amber-400/5 to-transparent rounded-full blur-3xl pointer-events-none"/>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
           {/* Brand Logo & Tagline */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black text-2xl shadow-md shadow-amber-500/20">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black text-lg shadow-md shadow-amber-500/20">
               B
             </div>
             <div>
               <div className="flex items-center gap-1">
-                <span className="font-extrabold text-xl text-white">Business</span>
-                <span className="font-extrabold text-xl text-white">Hub</span>
+                <span className="font-extrabold text-base sm:text-lg text-white">Business</span>
+                <span className="font-extrabold text-base sm:text-lg text-white">Hub</span>
               </div>
-              <p className="text-xs text-slate-400 font-medium">Shop • Learn • Grow</p>
+              <p className="text-[11px] text-slate-400 font-medium">Shop • Learn • Grow</p>
             </div>
           </div>
 
           {/* Navigation Links & Copyright */}
-          <div className="flex flex-col items-center gap-3">
-            <div className="flex flex-wrap items-center justify-center gap-6 text-xs sm:text-sm text-slate-400 font-medium">
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-5 text-xs text-slate-400 font-medium">
               <Link to="/about" className="hover:text-amber-400 transition-colors">About Us</Link>
               <span className="text-slate-700">|</span>
               <Link to="/privacy-policy" className="hover:text-amber-400 transition-colors">Privacy Policy</Link>
@@ -39,16 +39,16 @@ export const Footer = () => {
 
           {/* Social Icons */}
           <div className="flex items-center gap-3">
-            <a href="https://facebook.com" target="_blank" rel="noreferrer" className="w-9 h-9 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="Facebook">
+            <a href="https://facebook.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="Facebook">
               <Facebook className="w-4 h-4"/>
             </a>
-            <a href="https://youtube.com" target="_blank" rel="noreferrer" className="w-9 h-9 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="YouTube">
+            <a href="https://youtube.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="YouTube">
               <Youtube className="w-4 h-4"/>
             </a>
-            <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="w-9 h-9 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="LinkedIn">
+            <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="LinkedIn">
               <Linkedin className="w-4 h-4"/>
             </a>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" className="w-9 h-9 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="Instagram">
+            <a href="https://instagram.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-amber-500 hover:text-slate-950 text-slate-300 flex items-center justify-center transition-all shadow-sm" aria-label="Instagram">
               <Instagram className="w-4 h-4"/>
             </a>
           </div>

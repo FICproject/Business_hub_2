@@ -581,6 +581,202 @@ export const RegisterPage = () => {
   const currentCategoryObj = businessCats.find((c) => c.name === bizCategory);
   const availableSubcategories = currentCategoryObj?.subcategories || [];
 
+  const handleBasicRegister = async (e) => {
+    e.preventDefault();
+    setError(null);
+    if (!selectedRoles || selectedRoles.length === 0) {
+      setError('Please select a role.');
+      return;
+    }
+    if (!fullName.trim() || !mobile.trim() || !email.trim() || !password) {
+      setError('Please enter your Full Name, Mobile Number, Email Address, and Password.');
+      return;
+    }
+    if (!termsAccepted) {
+      setError('Please accept the Terms and Privacy Policy.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authApi.register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        mobile: mobile.trim(),
+        password,
+        roles: selectedRoles,
+        termsAccepted: true,
+        referralCode: referralCode?.trim() || undefined,
+      });
+      if (res.data?.success) {
+        if (res.data.devOtp) {
+          setRegisteredData(res.data);
+          setOtpCode(String(res.data.devOtp));
+          setOtpMessage(`Account created! Enter OTP (${res.data.devOtp}) to continue to your dashboard.`);
+        } else {
+          dispatch(setCredentials({ user: res.data.user, token: res.data.token }));
+          if (selectedRoles.includes('teacher')) {
+            navigate('/dashboard/teacher');
+          } else if (selectedRoles.some((r) => ['businessman', 'entrepreneur', 'business'].includes(r))) {
+            navigate('/dashboard/business');
+          } else if (selectedRoles.includes('normal') || selectedRoles.includes('user')) {
+            navigate('/dashboard/user');
+          } else {
+            navigate('/dashboard/student');
+          }
+        }
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed. Please check your details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!registeredData) {
+    const basicRoles = [
+      { id: 'user', label: 'Normal User', desc: 'Shop, explore & apply' },
+      { id: 'student', label: 'Student', desc: 'Free courses & careers' },
+      { id: 'teacher', label: 'Teacher', desc: 'Teach & refer students' },
+      { id: 'businessman', label: 'Businessman', desc: 'Sell products & hire' },
+      { id: 'entrepreneur', label: 'Entrepreneur', desc: 'Launch your startup' },
+    ];
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-10">
+        <div className="w-full max-w-xl bg-white rounded-3xl shadow-xl border border-slate-100 p-6 sm:p-8 space-y-6">
+          <div className="text-center space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0A255C]">Create Your Account</h1>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+              Select your role and enter your basic details. You can complete your full profile later in your dashboard.
+            </p>
+          </div>
+
+          {error && (
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleBasicRegister} className="space-y-5">
+            <div className="space-y-2">
+              <label className="block text-xs font-extrabold text-[#0A255C] uppercase tracking-wider">
+                Select Role *
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {basicRoles.map((r) => {
+                  const active = selectedRoles.includes(r.id);
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setSelectedRoles([r.id])}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        active
+                          ? 'border-[#0A255C] bg-blue-50/70 ring-2 ring-[#0A255C]/20'
+                          : 'border-slate-200 hover:border-slate-300 bg-white'
+                      }`}
+                    >
+                      <div className="text-xs font-extrabold text-[#0A255C]">{r.label}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">{r.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Mobile Number *</label>
+                <input
+                  type="tel"
+                  required
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  placeholder="10-digit mobile number"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Email Address *</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Password *</label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create a password"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Referral Code (Optional)</label>
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value)}
+                placeholder="Enter referral code if you have one"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+              />
+            </div>
+
+            <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="rounded border-slate-300 text-[#0A255C] focus:ring-[#0A255C]"
+              />
+              <span>
+                I agree to the <Link to="/terms" className="text-[#0A255C] font-bold underline">Terms &amp; Conditions</Link> and{' '}
+                <Link to="/privacy-policy" className="text-[#0A255C] font-bold underline">Privacy Policy</Link>.
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-full bg-[#0A255C] hover:bg-[#071B42] text-white text-sm font-extrabold shadow-lg shadow-[#0A255C]/20 transition-all disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? 'Creating Account...' : 'Register & Go to Dashboard →'}
+            </button>
+          </form>
+
+          <p className="text-center text-xs text-slate-500">
+            Already have an account?{' '}
+            <Link to="/login" className="text-[#0A255C] font-extrabold hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex justify-center bg-slate-50">
       <div className="w-full max-w-4xl lg:max-w-5xl bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-10 space-y-6 transition-all">
@@ -643,7 +839,203 @@ export const RegisterPage = () => {
                 {categories.map((cat) => {
                   const Icon = cat.icon;
                   const isSelected = selectedRole === cat.role;
+                  const handleBasicRegister = async (e) => {
+    e.preventDefault();
+    setError(null);
+    if (!selectedRoles || selectedRoles.length === 0) {
+      setError('Please select a role.');
+      return;
+    }
+    if (!fullName.trim() || !mobile.trim() || !email.trim() || !password) {
+      setError('Please enter your Full Name, Mobile Number, Email Address, and Password.');
+      return;
+    }
+    if (!termsAccepted) {
+      setError('Please accept the Terms and Privacy Policy.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authApi.register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        mobile: mobile.trim(),
+        password,
+        roles: selectedRoles,
+        termsAccepted: true,
+        referralCode: referralCode?.trim() || undefined,
+      });
+      if (res.data?.success) {
+        if (res.data.devOtp) {
+          setRegisteredData(res.data);
+          setOtpCode(String(res.data.devOtp));
+          setOtpMessage(`Account created! Enter OTP (${res.data.devOtp}) to continue to your dashboard.`);
+        } else {
+          dispatch(setCredentials({ user: res.data.user, token: res.data.token }));
+          if (selectedRoles.includes('teacher')) {
+            navigate('/dashboard/teacher');
+          } else if (selectedRoles.some((r) => ['businessman', 'entrepreneur', 'business'].includes(r))) {
+            navigate('/dashboard/business');
+          } else if (selectedRoles.includes('normal') || selectedRoles.includes('user')) {
+            navigate('/dashboard/user');
+          } else {
+            navigate('/dashboard/student');
+          }
+        }
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed. Please check your details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!registeredData) {
+    const basicRoles = [
+      { id: 'user', label: 'Normal User', desc: 'Shop, explore & apply' },
+      { id: 'student', label: 'Student', desc: 'Free courses & careers' },
+      { id: 'teacher', label: 'Teacher', desc: 'Teach & refer students' },
+      { id: 'businessman', label: 'Businessman', desc: 'Sell products & hire' },
+      { id: 'entrepreneur', label: 'Entrepreneur', desc: 'Launch your startup' },
+    ];
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-10">
+        <div className="w-full max-w-xl bg-white rounded-3xl shadow-xl border border-slate-100 p-6 sm:p-8 space-y-6">
+          <div className="text-center space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0A255C]">Create Your Account</h1>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+              Select your role and enter your basic details. You can complete your full profile later in your dashboard.
+            </p>
+          </div>
+
+          {error && (
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleBasicRegister} className="space-y-5">
+            <div className="space-y-2">
+              <label className="block text-xs font-extrabold text-[#0A255C] uppercase tracking-wider">
+                Select Role *
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {basicRoles.map((r) => {
+                  const active = selectedRoles.includes(r.id);
                   return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setSelectedRoles([r.id])}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        active
+                          ? 'border-[#0A255C] bg-blue-50/70 ring-2 ring-[#0A255C]/20'
+                          : 'border-slate-200 hover:border-slate-300 bg-white'
+                      }`}
+                    >
+                      <div className="text-xs font-extrabold text-[#0A255C]">{r.label}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">{r.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Mobile Number *</label>
+                <input
+                  type="tel"
+                  required
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  placeholder="10-digit mobile number"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Email Address *</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Password *</label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create a password"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Referral Code (Optional)</label>
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value)}
+                placeholder="Enter referral code if you have one"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0A255C]/20 focus:border-[#0A255C]"
+              />
+            </div>
+
+            <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="rounded border-slate-300 text-[#0A255C] focus:ring-[#0A255C]"
+              />
+              <span>
+                I agree to the <Link to="/terms" className="text-[#0A255C] font-bold underline">Terms &amp; Conditions</Link> and{' '}
+                <Link to="/privacy-policy" className="text-[#0A255C] font-bold underline">Privacy Policy</Link>.
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-full bg-[#0A255C] hover:bg-[#071B42] text-white text-sm font-extrabold shadow-lg shadow-[#0A255C]/20 transition-all disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? 'Creating Account...' : 'Register & Go to Dashboard →'}
+            </button>
+          </form>
+
+          <p className="text-center text-xs text-slate-500">
+            Already have an account?{' '}
+            <Link to="/login" className="text-[#0A255C] font-extrabold hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
                     <button
                       key={cat.role}
                       type="button"

@@ -624,7 +624,6 @@ export const TeacherDashboardPage = () => {
         </div>
         );
       })()}
-      )}
 
       {/* =========================================================================
           MODULE 1: DASHBOARD OVERVIEW (PRD Section 2.1)

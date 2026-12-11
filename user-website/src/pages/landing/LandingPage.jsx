@@ -146,7 +146,27 @@ export const LandingPage = () => {
         ========================================================================== */}
       <section className="relative pt-6 sm:pt-10 pb-8 sm:pb-12 px-4 sm:px-6 lg:px-12 max-w-[1320px] mx-auto overflow-visible bg-white">
         {/* Equal 50 / 50 Grid with Centered Vertical Alignment */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+        <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+          {/* Mobile-only blurred background image behind hero content */}
+          <div className="lg:hidden absolute inset-0 -mx-4 sm:-mx-6 overflow-hidden pointer-events-none select-none z-0" aria-hidden="true">
+            <img
+              src={heroModel}
+              alt=""
+              className="w-full h-full object-cover object-top blur-[2px] scale-105 opacity-60"
+              style={{
+                WebkitMaskImage: 'radial-gradient(ellipse 88% 85% at 50% 48%, black 45%, transparent 100%)',
+                maskImage: 'radial-gradient(ellipse 88% 85% at 50% 48%, black 45%, transparent 100%)',
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/55 via-white/25 to-white" />
+            <div
+              className="absolute inset-0"
+              style={{
+                boxShadow: 'inset 0 0 40px 24px #ffffff',
+              }}
+            />
+          </div>
+
           {/* Left Column: Heading, Subheading, CTAs & Social Proof */}
           <div className="space-y-5 lg:space-y-6 z-10 flex flex-col justify-center">
             {/* Pill Badge */}
@@ -201,7 +221,7 @@ export const LandingPage = () => {
           </div>
 
           {/* Right Column: Hero Image Covering Full Area with Soft Border Blur */}
-          <div className="flex justify-center items-center select-none w-full h-full">
+          <div className="hidden lg:flex justify-center items-center select-none w-full h-full">
             <div className="relative w-full h-[440px] sm:h-[500px] lg:h-[540px] flex justify-center items-center mx-auto overflow-hidden rounded-3xl">
               {/* Main Photo covering the right hero space */}
               <img src={heroModel} alt="Business Hub Platform - Shop, Learn, Find Jobs and Grow" className="w-full h-full object-cover object-top sm:object-center pointer-events-none hover:scale-[1.02] transition-transform duration-700" style={{
@@ -223,8 +243,8 @@ export const LandingPage = () => {
         {/* =========================================================================
             2. QUICK CATEGORY NAVIGATION RIBBON BAR (Clean White Pill Container)
         ========================================================================== */}
-        <div className="mt-8 sm:mt-16 bg-white rounded-3xl md:rounded-full p-3 shadow-[0_10px_35px_rgba(0,0,0,0.06)] border border-slate-100">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 md:divide-x divide-slate-100">
+        <div className="mt-8 sm:mt-16 md:bg-white md:rounded-full md:p-3 md:shadow-[0_10px_35px_rgba(0,0,0,0.06)] md:border md:border-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 md:gap-2 md:divide-x divide-slate-100">
             {/* 1. Marketplace */}
             <button type="button" onClick={() => setActiveQuickService({
               title: 'Marketplace',
@@ -245,7 +265,7 @@ export const LandingPage = () => {
               ctaLabel: 'Go to Marketplace',
               ctaTo: '/marketplace',
               badgeBg: 'bg-blue-600 text-white',
-            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
+            })} className="flex items-center justify-between bg-white md:bg-transparent rounded-2xl md:rounded-full p-3.5 md:p-2.5 lg:p-3 shadow-[0_6px_20px_rgba(0,0,0,0.05)] md:shadow-none border border-slate-100 md:border-0 hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-1">
                 <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <ShoppingBag className="w-5 h-5"/>
@@ -278,7 +298,7 @@ export const LandingPage = () => {
               ctaLabel: 'Open Business Dashboard',
               ctaTo: '/dashboard/business',
               badgeBg: 'bg-[#FFB800] text-slate-950',
-            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
+            })} className="flex items-center justify-between bg-white md:bg-transparent rounded-2xl md:rounded-full p-3.5 md:p-2.5 lg:p-3 shadow-[0_6px_20px_rgba(0,0,0,0.05)] md:shadow-none border border-slate-100 md:border-0 hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-[#FFB800] text-slate-950 flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <Crown className="w-5 h-5"/>
@@ -311,7 +331,7 @@ export const LandingPage = () => {
               ctaLabel: 'Explore Free Courses',
               ctaTo: '/education',
               badgeBg: 'bg-[#0A255C] text-white',
-            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
+            })} className="flex items-center justify-between bg-white md:bg-transparent rounded-2xl md:rounded-full p-3.5 md:p-2.5 lg:p-3 shadow-[0_6px_20px_rgba(0,0,0,0.05)] md:shadow-none border border-slate-100 md:border-0 hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-[#0A255C] text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <GraduationCap className="w-5 h-5"/>
@@ -344,7 +364,7 @@ export const LandingPage = () => {
               ctaLabel: 'Open Teacher Dashboard',
               ctaTo: '/dashboard/teacher',
               badgeBg: 'bg-purple-600 text-white',
-            })} className="flex items-center justify-between p-2.5 sm:p-3 rounded-full hover:bg-slate-50 transition-colors group text-left cursor-pointer">
+            })} className="flex items-center justify-between bg-white md:bg-transparent rounded-2xl md:rounded-full p-3.5 md:p-2.5 lg:p-3 shadow-[0_6px_20px_rgba(0,0,0,0.05)] md:shadow-none border border-slate-100 md:border-0 hover:bg-slate-50 transition-colors group text-left cursor-pointer">
               <div className="flex items-center gap-3 pl-2 sm:pl-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
                   <Users className="w-5 h-5"/>

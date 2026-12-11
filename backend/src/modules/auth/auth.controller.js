@@ -170,9 +170,9 @@ export const register = async (req, res) => {
             education,
             applicationContext,
         } = req.body;
-        // Validate required fields
-        if (!fullName || !email || !mobile || !dob || !password || !roles) {
-            return res.status(400).json({ success: false, message: 'All registration fields are required.' });
+        // Validate required basic registration fields
+        if (!fullName || !email || !mobile || !password || !roles) {
+            return res.status(400).json({ success: false, message: 'Full Name, Email, Mobile, Password, and Role are required.' });
         }
         if (!termsAccepted) {
             return res.status(400).json({ success: false, message: 'You must accept the Terms and Privacy Policy.' });
@@ -198,7 +198,7 @@ export const register = async (req, res) => {
                 if (err) {
                     return res.status(400).json({ success: false, field: fName, message: err });
                 }
-            } else if (['fullName', 'email', 'mobile', 'dob', 'password'].includes(fName)) {
+            } else if (['fullName', 'email', 'mobile', 'password'].includes(fName)) {
                 const err = validateRegistrationField(fName, fVal, fCtx || {});
                 if (err) {
                     return res.status(400).json({ success: false, field: fName, message: err });
@@ -206,14 +206,16 @@ export const register = async (req, res) => {
             }
         }
 
-        // 18+ Age Validation
-        const age = calculateAge(dob);
-        if (age < config.minAge) {
-            return res.status(400).json({
-                success: false,
-                field: 'dob',
-                message: 'You must be at least 18 years old to register.',
-            });
+        // 18+ Age Validation (only when DOB is provided)
+        if (dob) {
+            const age = calculateAge(dob);
+            if (age < config.minAge) {
+                return res.status(400).json({
+                    success: false,
+                    field: 'dob',
+                    message: 'You must be at least 18 years old to register.',
+                });
+            }
         }
         // Check duplicate email or mobile
         const existingEmail = dbStore.collection.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
