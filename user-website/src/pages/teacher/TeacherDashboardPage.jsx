@@ -2032,7 +2032,7 @@ export const TeacherDashboardPage = () => {
       ========================================================================= */}
       {scheduleClassOpen && (
         <div className="fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-lg font-extrabold text-navy-950">Schedule Live Class (WebRTC)</h3>
               <button onClick={() => setScheduleClassOpen(false)} className="text-slate-400 hover:text-slate-600">
@@ -2220,7 +2220,7 @@ export const TeacherDashboardPage = () => {
       ========================================================================= */}
       {materialModalOpen && (
         <div className="fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-lg font-extrabold text-navy-950">Upload Study Material</h3>
               <button onClick={() => setMaterialModalOpen(false)} className="text-slate-400 hover:text-slate-600">
@@ -2272,10 +2272,44 @@ export const TeacherDashboardPage = () => {
                 </div>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 uppercase">
-                  {mType === 'youtube' ? 'YouTube Video URL *' : 'File URL / Path *'}
+                  {mType === 'youtube' ? 'YouTube Video URL *' : 'Upload PDF / Word Document or Paste URL *'}
                 </label>
+                {mType !== 'youtube' && (
+                  <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    <label className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      Choose PDF / Word File
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const formData = new FormData();
+                            formData.append('file', file);
+                            const res = await apiClient.post('/upload', formData, {
+                              headers: { 'Content-Type': 'multipart/form-data' },
+                            });
+                            const uploadedUrl = res.data?.url || res.data?.fileUrl || res.data?.data?.url;
+                            if (uploadedUrl) {
+                              setMFileUrl(uploadedUrl);
+                            }
+                          } catch (err) {
+                            console.error('Study material upload failed:', err);
+                            alert('File upload failed. You can also paste a file URL.');
+                          }
+                        }}
+                      />
+                    </label>
+                    <span className="text-[11px] text-slate-500 truncate">
+                      {mFileUrl ? '✓ File uploaded & ready' : 'Supports .pdf, .doc, .docx'}
+                    </span>
+                  </div>
+                )}
                 <input
                   type="url"
                   required

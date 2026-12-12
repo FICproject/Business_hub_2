@@ -255,7 +255,7 @@ export const CustomerOrdersDeliveriesModule = () => {
                     <span>{ord.deliveryAddressText}</span>
                   </p>
                   <p className="text-slate-500">
-                    Expected Delivery: <strong>{ord.expectedDeliveryDate || 'TBD'}</strong>
+                    Expected Delivery: <strong>{ord.expectedDeliveryDate || 'Will be updated after assignment'}</strong>
                   </p>
                 </div>
 

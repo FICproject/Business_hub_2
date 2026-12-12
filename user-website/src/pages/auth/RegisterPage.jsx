@@ -1179,7 +1179,10 @@ export const RegisterPage = () => {
                     type="tel"
                     required
                     value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
+                    type="tel"
+                    maxLength={10}
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="+91 98765 43210"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
@@ -1279,7 +1282,13 @@ export const RegisterPage = () => {
                         type="text"
                         required={requiresDocUpload}
                         value={govIdNumber}
-                        onChange={(e) => setGovIdNumber(e.target.value)}
+                        onChange={(e) =>
+                          setGovIdNumber(
+                            govIdType === 'Aadhaar Card'
+                              ? e.target.value.replace(/\D/g, '').slice(0, 12)
+                              : e.target.value
+                          )
+                        }
                         placeholder="e.g. XXXX-XXXX-XXXX or ABCDE1234F"
                         className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
                       />
@@ -1854,7 +1863,7 @@ export const RegisterPage = () => {
               />
               <label htmlFor="terms" className="text-xs text-slate-600 cursor-pointer select-none">
                 I agree to the{' '}
-                <Link to="/terms" className="font-bold text-teal-600 hover:underline">
+                <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-teal-600 hover:underline">
                   Terms of Service
                 </Link>{' '}
                 and acknowledge the{' '}

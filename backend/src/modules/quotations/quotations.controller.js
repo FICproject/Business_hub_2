@@ -1086,15 +1086,44 @@ export const matchCompaniesForRequest = async (req, res) => {
     const targetCategory = category || request?.category || '';
     const targetLocation = location || request?.location || '';
 
-    // Filter approved businesses
+    // Filter approved & active businesses
     let businesses = (dbStore.collection.businesses || []).filter(
-      (b) => b.verificationStatus === 'approved'
+      (b) => b.verificationStatus === 'approved' && b.status !== 'suspended'
     );
 
     // Exclude requester's own business if applicable
     if (request?.requesterId) {
       businesses = businesses.filter((b) => b.ownerId !== request.requesterId);
     }
+
+    // Filter strictly to relevant companies matching category, subcategory, or listed products/services
+    if (targetCategory) {
+      const catLower = targetCategory.toLowerCase();
+      const titleLower = (request?.title || '').toLowerCase();
+      const products = dbStore.collection.products || [];
+      const services = dbStore.collection.services || [];
+      businesses = businesses.filter((b) => {
+        const catMatch =
+          b.category?.toLowerCase().includes(catLower) ||
+          catLower.includes(b.category?.toLowerCase() || '__none__') ||
+          b.subcategory?.toLowerCase().includes(catLower);
+        const offeringMatch =
+          products.some((p) => p.businessId === b._id && (p.category?.toLowerCase().includes(catLower) || (titleLower && p.title?.toLowerCase().includes(titleLower)))) ||
+          services.some((s) => s.businessId === b._id && (s.category?.toLowerCase().includes(catLower) || (titleLower && s.title?.toLowerCase().includes(titleLower))));
+        return catMatch || offeringMatch;
+      });
+    }
+
+    // Deduplicate unified businessman/entrepreneur records for the same owner+businessName
+    const uniqueMap = new Map();
+    for (const b of businesses) {
+      const key = `${b.ownerId || ''}_${(b.businessName || '').toLowerCase()}`;
+      const existing = uniqueMap.get(key);
+      if (!existing || b.roleType === 'businessman') {
+        uniqueMap.set(key, b);
+      }
+    }
+    businesses = Array.from(uniqueMap.values());
 
     if (search) {
       const q = search.toLowerCase();

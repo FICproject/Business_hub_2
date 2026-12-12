@@ -63,7 +63,17 @@ export const StudentDashboardPage = () => {
   };
 
   // State data
+  const [isFreeForStudent, setIsFreeForStudent] = useState(false);
   const [enrollments, setEnrollments] = useState([]);
+
+  useEffect(() => {
+    apiClient.get('/subscriptions/my-subscription').then((res) => {
+      const data = res.data?.data || res.data;
+      if (typeof data?.isFreeForStudent === 'boolean') {
+        setIsFreeForStudent(data.isFreeForStudent);
+      }
+    }).catch(() => {});
+  }, []);
   const [availableCourses, setAvailableCourses] = useState([]);
   const [liveClasses, setLiveClasses] = useState([]);
   const [studyMaterials, setStudyMaterials] = useState([]);
@@ -322,7 +332,7 @@ export const StudentDashboardPage = () => {
             <div className="space-y-2 z-10">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-extrabold border border-teal-500/30">
                 <Sparkles className="w-3.5 h-3.5" />
-                Student Learning Center • 100% Free Education
+                Student Learning Center • {isFreeForStudent ? '100% Free Education' : 'Subscription Access'}
               </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold flex flex-wrap items-center gap-3">
                 <span>{user?.fullName || 'Welcome, Student'}</span>
@@ -368,7 +378,7 @@ export const StudentDashboardPage = () => {
             <StatCard
               label="Enrolled Courses"
               value={totalEnrolled}
-              subtext="100% Free Access"
+              subtext={isFreeForStudent ? '100% Free Access' : 'Active Plan'}
               icon={GraduationCap}
               badge="Active"
               badgeColor="teal"
@@ -723,7 +733,7 @@ export const StudentDashboardPage = () => {
               <div>
                 <h3 className="text-xl font-extrabold text-navy-950">Interactive Live Classrooms</h3>
                 <p className="text-xs text-slate-500">
-                  Real-time masterclasses with authenticated WebRTC video conferencing. 100% Free.
+                  Real-time masterclasses with authenticated WebRTC video conferencing. {isFreeForStudent ? '100% Free.' : 'Included in your plan.'}
                 </p>
               </div>
               <span className="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 self-start sm:self-auto">
@@ -767,7 +777,7 @@ export const StudentDashboardPage = () => {
                         }`}>
                           {lc.status}
                         </span>
-                        <span className="text-[11px] font-bold text-slate-400">100% Free</span>
+                        <span className="text-[11px] font-bold text-slate-400">{isFreeForStudent ? '100% Free' : 'Included in Plan'}</span>
                       </div>
 
                       <div className="space-y-1">

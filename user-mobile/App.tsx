@@ -971,9 +971,6 @@ export default function App() {
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" backgroundColor={THEME.primarySoft} />
         <ScrollView contentContainerStyle={styles.authContainer} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => setNavStack([{ screen: 'landing' }])} style={{ alignSelf: 'flex-start', marginBottom: 8 }}>
-            <Text style={{ color: THEME.primary, fontWeight: '700', fontSize: 13 }}>← Back to Home</Text>
-          </TouchableOpacity>
           {/* Decorative Soft Lavender Header Glow */}
           <View style={styles.authTopAccent}>
             <View style={styles.brandIcon}>
@@ -1112,7 +1109,8 @@ export default function App() {
                 placeholderTextColor="#9CA3AF"
                 keyboardType="phone-pad"
                 value={regMobile}
-                onChangeText={setRegMobile}
+                maxLength={10}
+                onChangeText={(t) => setRegMobile(t.replace(/\D/g, '').slice(0, 10))}
               />
 
               <Text style={styles.inputLabel}>Date of Birth (18+ Mandatory)</Text>

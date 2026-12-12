@@ -2938,18 +2938,19 @@ const BusinessJobsModule = ({ isApproved }) => {
   const [editingJob, setEditingJob] = useState(null);
   const [applicantsModalJob, setApplicantsModalJob] = useState(null);
   const [applicants, setApplicants] = useState([]);
+  const [jobError, setJobError] = useState('');
   const [form, setForm] = useState({
     title: '',
-    category: 'Software Development',
+    category: '',
     description: '',
     skills: '',
     preferredSkills: '',
-    openings: '1',
+    openings: '',
     employmentType: 'Full-Time',
     workMode: 'On-site',
     location: '',
-    minExperience: '0',
-    maxExperience: '2',
+    minExperience: '',
+    maxExperience: '',
     salaryMin: '',
     salaryMax: '',
     salaryType: 'Monthly',
@@ -3012,8 +3013,9 @@ const BusinessJobsModule = ({ isApproved }) => {
   };
 
   const handleSaveJob = async (status) => {
+    setJobError('');
     if (!form.title.trim() || !form.description.trim()) {
-      alert('Job Title and Job Description are required.');
+      setJobError('Job Title and Job Description are required.');
       return;
     }
     try {
@@ -3032,7 +3034,7 @@ const BusinessJobsModule = ({ isApproved }) => {
       setModalOpen(false);
       loadJobs();
     } catch (e) {
-      alert(e.response?.data?.message || 'Failed to save job vacancy.');
+      setJobError(e.response?.data?.message || 'Failed to save job vacancy.');
     }
   };
 

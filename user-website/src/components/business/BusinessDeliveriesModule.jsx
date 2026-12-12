@@ -253,7 +253,7 @@ export const BusinessDeliveriesModule = ({ business, isApproved }) => {
                     {o.items?.map((i) => `${i.title} — ${i.quantity} ${i.unit || 'Units'}`).join(', ')}
                   </p>
                   <p className="text-slate-500">
-                    Expected Delivery: <strong>{o.expectedDeliveryDate || 'TBD'}</strong>
+                    Expected Delivery: <strong>{o.expectedDeliveryDate || 'Will be updated after assignment'}</strong>
                   </p>
                 </div>
 
