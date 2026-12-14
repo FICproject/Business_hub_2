@@ -194,14 +194,33 @@ export const LandingPage = () => {
               <span>Get Started</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 font-bold" />
             </Link>
-            <button onClick={() => {
-              const elem = document.getElementById('explore-services');
-              elem?.scrollIntoView({ behavior: 'smooth' });
-            }} className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-3 sm:py-3.5 rounded-full bg-white hover:bg-slate-50 text-[#0A255C] font-bold text-xs sm:text-sm border border-slate-300 shadow-sm hover:border-slate-400 transition-all whitespace-nowrap">
+            <button type="button" onClick={() => setActiveQuickService({
+              title: 'All Services',
+              subtitle: 'Explore Everything',
+              description: 'Business Hub brings together Marketplace, Business tools, Free Education, Live Teaching, and Job Opportunities in one unified platform.',
+              stats: [
+                { label: 'Core Pillars', value: '5 in 1' },
+                { label: 'Happy Users', value: '50K+' },
+                { label: 'Support', value: '24/7' },
+              ],
+              tags: ['Marketplace', 'Business Hub', 'Free Education', 'Live Teaching', 'Jobs'],
+              highlights: [
+                'Marketplace: Shop & sell verified products, software, and services',
+                'Business: Manage your storefront, orders, and job postings',
+                'Student & Teacher: Free learning, live classes, and certifications',
+                'Careers: Discover job openings and connect directly with employers',
+              ],
+              ctaLabel: 'Browse All Categories',
+              onCta: () => {
+                setActiveQuickService(null);
+                handleOpenCategoriesModal();
+              },
+              badgeBg: 'bg-slate-800 text-white',
+            })} className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-3 sm:py-3.5 rounded-full bg-white hover:bg-slate-50 text-[#0A255C] font-bold text-xs sm:text-sm border border-slate-300 shadow-sm hover:border-slate-400 transition-all whitespace-nowrap">
               <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#0A255C] text-white flex items-center justify-center shrink-0">
-                <Play className="w-2 h-2 sm:w-2.5 sm:h-2.5 fill-white ml-0.5" />
+                <Layers className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
               </div>
-              <span>Watch Video</span>
+              <span>All Services</span>
             </button>
           </div>
 
@@ -244,7 +263,7 @@ export const LandingPage = () => {
             2. QUICK CATEGORY NAVIGATION RIBBON BAR (Clean White Pill Container)
         ========================================================================== */}
       <div className="mt-8 sm:mt-16 md:bg-white md:rounded-full md:p-3 md:shadow-[0_10px_35px_rgba(0,0,0,0.06)] md:border md:border-slate-100">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-2 md:divide-x divide-slate-100">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-2 md:divide-x divide-slate-100">
           {/* 1. Marketplace */}
           <button type="button" onClick={() => setActiveQuickService({
             title: 'Marketplace',
@@ -377,41 +396,6 @@ export const LandingPage = () => {
 
           </button>
 
-          {/* 5. All Services */}
-          <button type="button" onClick={() => setActiveQuickService({
-            title: 'All Services',
-            subtitle: 'Explore Everything',
-            description: 'Business Hub brings together Marketplace, Business tools, Free Education, Live Teaching, and Job Opportunities in one unified platform.',
-            stats: [
-              { label: 'Core Pillars', value: '5 in 1' },
-              { label: 'Happy Users', value: '50K+' },
-              { label: 'Support', value: '24/7' },
-            ],
-            tags: ['Marketplace', 'Business Hub', 'Free Education', 'Live Teaching', 'Jobs'],
-            highlights: [
-              'Marketplace: Shop & sell verified products, software, and services',
-              'Business: Manage your storefront, orders, and job postings',
-              'Student & Teacher: Free learning, live classes, and certifications',
-              'Careers: Discover job openings and connect directly with employers',
-            ],
-            ctaLabel: 'Browse All Categories',
-            onCta: () => {
-              setActiveQuickService(null);
-              handleOpenCategoriesModal();
-            },
-            badgeBg: 'bg-slate-800 text-white',
-          })} className="flex items-center justify-between bg-white md:bg-transparent rounded-2xl md:rounded-full p-3.5 md:p-2.5 lg:p-3 shadow-[0_6px_20px_rgba(0,0,0,0.05)] md:shadow-none border border-slate-100 md:border-0 hover:bg-slate-50 transition-colors group col-span-2 md:col-span-1 justify-self-center w-[calc(50%-6px)] md:w-full text-left cursor-pointer">
-            <div className="flex items-center gap-3 pl-2 sm:pl-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-xs sm:text-sm font-extrabold text-[#0A255C] leading-tight">All Services</h4>
-                <p className="text-[11px] text-slate-500 font-medium">Explore Everything</p>
-              </div>
-            </div>
-
-          </button>
         </div>
       </div>
 
