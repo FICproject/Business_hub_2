@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Store, Lock, Mail, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
-import { authApi } from '../../services/api';
+import { authApi, API_BASE_URL } from '../../services/api';
 import { setCredentials } from '../../store';
 export const LoginPage = () => {
     const [identifier, setIdentifier] = useState('');
@@ -13,6 +13,11 @@ export const LoginPage = () => {
     const [loading, setLoading] = useState(false);
     const dispatch = useDispatch();
     const navigate = useNavigate();
+
+    // Pre-warm backend (e.g. Render cold start) while user types credentials
+    useEffect(() => {
+        fetch(`${API_BASE_URL.replace(/\/api$/, '')}/health`).catch(() => {});
+    }, []);
     const handleLogin = async (e) => {
         e.preventDefault();
         setError(null);
@@ -41,7 +46,11 @@ export const LoginPage = () => {
             }
         }
         catch (err) {
-            setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+            if (err.code === 'ECONNABORTED') {
+                setError('Server is waking up or taking too long. Please try again.');
+            } else {
+                setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+            }
         }
         finally {
             setLoading(false);
