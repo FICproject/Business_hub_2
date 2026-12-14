@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Facebook, Youtube, Linkedin, Instagram } from 'lucide-react';
 export const Footer = () => {
-    return (<footer className="relative bg-navy-950 text-slate-300 py-6 sm:py-8 overflow-hidden border-t border-navy-800">
+    return (<footer className="hidden md:block relative bg-navy-950 text-slate-300 py-6 sm:py-8 overflow-hidden border-t border-navy-800">
       {/* Decorative Golden Accent Waves */}
       <div className="absolute top-0 right-0 w-96 h-40 bg-gradient-to-l from-amber-500/10 via-amber-400/5 to-transparent rounded-full blur-3xl pointer-events-none"/>
       <div className="absolute bottom-0 left-0 w-96 h-40 bg-gradient-to-r from-amber-500/10 via-amber-400/5 to-transparent rounded-full blur-3xl pointer-events-none"/>

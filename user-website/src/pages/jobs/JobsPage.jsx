@@ -166,33 +166,29 @@ export const JobsPage = () => {
         </section>
 
         {/* =====================================================================
-            3. JOB TYPE TABS (All, Latest, Internships, Fresher Jobs, Remote)
+            3. JOB FILTERS (Job Type & Work Mode)
         ====================================================================== */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between mb-8">
-          {/* Quick Pill Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-2xl w-full md:w-auto">
-            <button type="button" onClick={() => setActiveTab('all')} className={`px-4 py-2 rounded-xl font-bold text-xs transition-all ${activeTab === 'all' ? 'bg-[#0A255C] text-white shadow-sm' : 'text-slate-600 hover:text-[#0A255C]'}`}>
-              All Openings ({jobs.length})
-            </button>
-            <button type="button" onClick={() => setActiveTab('latest')} className={`px-4 py-2 rounded-xl font-bold text-xs transition-all ${activeTab === 'latest' ? 'bg-[#0A255C] text-white shadow-sm' : 'text-slate-600 hover:text-[#0A255C]'}`}>
-              Latest Openings
-            </button>
-            <button type="button" onClick={() => setActiveTab('internships')} className={`px-4 py-2 rounded-xl font-bold text-xs transition-all ${activeTab === 'internships'
-            ? 'bg-[#0A255C] text-white shadow-sm'
-            : 'text-slate-600 hover:text-[#0A255C]'}`}>
-              Internships
-            </button>
-            <button type="button" onClick={() => setActiveTab('fresher')} className={`px-4 py-2 rounded-xl font-bold text-xs transition-all ${activeTab === 'fresher' ? 'bg-[#0A255C] text-white shadow-sm' : 'text-slate-600 hover:text-[#0A255C]'}`}>
-              Fresher Jobs
-            </button>
-            <button type="button" onClick={() => setActiveTab('remote')} className={`px-4 py-2 rounded-xl font-bold text-xs transition-all ${activeTab === 'remote' ? 'bg-[#0A255C] text-white shadow-sm' : 'text-slate-600 hover:text-[#0A255C]'}`}>
-              Remote Roles
-            </button>
-          </div>
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap gap-3 items-center justify-between mb-8">
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <select
+              value={activeTab}
+              onChange={(e) => setActiveTab(e.target.value)}
+              aria-label="Filter by job type"
+              className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A255C]"
+            >
+              <option value="all">All Openings ({jobs.length})</option>
+              <option value="latest">Latest Openings</option>
+              <option value="internships">Internships</option>
+              <option value="fresher">Fresher Jobs</option>
+              <option value="remote">Remote Roles</option>
+            </select>
 
-          {/* Work Mode Dropdown */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-            <select value={selectedWorkMode} onChange={(e) => setSelectedWorkMode(e.target.value)} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A255C]">
+            <select
+              value={selectedWorkMode}
+              onChange={(e) => setSelectedWorkMode(e.target.value)}
+              aria-label="Filter by work mode"
+              className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A255C]"
+            >
               <option value="all">All Work Modes</option>
               <option value="remote">Remote</option>
               <option value="hybrid">Hybrid</option>
